@@ -36,10 +36,11 @@ import { ContactMessageForm } from "@/components/ContactMessageForm";
 import { EditorialHeading } from "@/components/EditorialHeading";
 import { LiveIstClock } from "@/components/LiveIstClock";
 import { CertificationsSection } from "@/components/CertificationsSection";
+import { InternshipsSection } from "@/components/InternshipsSection";
 import { HeroPortraitShowcase } from "@/components/HeroPortraitShowcase";
 import { ProjectItem } from "@/types/portfolio";
 
-const SECTIONS = ["hero", "proof", "projects", "certifications", "process", "skills", "contact"] as const;
+const SECTIONS = ["hero", "proof", "projects", "internships", "certifications", "process", "skills", "contact"] as const;
 const SKILL_TABS = ["All", "AI & Data", "DSA & Core", "Full-Stack", "Security & DevOps"] as const;
 
 const SANDBOX_SAMPLES = [
@@ -436,6 +437,9 @@ export default function HomePage() {
           onChange={setEditingFeatured}
         />
       </section>
+
+      {/* 3.4 MY INTERNSHIPS */}
+      <InternshipsSection />
 
       {/* 3.5 CERTIFICATIONS SHOWCASE MARQUEE */}
       <CertificationsSection />
