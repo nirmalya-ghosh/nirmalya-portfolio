@@ -115,7 +115,8 @@ function CertificateVisual({
           <img
             src={resolvedImg!}
             alt={`${item.title} certificate`}
-            loading="lazy"
+            loading="eager"
+            decoding="async"
             onError={() => setFailedSrc(resolvedImg)}
             className="h-full w-full object-cover transition-transform duration-500 group-hover/cert:scale-105"
           />
@@ -478,9 +479,11 @@ export function CertificationsSection() {
                       <button
                         type="button"
                         onClick={() => openFromCard(item)}
-                        className="group/cert block w-[220px] sm:w-[270px] md:w-[300px] rounded-2xl overflow-hidden text-left shadow-lg border border-white/50 dark:border-white/20 transition-transform duration-300 hover:-translate-y-1 focus:outline-none focus:ring-2 focus:ring-blue-400/60"
+                        className="group/cert block w-[220px] sm:w-[270px] md:w-[300px] p-[1.5px] rounded-2xl cert-moving-border text-left shadow-lg transition-transform duration-300 hover:-translate-y-1 focus:outline-none focus:ring-2 focus:ring-blue-400/60"
                       >
-                        <CertificateVisual item={item} compact purePicture />
+                        <div className="rounded-[14.5px] overflow-hidden bg-white/80 dark:bg-slate-950/70">
+                          <CertificateVisual item={item} compact purePicture />
+                        </div>
                       </button>
                     </div>
                   ))}
@@ -498,9 +501,11 @@ export function CertificationsSection() {
                       <button
                         type="button"
                         onClick={() => openFromCard(item)}
-                        className="group/cert block w-[220px] sm:w-[270px] md:w-[300px] rounded-2xl overflow-hidden text-left shadow-lg border border-white/50 dark:border-white/20 transition-transform duration-300 hover:-translate-y-1 focus:outline-none focus:ring-2 focus:ring-blue-400/60"
+                        className="group/cert block w-[220px] sm:w-[270px] md:w-[300px] p-[1.5px] rounded-2xl cert-moving-border text-left shadow-lg transition-transform duration-300 hover:-translate-y-1 focus:outline-none focus:ring-2 focus:ring-blue-400/60"
                       >
-                        <CertificateVisual item={item} compact purePicture />
+                        <div className="rounded-[14.5px] overflow-hidden bg-white/80 dark:bg-slate-950/70">
+                          <CertificateVisual item={item} compact purePicture />
+                        </div>
                       </button>
                     </div>
                   ))}
