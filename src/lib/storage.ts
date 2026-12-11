@@ -88,7 +88,8 @@ function mergeWithDefaults(parsed: Partial<PortfolioStore> | null | undefined): 
     githubOverrides: parsed.githubOverrides || {},
     certifications:
       Array.isArray(parsed.certifications) &&
-      parsed.certifications.length > 2
+      parsed.certifications.length > 2 &&
+      !parsed.certifications.some((c) => c.title?.startsWith("Verified Certificate "))
         ? parsed.certifications
         : DEFAULT_PORTFOLIO_STORE.certifications,
     contactMessages: Array.isArray(parsed.contactMessages) ? parsed.contactMessages : [],

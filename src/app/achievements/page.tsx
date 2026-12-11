@@ -136,105 +136,107 @@ export default function AchievementsPage() {
         ))}
       </div>
 
-      {/* Adaptive Grid: 1-col Mobile, 2-col Tablet, 3-col Desktop — Full Certificate Pictures Only */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 items-start">
+      {/* Adaptive Grid: 1-col Mobile, 2-col Tablet, 3-col Desktop — Liquid Glass Reference Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
         {filtered.map((item) => {
           const previewImg = resolveCertificateImageUrl(item.imageUrl, item.pdfUrl);
-          const driveLinks = resolveDrivePdfLinks(item.pdfUrl, item.credentialUrl);
           return (
-            <div
+            <LiquidCard
               key={item.id}
-              className="group relative p-[1.5px] rounded-2xl cert-moving-border shadow-lg transition-transform duration-300 hover:-translate-y-1"
+              className="p-4 flex flex-col justify-between gap-3.5 group transition-transform duration-300 hover:-translate-y-1"
             >
-              <div className="relative rounded-[14.5px] overflow-hidden bg-white/85 dark:bg-slate-950/75">
-                {previewImg ? (
-                  <button
-                    type="button"
-                    onClick={() => setLightboxItem(item)}
-                    className="block w-full text-left focus:outline-none focus:ring-2 focus:ring-blue-400/60"
-                    title="Click to view full certificate"
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={previewImg}
-                      alt={`${item.title} certificate`}
-                      className="w-full h-auto object-contain block"
-                      loading="eager"
-                      decoding="async"
-                    />
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setLightboxItem(item)}
-                    className="w-full aspect-[16/10] p-5 flex flex-col justify-between text-left"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="liquid-pill px-2.5 py-0.5 rounded-full text-[10px] font-semibold inline-flex items-center gap-1">
-                        {item.issuer.toLowerCase().includes("leetcode") ? (
-                          <LeetCodeIcon className="w-3 h-3 text-amber-400" />
-                        ) : item.type === "Contest" ? (
-                          <Trophy className="w-3 h-3 text-amber-400" />
-                        ) : (
-                          <Award className="w-3 h-3 text-blue-400" />
-                        )}
-                        {item.type}
-                      </span>
-                      <span className="text-[10px] font-semibold tabular-nums opacity-65">
-                        {item.date}
-                      </span>
+              <div className="flex flex-col gap-3.5">
+                {/* Top Framed Certificate Preview */}
+                <div className="relative liquid-glass-droplet rounded-xl p-2 aspect-[16/10] flex items-center justify-center overflow-hidden">
+                  {previewImg ? (
+                    <button
+                      type="button"
+                      onClick={() => setLightboxItem(item)}
+                      className="w-full h-full flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-blue-400/60 rounded-lg"
+                      title="Click to view full certificate"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={previewImg}
+                        alt={`${item.title} certificate`}
+                        className="w-full h-full object-contain rounded-lg block transition-transform duration-300 group-hover:scale-[1.02]"
+                        loading="eager"
+                        decoding="async"
+                      />
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setLightboxItem(item)}
+                      className="w-full h-full p-4 flex flex-col justify-between text-left"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="liquid-pill px-2.5 py-0.5 rounded-full text-[10px] font-semibold inline-flex items-center gap-1">
+                          {item.issuer.toLowerCase().includes("leetcode") ? (
+                            <LeetCodeIcon className="w-3 h-3 text-amber-400" />
+                          ) : item.type === "Contest" ? (
+                            <Trophy className="w-3 h-3 text-amber-400" />
+                          ) : (
+                            <Award className="w-3 h-3 text-blue-400" />
+                          )}
+                          {item.type}
+                        </span>
+                      </div>
+                      <p className="text-xs font-semibold opacity-80 line-clamp-2">{item.title}</p>
+                    </button>
+                  )}
+
+                  {auth.authenticated && editMode && (
+                    <div className="absolute top-2 right-2 flex items-center gap-1.5 z-10">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setIsNew(false);
+                          setEditing(item);
+                        }}
+                        className="p-1.5 rounded-full bg-blue-600/90 text-white shadow"
+                        title="Edit Certificate"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          void handleDelete(item.id);
+                        }}
+                        className="p-1.5 rounded-full bg-rose-600/90 text-white shadow"
+                        title="Delete Certificate"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
                     </div>
-                    <p className="text-sm font-bold leading-snug my-auto">{item.title}</p>
-                    <p className="text-[10px] uppercase tracking-wider text-blue-400 font-semibold truncate">
-                      {item.issuer}
-                    </p>
-                  </button>
-                )}
+                  )}
+                </div>
 
-                {auth.authenticated && editMode && (
-                  <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5 z-10">
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setIsNew(false);
-                        setEditing(item);
-                      }}
-                      className="p-1.5 rounded-full bg-blue-600/90 text-white shadow"
-                      title="Edit Certificate"
-                    >
-                      <Pencil className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        void handleDelete(item.id);
-                      }}
-                      className="p-1.5 rounded-full bg-rose-600/90 text-white shadow"
-                      title="Delete Certificate"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                )}
-
-                {driveLinks.viewUrl && (
-                  <a
-                    href={driveLinks.viewUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    onClick={(e) => e.stopPropagation()}
-                    className="opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity absolute bottom-2.5 right-2.5 liquid-glass-strong px-2.5 py-1 rounded-full text-[11px] font-semibold inline-flex items-center gap-1 shadow-md"
-                    title="Open in Google Drive"
-                  >
-                    <FileText className="w-3 h-3 text-blue-400" />
-                    <span>Drive</span>
-                    <ExternalLink className="w-3 h-3" />
-                  </a>
-                )}
+                {/* Metadata */}
+                <div className="flex flex-col gap-1 px-0.5">
+                  <p className="text-xs font-medium text-blue-500 truncate">{item.issuer}</p>
+                  <h3 className="text-sm sm:text-base font-bold leading-snug line-clamp-2">
+                    {item.title}
+                  </h3>
+                  <p className="text-xs opacity-70">{item.date}</p>
+                </div>
               </div>
-            </div>
+
+              {/* Footer Action */}
+              <div className="px-0.5 pt-1 border-t border-white/20 dark:border-white/10">
+                <button
+                  type="button"
+                  onClick={() => setLightboxItem(item)}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline focus:outline-none py-0.5"
+                >
+                  <span>View certificate</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </LiquidCard>
           );
         })}
       </div>
