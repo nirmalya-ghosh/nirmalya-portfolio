@@ -46,15 +46,15 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" data-theme="light" className={`${inter.variable} ${instrumentSerif.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col selection:bg-blue-500/30">
+    <html lang="en" data-theme="light" className={`${inter.variable} ${instrumentSerif.variable} antialiased`}>
+      <body className="min-h-screen flex flex-col selection:bg-blue-500/30">
         <PortfolioProvider>
           <LiquidGlassFilter />
           <InteractiveBackground />
           <MagneticCursor />
           <ClickBurstOverlay />
           <NavbarDock />
-          <main className="flex-1 pt-20 sm:pt-24 pb-28 sm:pb-24 px-3.5 sm:px-6 lg:px-8 max-w-6xl w-full mx-auto">
+          <main className="flex-1 pt-20 sm:pt-24 pb-32 sm:pb-28 px-3.5 sm:px-6 lg:px-8 max-w-6xl w-full mx-auto">
             {children}
           </main>
           <CommandPalette />
