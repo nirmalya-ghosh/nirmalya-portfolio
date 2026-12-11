@@ -1,0 +1,418 @@
+"use client";
+
+import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
+import { AnimatePresence, motion } from "framer-motion";
+import { AlertCircle, CheckCircle2, Info } from "lucide-react";
+import Lenis from "lenis";
+import {
+  CertificationAchievement,
+  LeetCodeStats,
+  ProjectItem,
+  SiteContent,
+  ThemeMode,
+} from "@/types/portfolio";
+import { DEFAULT_PORTFOLIO_STORE, FALLBACK_LEETCODE_STATS } from "@/lib/default-data";
+import type { GitHubStats } from "@/lib/github-stats";
+
+interface AuthState {
+  authenticated: boolean;
+  pendingStep: "enroll" | "verify" | null;
+  email: string | null;
+  method: string | null;
+  hasFaceId?: boolean;
+  faceCount?: number;
+  hasFingerprint?: boolean;
+  fingerprintCount?: number;
+  hasWebAuthn: boolean;
+  googleConfigured: boolean;
+}
+
+interface ToastMessage {
+  id: number;
+  text: string;
+  tone?: "info" | "success" | "error";
+}
+
+interface PortfolioContextValue {
+  theme: ThemeMode;
+  toggleTheme: () => void;
+  setTheme: (mode: ThemeMode) => void;
+  deviceType: "mobile" | "tablet" | "desktop";
+  isTouchDevice: boolean;
+  reducedMotion: boolean;
+  toggleReducedMotion: () => void;
+  content: SiteContent;
+  setContent: React.Dispatch<React.SetStateAction<SiteContent>>;
+  projects: ProjectItem[];
+  setProjects: React.Dispatch<React.SetStateAction<ProjectItem[]>>;
+  certifications: CertificationAchievement[];
+  setCertifications: React.Dispatch<React.SetStateAction<CertificationAchievement[]>>;
+  leetcode: LeetCodeStats;
+  setLeetcode: React.Dispatch<React.SetStateAction<LeetCodeStats>>;
+  githubStats: GitHubStats | null;
+  setGithubStats: React.Dispatch<React.SetStateAction<GitHubStats | null>>;
+  auth: AuthState;
+  editMode: boolean;
+  setEditMode: React.Dispatch<React.SetStateAction<boolean>>;
+  refreshAll: () => Promise<void>;
+  refreshAuth: () => Promise<void>;
+  logoutOwner: () => Promise<void>;
+  cursorLabel: string | null;
+  setCursorLabel: (label: string | null) => void;
+  commandOpen: boolean;
+  setCommandOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  terminalOpen: boolean;
+  setTerminalOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  authModalOpen: boolean;
+  setAuthModalOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  assistantOpen: boolean;
+  setAssistantOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  resumeModalOpen: boolean;
+  setResumeModalOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  notify: (text: string, tone?: "info" | "success" | "error") => void;
+  lastKeyPulse: number;
+  lastClick: { x: number; y: number; time: number } | null;
+}
+
+const PortfolioContext = createContext<PortfolioContextValue | null>(null);
+
+export function PortfolioProvider({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const [theme, setThemeState] = useState<ThemeMode>("light");
+  const [deviceType, setDeviceType] = useState<"mobile" | "tablet" | "desktop">("desktop");
+  const [isTouchDevice, setIsTouchDevice] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const [content, setContent] = useState<SiteContent>(DEFAULT_PORTFOLIO_STORE.content);
+  const [projects, setProjects] = useState<ProjectItem[]>(DEFAULT_PORTFOLIO_STORE.customProjects);
+  const [certifications, setCertifications] = useState<CertificationAchievement[]>(
+    DEFAULT_PORTFOLIO_STORE.certifications
+  );
+  const [leetcode, setLeetcode] = useState<LeetCodeStats>(FALLBACK_LEETCODE_STATS);
+  const [githubStats, setGithubStats] = useState<GitHubStats | null>(null);
+  const [auth, setAuth] = useState<AuthState>({
+    authenticated: false,
+    pendingStep: null,
+    email: null,
+    method: null,
+    hasFaceId: false,
+    faceCount: 0,
+    hasFingerprint: false,
+    fingerprintCount: 0,
+    hasWebAuthn: false,
+    googleConfigured: false,
+  });
+  const [editMode, setEditMode] = useState(false);
+  const [cursorLabel, setCursorLabel] = useState<string | null>(null);
+  const [commandOpen, setCommandOpen] = useState(false);
+  const [terminalOpen, setTerminalOpen] = useState(false);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [assistantOpen, setAssistantOpen] = useState(false);
+  const [resumeModalOpen, setResumeModalOpen] = useState(false);
+  const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const [lastKeyPulse, setLastKeyPulse] = useState(0);
+  const [lastClick, setLastClick] = useState<{ x: number; y: number; time: number } | null>(null);
+  const lenisRef = React.useRef<Lenis | null>(null);
+
+  const notify = useCallback((text: string, tone: "info" | "success" | "error" = "info") => {
+    const id = Date.now() + Math.floor(Math.random() * 1000);
+    setToasts((prev) => [...prev, { id, text, tone }]);
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 3400);
+  }, []);
+
+  const setTheme = useCallback((mode: ThemeMode) => {
+    setThemeState(mode);
+    document.documentElement.setAttribute("data-theme", mode);
+    try {
+      const consentRaw = localStorage.getItem("ng_cookie_consent");
+      const prefsAllowed = consentRaw
+        ? JSON.parse(consentRaw)?.preferences !== false
+        : !document.cookie.includes("ng_cookie_consent=essential");
+      if (prefsAllowed) {
+        localStorage.setItem("ng-theme-v2", mode);
+      } else {
+        localStorage.removeItem("ng-theme-v2");
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const toggleTheme = useCallback(() => {
+    setTheme(theme === "dark" ? "light" : "dark");
+  }, [theme, setTheme]);
+
+  const toggleReducedMotion = useCallback(() => {
+    setReducedMotion((prev) => !prev);
+  }, []);
+
+  const refreshAuth = useCallback(async () => {
+    try {
+      const res = await fetch("/api/auth/session", { cache: "no-store" });
+      if (res.ok) {
+        const data = (await res.json()) as AuthState;
+        setAuth(data);
+        if (!data.authenticated) setEditMode(false);
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const refreshAll = useCallback(async () => {
+    try {
+      const res = await fetch("/api/portfolio", { cache: "no-store" });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.content) setContent(data.content);
+        if (Array.isArray(data.projects)) setProjects(data.projects);
+        if (Array.isArray(data.certifications)) setCertifications(data.certifications);
+        if (data.leetcode) setLeetcode(data.leetcode);
+        if (data.githubStats) setGithubStats(data.githubStats);
+      }
+    } catch {
+      // keep defaults
+    }
+    await refreshAuth();
+  }, [refreshAuth]);
+
+  const logoutOwner = useCallback(async () => {
+    await fetch("/api/auth/session", { method: "DELETE" });
+    setEditMode(false);
+    await refreshAuth();
+    notify("Signed out of Developer Edit Mode", "info");
+  }, [refreshAuth, notify]);
+
+  // Initialize theme + reduced motion + data
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("ng-theme-v2") as ThemeMode | null;
+      if (saved === "light" || saved === "dark") {
+        setThemeState(saved);
+        document.documentElement.setAttribute("data-theme", saved);
+      } else {
+        setThemeState("light");
+        document.documentElement.setAttribute("data-theme", "light");
+      }
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        setReducedMotion(true);
+      }
+      setIsTouchDevice(window.matchMedia("(pointer: coarse)").matches);
+    } catch {
+      document.documentElement.setAttribute("data-theme", "light");
+    }
+
+    const updateDevice = () => {
+      const w = window.innerWidth;
+      setDeviceType(w < 640 ? "mobile" : w < 1024 ? "tablet" : "desktop");
+      setIsTouchDevice(window.matchMedia("(pointer: coarse)").matches);
+    };
+    updateDevice();
+    window.addEventListener("resize", updateDevice, { passive: true });
+    refreshAll();
+    return () => window.removeEventListener("resize", updateDevice);
+  }, [refreshAll]);
+
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const authError = params.get("authError");
+      const faceStep = params.get("faceStep");
+      if (faceStep === "enroll") {
+        setAuthModalOpen(true);
+        notify("Google verified! Complete Face Registration to unlock Owner Studio.", "info");
+        window.history.replaceState({}, "", window.location.pathname);
+      } else if (faceStep === "verify") {
+        setAuthModalOpen(true);
+        notify("Google verified! Complete Face Verification to unlock Owner Studio.", "info");
+        window.history.replaceState({}, "", window.location.pathname);
+      } else if (authError) {
+        const msg =
+          authError === "unauthorized_email"
+            ? "Access denied: Only nirmalyaghosh2127@gmail.com is authorized."
+            : `Google Sign-In failed (${authError}).`;
+        notify(msg, "error");
+        setAuthModalOpen(true);
+        window.history.replaceState({}, "", window.location.pathname);
+      }
+    } catch {
+      // ignore
+    }
+  }, [notify]);
+
+  // Smooth inertia scroll via Lenis
+  useEffect(() => {
+    if (reducedMotion) return;
+    const lenis = new Lenis({
+      duration: 1.1,
+      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      smoothWheel: true,
+    });
+    lenisRef.current = lenis;
+
+    let rafId = 0;
+    const raf = (time: number) => {
+      lenis.raf(time);
+      rafId = requestAnimationFrame(raf);
+    };
+    rafId = requestAnimationFrame(raf);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      lenis.destroy();
+      lenisRef.current = null;
+    };
+  }, [reducedMotion]);
+
+  useEffect(() => {
+    lenisRef.current?.scrollTo(0, { immediate: true });
+    window.scrollTo(0, 0);
+  }, [pathname]);
+
+  // Require fresh Google + Biometric verification whenever leaving/reloading a verified or pending session
+  useEffect(() => {
+    if (!auth.authenticated && !auth.pendingStep) return;
+    const lockOnExit = () => {
+      try {
+        navigator.sendBeacon("/api/auth/session");
+      } catch {
+        // ignore
+      }
+    };
+    window.addEventListener("pagehide", lockOnExit);
+    return () => window.removeEventListener("pagehide", lockOnExit);
+  }, [auth.authenticated, auth.pendingStep]);
+
+  // Global keyboard shortcuts (Cmd/Ctrl+K, Ctrl+`, Esc, key pulse)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      setLastKeyPulse(Date.now());
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setCommandOpen((o) => !o);
+      } else if (e.ctrlKey && e.key === "`") {
+        e.preventDefault();
+        setTerminalOpen((o) => !o);
+      } else if (e.key === "Escape") {
+        setCommandOpen(false);
+        setTerminalOpen(false);
+        setAuthModalOpen(false);
+        setAssistantOpen(false);
+        setResumeModalOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    const onPointerDown = (e: PointerEvent) => {
+      setLastClick({ x: e.clientX, y: e.clientY, time: performance.now() });
+    };
+    window.addEventListener("pointerdown", onPointerDown, { capture: true, passive: true });
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("pointerdown", onPointerDown, { capture: true });
+    };
+  }, []);
+
+  return (
+    <PortfolioContext.Provider
+      value={{
+        theme,
+        toggleTheme,
+        setTheme,
+        deviceType,
+        isTouchDevice,
+        reducedMotion,
+        toggleReducedMotion,
+        content,
+        setContent,
+        projects,
+        setProjects,
+        certifications,
+        setCertifications,
+        leetcode,
+        setLeetcode,
+        githubStats,
+        setGithubStats,
+        auth,
+        editMode,
+        setEditMode,
+        refreshAll,
+        refreshAuth,
+        logoutOwner,
+        cursorLabel,
+        setCursorLabel,
+        commandOpen,
+        setCommandOpen,
+        terminalOpen,
+        setTerminalOpen,
+        authModalOpen,
+        setAuthModalOpen,
+        assistantOpen,
+        setAssistantOpen,
+        resumeModalOpen,
+        setResumeModalOpen,
+        notify,
+        lastKeyPulse,
+        lastClick,
+      }}
+    >
+      <div className={reducedMotion ? "reduced-motion" : ""}>{children}</div>
+
+      {/* Liquid Glass Toast Stack */}
+      <div
+        aria-live="polite"
+        className="fixed bottom-20 sm:bottom-8 left-1/2 -translate-x-1/2 z-[120] flex flex-col items-center gap-2 pointer-events-none w-full max-w-[calc(100vw-2rem)] sm:max-w-md px-2"
+      >
+        <AnimatePresence mode="popLayout">
+          {toasts.map((toast) => {
+            const isSuccess = toast.tone === "success";
+            const isError = toast.tone === "error";
+            return (
+              <motion.div
+                key={toast.id}
+                layout
+                initial={{ opacity: 0, y: 16, scale: 0.94 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 10, scale: 0.96 }}
+                transition={{ type: "spring", stiffness: 380, damping: 28 }}
+                className="liquid-glass-dock px-3.5 py-2.5 rounded-2xl text-xs font-medium tracking-tight flex items-center gap-2.5 shadow-xl max-w-full"
+              >
+                <span
+                  className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 ${
+                    isError
+                      ? theme === "light"
+                        ? "bg-rose-500/15 text-rose-600"
+                        : "bg-rose-500/20 text-rose-400"
+                      : isSuccess
+                        ? theme === "light"
+                          ? "bg-emerald-500/15 text-emerald-700"
+                          : "bg-emerald-500/20 text-emerald-400"
+                        : theme === "light"
+                          ? "bg-blue-500/15 text-blue-700"
+                          : "bg-blue-500/20 text-blue-400"
+                  }`}
+                >
+                  {isError ? (
+                    <AlertCircle className="w-3.5 h-3.5" />
+                  ) : isSuccess ? (
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                  ) : (
+                    <Info className="w-3.5 h-3.5" />
+                  )}
+                </span>
+                <span className="leading-snug">{toast.text}</span>
+              </motion.div>
+            );
+          })}
+        </AnimatePresence>
+      </div>
+    </PortfolioContext.Provider>
+  );
+}
+
+export function usePortfolio() {
+  const ctx = useContext(PortfolioContext);
+  if (!ctx) throw new Error("usePortfolio must be used inside PortfolioProvider");
+  return ctx;
+}
