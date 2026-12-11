@@ -86,9 +86,11 @@ function mergeWithDefaults(parsed: Partial<PortfolioStore> | null | undefined): 
       ? parsed.customProjects
       : DEFAULT_PORTFOLIO_STORE.customProjects,
     githubOverrides: parsed.githubOverrides || {},
-    certifications: Array.isArray(parsed.certifications)
-      ? parsed.certifications
-      : DEFAULT_PORTFOLIO_STORE.certifications,
+    certifications:
+      Array.isArray(parsed.certifications) &&
+      parsed.certifications.length > 2
+        ? parsed.certifications
+        : DEFAULT_PORTFOLIO_STORE.certifications,
     contactMessages: Array.isArray(parsed.contactMessages) ? parsed.contactMessages : [],
     encryptedFaceTemplates: Array.isArray(parsed.encryptedFaceTemplates)
       ? parsed.encryptedFaceTemplates

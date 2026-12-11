@@ -93,10 +93,12 @@ function CertificateVisual({
   item,
   aspectClass = "aspect-[16/10]",
   compact = false,
+  purePicture = false,
 }: {
   item: CertificationAchievement;
   aspectClass?: string;
   compact?: boolean;
+  purePicture?: boolean;
 }) {
   const resolvedImg = resolveCertificateImageUrl(item.imageUrl, item.pdfUrl);
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
@@ -117,7 +119,9 @@ function CertificateVisual({
             onError={() => setFailedSrc(resolvedImg)}
             className="h-full w-full object-cover transition-transform duration-500 group-hover/cert:scale-105"
           />
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-transparent" />
+          {!purePicture && (
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-transparent" />
+          )}
         </>
       ) : (
         <div className="relative flex h-full w-full flex-col justify-between p-4 sm:p-5 select-none">
@@ -161,8 +165,8 @@ function CertificateVisual({
         </div>
       )}
 
-      {/* Top/Bottom overlay chips when real image is shown */}
-      {showImage && (
+      {/* Top/Bottom overlay chips when real image is shown (hidden in purePicture marquee mode) */}
+      {showImage && !purePicture && (
         <>
           <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2 pointer-events-none">
             <span className="liquid-glass-strong px-2.5 py-1 rounded-full text-[10px] font-semibold inline-flex items-center gap-1">
@@ -185,12 +189,14 @@ function CertificateVisual({
       )}
 
       {/* Subtle hover inspect affordance */}
-      <div className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-0 group-hover/cert:opacity-100 transition-opacity duration-200">
-        <span className="liquid-glass-strong px-3 py-1.5 rounded-full text-[11px] font-semibold inline-flex items-center gap-1.5 shadow-lg">
-          <Maximize2 className="w-3 h-3 text-blue-400" />
-          <span>Inspect &amp; PDF View</span>
-        </span>
-      </div>
+      {!purePicture && (
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-0 group-hover/cert:opacity-100 transition-opacity duration-200">
+          <span className="liquid-glass-strong px-3 py-1.5 rounded-full text-[11px] font-semibold inline-flex items-center gap-1.5 shadow-lg">
+            <Maximize2 className="w-3 h-3 text-blue-400" />
+            <span>Inspect &amp; PDF View</span>
+          </span>
+        </div>
+      )}
     </div>
   );
 }
@@ -231,14 +237,22 @@ export function CertificationsSection() {
     );
   }, [modalOpen, certifications, filteredCerts, selectedId]);
 
-  const row1Items = useMemo(() => buildMarqueeHalfTrack(certifications, 0), [certifications]);
-  const row2Items = useMemo(
-    () => buildMarqueeHalfTrack(certifications, certifications.length > 1 ? 1 : 0),
-    [certifications]
-  );
+  const row1Items = useMemo(() => {
+    if (certifications.length >= 4) {
+      return certifications.slice(0, Math.ceil(certifications.length / 2));
+    }
+    return buildMarqueeHalfTrack(certifications, 0);
+  }, [certifications]);
 
-  const row1Duration = `${Math.max(28, row1Items.length * 6.5)}s`;
-  const row2Duration = `${Math.max(32, row2Items.length * 7)}s`;
+  const row2Items = useMemo(() => {
+    if (certifications.length >= 4) {
+      return certifications.slice(Math.ceil(certifications.length / 2));
+    }
+    return buildMarqueeHalfTrack(certifications, certifications.length > 1 ? 1 : 0);
+  }, [certifications]);
+
+  const row1Duration = `${Math.max(32, row1Items.length * 4)}s`;
+  const row2Duration = `${Math.max(36, row2Items.length * 4.2)}s`;
 
   const openFromCard = (cert: CertificationAchievement) => {
     setSelectedId(cert.id);
@@ -464,9 +478,9 @@ export function CertificationsSection() {
                       <button
                         type="button"
                         onClick={() => openFromCard(item)}
-                        className="group/cert block w-[260px] sm:w-[300px] md:w-[320px] rounded-2xl overflow-hidden text-left shadow-lg border border-white/50 dark:border-white/20 transition-transform duration-300 hover:-translate-y-1 focus:outline-none focus:ring-2 focus:ring-blue-400/60"
+                        className="group/cert block w-[220px] sm:w-[270px] md:w-[300px] rounded-2xl overflow-hidden text-left shadow-lg border border-white/50 dark:border-white/20 transition-transform duration-300 hover:-translate-y-1 focus:outline-none focus:ring-2 focus:ring-blue-400/60"
                       >
-                        <CertificateVisual item={item} compact />
+                        <CertificateVisual item={item} compact purePicture />
                       </button>
                     </div>
                   ))}
@@ -484,9 +498,9 @@ export function CertificationsSection() {
                       <button
                         type="button"
                         onClick={() => openFromCard(item)}
-                        className="group/cert block w-[260px] sm:w-[300px] md:w-[320px] rounded-2xl overflow-hidden text-left shadow-lg border border-white/50 dark:border-white/20 transition-transform duration-300 hover:-translate-y-1 focus:outline-none focus:ring-2 focus:ring-blue-400/60"
+                        className="group/cert block w-[220px] sm:w-[270px] md:w-[300px] rounded-2xl overflow-hidden text-left shadow-lg border border-white/50 dark:border-white/20 transition-transform duration-300 hover:-translate-y-1 focus:outline-none focus:ring-2 focus:ring-blue-400/60"
                       >
-                        <CertificateVisual item={item} compact />
+                        <CertificateVisual item={item} compact purePicture />
                       </button>
                     </div>
                   ))}
