@@ -1,96 +1,79 @@
-import crypto from "crypto";
+import crypto from "node:crypto";
 import { cookies } from "next/headers";
 import { OWNER_EMAIL } from "./default-data";
 
 export const SESSION_COOKIE_NAME = "ng_owner_session";
-const SESSION_TTL_SECONDS = 60 * 60 * 2; // 2 hours strict session
+const SESSION_TTL_SECONDS = 2 * 60 * 60;
+const PENDING_TTL_SECONDS = 10 * 60;
 
-function getAuthSecret(): string {
-  return process.env.AUTH_SECRET || "nirmalya-liquid-glass-dev-secret-change-in-prod";
-}
-
-export type AuthStage = "pending_face_enroll" | "pending_face_verify" | "verified";
+type AuthStage = "pending_passkey_enroll" | "pending_passkey_verify" | "verified";
 
 export interface OwnerSession {
+  id: string;
   email: string;
-  role: "owner";
   stage: AuthStage;
-  method: "google" | "google+face" | "google+fingerprint" | "google+webauthn";
   exp: number;
 }
 
-export function signSessionToken(payload: Omit<OwnerSession, "exp">): string {
-  const fullPayload: OwnerSession = {
-    ...payload,
-    exp: Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS,
-  };
-  const encoded = Buffer.from(JSON.stringify(fullPayload), "utf-8").toString("base64url");
-  const sig = crypto
-    .createHmac("sha256", getAuthSecret())
-    .update(encoded)
-    .digest("base64url");
-  return `${encoded}.${sig}`;
+export function ownerAuthConfigured() {
+  return Boolean(process.env.AUTH_SECRET?.trim());
 }
 
-export function verifySessionToken(token: string | undefined): OwnerSession | null {
-  if (!token || !token.includes(".")) return null;
-  const [encoded, sig] = token.split(".");
-  if (!encoded || !sig) return null;
+export function ownerOrigin() {
+  return new URL(process.env.OWNER_AUTH_ORIGIN ||
+    (process.env.VERCEL ? "https://nirmalya-portfolio.vercel.app" : "http://localhost:3000"));
+}
 
-  const expectedSig = crypto
-    .createHmac("sha256", getAuthSecret())
-    .update(encoded)
-    .digest("base64url");
+export function signAuthValue(purpose: string, payload: object): string {
+  const secret = process.env.AUTH_SECRET?.trim();
+  if (!secret) throw new Error("Owner authentication is unavailable");
+  const encoded = Buffer.from(JSON.stringify(payload)).toString("base64url");
+  const signature = crypto.createHmac("sha256", secret)
+    .update(`${purpose}:${encoded}`).digest("base64url");
+  return `${encoded}.${signature}`;
+}
 
-  const sigBuf = Buffer.from(sig);
-  const expectedBuf = Buffer.from(expectedSig);
-  if (sigBuf.length !== expectedBuf.length || !crypto.timingSafeEqual(sigBuf, expectedBuf)) {
-    return null;
-  }
-
+export function readAuthValue<T extends { exp: number }>(purpose: string, token?: string): T | null {
+  if (!token || !ownerAuthConfigured() || !/^[\w-]+\.[\w-]+$/.test(token)) return null;
+  const [encoded] = token.split(".");
   try {
-    const parsed = JSON.parse(Buffer.from(encoded, "base64url").toString("utf-8")) as OwnerSession;
-    if (
-      parsed.role !== "owner" ||
-      parsed.email.toLowerCase() !== OWNER_EMAIL ||
-      parsed.exp < Math.floor(Date.now() / 1000)
-    ) {
-      return null;
-    }
-    return parsed;
+    const payload = JSON.parse(Buffer.from(encoded, "base64url").toString("utf8")) as T;
+    const actual = Buffer.from(token);
+    const expected = Buffer.from(signAuthValue(purpose, payload));
+    if (actual.length !== expected.length || !crypto.timingSafeEqual(actual, expected)) return null;
+    if (!Number.isSafeInteger(payload.exp) || payload.exp <= Date.now()) return null;
+    return payload;
   } catch {
     return null;
   }
 }
 
+export function authCookie(name: string, value: string, maxAge: number, path = "/") {
+  return { name, value, maxAge, path, httpOnly: true, sameSite: "lax" as const,
+    secure: process.env.NODE_ENV === "production" };
+}
+
+export function ownerSessionCookie(stage: AuthStage) {
+  const lifetime = stage === "verified" ? SESSION_TTL_SECONDS : PENDING_TTL_SECONDS;
+  const token = signAuthValue("owner-session-v2", {
+    id: crypto.randomUUID(), email: OWNER_EMAIL, stage, exp: Date.now() + lifetime * 1000,
+  });
+  return authCookie(SESSION_COOKIE_NAME, token, lifetime);
+}
+
 export async function getRawOwnerSession(): Promise<OwnerSession | null> {
-  const cookieStore = await cookies();
-  const raw = cookieStore.get(SESSION_COOKIE_NAME)?.value;
-  return verifySessionToken(raw);
+  const raw = (await cookies()).get(SESSION_COOKIE_NAME)?.value;
+  const session = readAuthValue<OwnerSession>("owner-session-v2", raw);
+  return session?.email === OWNER_EMAIL && typeof session.id === "string" ? session : null;
 }
 
 export async function getOwnerSession(): Promise<OwnerSession | null> {
   const session = await getRawOwnerSession();
-  if (!session || session.stage !== "verified") return null;
-  return session;
+  return session?.stage === "verified" ? session : null;
 }
 
 export async function requireOwnerSession(): Promise<OwnerSession> {
   const session = await getOwnerSession();
-  if (!session) {
-    throw new Error("UNAUTHORIZED");
-  }
+  if (!session) throw new Error("UNAUTHORIZED");
   return session;
-}
-
-export function getSessionCookieOptions(token: string) {
-  return {
-    name: SESSION_COOKIE_NAME,
-    value: token,
-    httpOnly: true,
-    sameSite: "lax" as const,
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge: SESSION_TTL_SECONDS,
-  };
 }

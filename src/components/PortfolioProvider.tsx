@@ -20,11 +20,6 @@ interface AuthState {
   pendingStep: "enroll" | "verify" | null;
   email: string | null;
   method: string | null;
-  hasFaceId?: boolean;
-  faceCount?: number;
-  hasFingerprint?: boolean;
-  fingerprintCount?: number;
-  hasWebAuthn: boolean;
   googleConfigured: boolean;
 }
 
@@ -95,11 +90,6 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
     pendingStep: null,
     email: null,
     method: null,
-    hasFaceId: false,
-    faceCount: 0,
-    hasFingerprint: false,
-    fingerprintCount: 0,
-    hasWebAuthn: false,
     googleConfigured: false,
   });
   const [editMode, setEditMode] = useState(false);
@@ -219,14 +209,14 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
     try {
       const params = new URLSearchParams(window.location.search);
       const authError = params.get("authError");
-      const faceStep = params.get("faceStep");
-      if (faceStep === "enroll") {
+      const passkeyStep = params.get("passkeyStep");
+      if (passkeyStep === "enroll") {
         setAuthModalOpen(true);
-        notify("Google verified! Complete Face Registration to unlock Owner Studio.", "info");
+        notify("Register a passkey to unlock Owner Studio.", "info");
         window.history.replaceState({}, "", window.location.pathname);
-      } else if (faceStep === "verify") {
+      } else if (passkeyStep === "verify") {
         setAuthModalOpen(true);
-        notify("Google verified! Complete Face Verification to unlock Owner Studio.", "info");
+        notify("Verify your passkey to unlock Owner Studio.", "info");
         window.history.replaceState({}, "", window.location.pathname);
       } else if (authError) {
         const msg =

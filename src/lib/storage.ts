@@ -2,6 +2,7 @@ import fs from "fs/promises";
 import path from "path";
 import { PortfolioStore } from "@/types/portfolio";
 import { DEFAULT_PORTFOLIO_STORE } from "./default-data";
+import { supabasePortfolioTable } from "./security-store";
 
 const DATA_DIR = path.join(process.cwd(), "data");
 const STORE_PATH = path.join(DATA_DIR, "portfolio-store.json");
@@ -96,17 +97,59 @@ function mergeWithDefaults(parsed: Partial<PortfolioStore> | null | undefined): 
     encryptedFaceTemplates: Array.isArray(parsed.encryptedFaceTemplates)
       ? parsed.encryptedFaceTemplates
       : [],
-    biometricLockout: parsed.biometricLockout,
     webauthnCredentials: Array.isArray(parsed.webauthnCredentials)
-      ? parsed.webauthnCredentials.filter(
-          (c) =>
-            c.deviceLabel !== "Win32" &&
-            c.deviceLabel !== "Primary Device" &&
-            c.deviceLabel !== "Face / Biometric Passkey"
-        )
+      ? parsed.webauthnCredentials
       : [],
-    currentChallenge: parsed.currentChallenge,
   };
+}
+
+async function readSupabaseSnapshot(table: NonNullable<ReturnType<typeof supabasePortfolioTable>>) {
+  const res = await fetch(`${table.url}?id=eq.${SUPABASE_ROW_ID}&select=data,updated_at`, {
+    headers: table.headers,
+    cache: "no-store",
+    signal: AbortSignal.timeout(5000),
+  });
+  if (!res.ok) throw new Error("Portfolio storage unavailable");
+  const rows = (await res.json()) as { data: Partial<PortfolioStore>; updated_at: string }[];
+  if (!rows[0]) throw new Error("Portfolio storage is uninitialized");
+  return { store: mergeWithDefaults(rows[0].data), version: rows[0].updated_at };
+}
+
+export async function readAuthenticationStore() {
+  const table = supabasePortfolioTable();
+  if (table) return (await readSupabaseSnapshot(table)).store;
+  if (process.env.VERCEL) throw new Error("Owner authentication storage unavailable");
+  return readStore();
+}
+
+/** Retry if another request updated the shared portfolio row. */
+export async function updatePortfolioStore<T>(update: (store: PortfolioStore) => T): Promise<T> {
+  const table = supabasePortfolioTable();
+  if (!table) {
+    if (process.env.VERCEL) throw new Error("Portfolio storage unavailable");
+    const store = structuredClone(await readStore());
+    const result = update(store);
+    await writeStore(store);
+    return result;
+  }
+
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const { store, version } = await readSupabaseSnapshot(table);
+    const result = update(store);
+    const updatedAt = new Date(Math.max(Date.now(), Date.parse(version) + 1)).toISOString();
+    const query = new URLSearchParams({
+      id: `eq.${SUPABASE_ROW_ID}`, updated_at: `eq.${version}`, select: "id",
+    });
+    const response = await fetch(`${table.url}?${query}`, {
+      method: "PATCH",
+      headers: { ...table.headers, "Content-Type": "application/json", Prefer: "return=representation" },
+      body: JSON.stringify({ data: store, updated_at: updatedAt }),
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!response.ok) throw new Error("Portfolio storage unavailable");
+    if ((await response.json()).length === 1) return result;
+  }
+  throw new Error("Portfolio storage is busy");
 }
 
 export async function readStore(): Promise<PortfolioStore> {
@@ -166,36 +209,18 @@ export async function readStore(): Promise<PortfolioStore> {
 
 export async function writeStore(nextStore: PortfolioStore): Promise<PortfolioStore> {
   const merged = mergeWithDefaults(nextStore);
-  memoryStore = merged;
-
   if (hasSupabase()) {
-    try {
-      const res = await fetch(
-        `${process.env.SUPABASE_URL}/rest/v1/nirmalya_portfolio_store?on_conflict=id`,
-        {
-          method: "POST",
-          headers: {
-            apikey: process.env.SUPABASE_SERVICE_ROLE_KEY!,
-            Authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY!}`,
-            "Content-Type": "application/json",
-            Prefer: "resolution=merge-duplicates",
-          },
-          body: JSON.stringify({
-            id: SUPABASE_ROW_ID,
-            data: merged,
-            updated_at: new Date().toISOString(),
-          }),
-        }
-      );
-      if (!res.ok) {
-        const errText = await res.text().catch(() => "");
-        console.error("[Supabase writeStore failed]", res.status, errText);
-      }
-    } catch (err) {
-      console.error("[Supabase writeStore exception]", err);
-    }
+    // Content editors must not overwrite concurrent changes to passkeys or the contact inbox.
+    return updatePortfolioStore((store) => {
+      store.content = merged.content;
+      store.customProjects = merged.customProjects;
+      store.githubOverrides = merged.githubOverrides;
+      store.certifications = merged.certifications;
+      return store;
+    });
   }
 
+  memoryStore = merged;
   if (hasUpstash()) {
     try {
       await fetch(`${process.env.UPSTASH_REDIS_REST_URL}/set/${REDIS_KEY}`, {

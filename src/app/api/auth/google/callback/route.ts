@@ -1,27 +1,36 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getSessionCookieOptions, signSessionToken } from "@/lib/auth";
+import { authCookie, ownerOrigin, ownerSessionCookie, readAuthValue } from "@/lib/auth";
 import { OWNER_EMAIL } from "@/lib/default-data";
-import { readStore } from "@/lib/storage";
+import { readAuthenticationStore } from "@/lib/storage";
 
-function getOrigin(req: NextRequest): string {
-  const host = req.headers.get("host") || req.nextUrl.host || "localhost:3000";
-  const proto = req.headers.get("x-forwarded-proto") || req.nextUrl.protocol.replace(":", "") || "http";
-  return `${proto}://${host}`;
-}
+import { GOOGLE_OAUTH_COOKIE, GOOGLE_OAUTH_PATH } from "@/lib/google-oauth";
 
 export async function GET(req: NextRequest) {
   const code = req.nextUrl.searchParams.get("code");
   const oauthErr = req.nextUrl.searchParams.get("error");
   const clientId = process.env.GOOGLE_CLIENT_ID?.trim();
   const clientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
-  const origin = getOrigin(req);
+  const origin = ownerOrigin();
+  const result = (path: string) => {
+    const res = NextResponse.redirect(new URL(path, origin));
+    res.cookies.set(authCookie(GOOGLE_OAUTH_COOKIE, "", 0, GOOGLE_OAUTH_PATH));
+    res.headers.set("Cache-Control", "no-store");
+    return res;
+  };
+  const flow = readAuthValue<{ state: string; verifier: string; exp: number }>(
+    "google-oauth", req.cookies.get(GOOGLE_OAUTH_COOKIE)?.value,
+  );
+  if (req.headers.get("host") !== origin.host || !flow ||
+    flow.state !== req.nextUrl.searchParams.get("state")) {
+    return result("/?authError=invalid_oauth_state");
+  }
 
   if (oauthErr) {
-    return NextResponse.redirect(`${origin}/?authError=${encodeURIComponent(oauthErr)}`);
+    return result(`/?authError=${encodeURIComponent(oauthErr)}`);
   }
 
   if (!code || !clientId || !clientSecret) {
-    return NextResponse.redirect(`${origin}/?authError=google_unavailable`);
+    return result(`/?authError=google_unavailable`);
   }
 
   try {
@@ -32,7 +41,8 @@ export async function GET(req: NextRequest) {
         code,
         client_id: clientId,
         client_secret: clientSecret,
-        redirect_uri: `${origin}/api/auth/google/callback`,
+        redirect_uri: new URL(GOOGLE_OAUTH_PATH, origin).href,
+        code_verifier: flow.verifier,
         grant_type: "authorization_code",
       }),
     });
@@ -44,12 +54,12 @@ export async function GET(req: NextRequest) {
       };
       console.error("[Google OAuth Token Error]", errJson);
       const reason = errJson.error || "google_token_failed";
-      return NextResponse.redirect(`${origin}/?authError=${encodeURIComponent(reason)}`);
+      return result(`/?authError=${encodeURIComponent(reason)}`);
     }
 
     const tokens = (await tokenRes.json()) as { access_token?: string };
     if (!tokens.access_token) {
-      return NextResponse.redirect(`${origin}/?authError=google_no_token`);
+      return result(`/?authError=google_no_token`);
     }
 
     const userRes = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
@@ -57,36 +67,23 @@ export async function GET(req: NextRequest) {
     });
 
     if (!userRes.ok) {
-      return NextResponse.redirect(`${origin}/?authError=google_userinfo_failed`);
+      return result(`/?authError=google_userinfo_failed`);
     }
 
     const user = (await userRes.json()) as { email?: string; email_verified?: boolean };
     if (!user.email_verified || user.email?.toLowerCase() !== OWNER_EMAIL) {
-      return NextResponse.redirect(`${origin}/?authError=unauthorized_email`);
+      return result(`/?authError=unauthorized_email`);
     }
 
-    const store = await readStore();
-    const currentRpId = (req.headers.get("host") || req.nextUrl.host || "localhost").split(":")[0];
-    const matchingFingerprints = store.webauthnCredentials.filter(
-      (c) => !c.rpID || c.rpID === currentRpId
+    const store = await readAuthenticationStore();
+    const enrolled = store.webauthnCredentials.some((credential) =>
+      !credential.rpID || credential.rpID === origin.hostname
     );
-    const hasEnrolledBiometric =
-      (store.encryptedFaceTemplates?.length || 0) > 0 || matchingFingerprints.length > 0;
-    const stage = hasEnrolledBiometric ? "pending_face_verify" : "pending_face_enroll";
-
-    const sessionToken = signSessionToken({
-      email: OWNER_EMAIL,
-      role: "owner",
-      stage,
-      method: "google",
-    });
-
-    const stepParam = hasEnrolledBiometric ? "verify" : "enroll";
-    const res = NextResponse.redirect(`${origin}/?faceStep=${stepParam}`);
-    res.cookies.set(getSessionCookieOptions(sessionToken));
+    const res = result(`/?passkeyStep=${enrolled ? "verify" : "enroll"}`);
+    res.cookies.set(ownerSessionCookie(enrolled ? "pending_passkey_verify" : "pending_passkey_enroll"));
     return res;
   } catch (err) {
     console.error("[Google OAuth Exception]", err);
-    return NextResponse.redirect(`${origin}/?authError=google_exception`);
+    return result(`/?authError=google_exception`);
   }
 }

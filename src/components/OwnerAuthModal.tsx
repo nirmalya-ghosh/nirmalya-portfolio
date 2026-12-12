@@ -6,18 +6,13 @@ import { AnimatePresence, motion } from "framer-motion";
 import { startAuthentication, startRegistration } from "@simplewebauthn/browser";
 import {
   AlertCircle,
-  Camera,
   CheckCircle2,
   Fingerprint,
   Info,
-  ScanFace,
   X,
-  Mail,
 } from "lucide-react";
 import { usePortfolio } from "./PortfolioProvider";
-import { LiveFaceScanner } from "./LiveFaceScanner";
 import { OwnerControlCenter, type VaultData } from "./OwnerControlCenter";
-import { preloadFaceEngine } from "@/lib/face-engine";
 
 export function OwnerAuthModal() {
   const router = useRouter();
@@ -35,30 +30,12 @@ export function OwnerAuthModal() {
   const isLight = theme === "light";
 
   const [busy, setBusy] = useState(false);
-  const [cameraMode, setCameraMode] = useState<"enroll" | "verify" | "replace" | null>(null);
-  const [deviceLabel, setDeviceLabel] = useState("Primary Face ID");
   const [showVault, setShowVault] = useState(true);
   const [vault, setVault] = useState<VaultData | null>(null);
-  const [isWindowsDesktop, setIsWindowsDesktop] = useState(false);
-  const [hasPlatformFingerprint, setHasPlatformFingerprint] = useState(false);
   const [statusMsg, setStatusMsg] = useState<{
     text: string;
     tone: "error" | "success" | "info";
   } | null>(null);
-
-  useEffect(() => {
-    const ua = navigator.userAgent || "";
-    const isWin = /Windows/i.test(ua) && !/Phone|Mobile|Android/i.test(ua);
-    setIsWindowsDesktop(isWin);
-
-    if (!isWin && window.PublicKeyCredential?.isUserVerifyingPlatformAuthenticatorAvailable) {
-      window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()
-        .then((avail) => setHasPlatformFingerprint(avail))
-        .catch(() => setHasPlatformFingerprint(false));
-    } else {
-      setHasPlatformFingerprint(false);
-    }
-  }, []);
 
   const loadVault = useCallback(async () => {
     try {
@@ -72,38 +49,24 @@ export function OwnerAuthModal() {
   }, []);
 
   useEffect(() => {
-    if (authModalOpen) {
-      // Pre-warm neural Face ID models + WebGL shaders before the user clicks scan
-      preloadFaceEngine();
-    }
-    if (authModalOpen && auth.authenticated) {
-      loadVault();
-    }
-    if (!authModalOpen) {
-      setCameraMode(null);
-    }
-  }, [authModalOpen, auth.authenticated, loadVault]);
+    if (!authModalOpen || !auth.authenticated) return;
+    const controller = new AbortController();
+    void fetch("/api/auth/biometric/vault", { cache: "no-store", signal: controller.signal })
+      .then(async (response) => {
+        if (response.ok && !controller.signal.aborted) setVault(await response.json());
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [authModalOpen, auth.authenticated]);
 
-  const handleFaceSuccess = useCallback(
-    async ({ message }: { message: string }) => {
-      setCameraMode(null);
-      await refreshAuth();
-      await loadVault();
-      setEditMode(true);
-      setStatusMsg({ text: message, tone: "success" });
-      notify(message, "success");
-    },
-    [refreshAuth, loadVault, setEditMode, notify]
-  );
-
-  const handleFingerprintVerify = async () => {
+  const handlePasskeyVerify = async () => {
     setBusy(true);
     setStatusMsg(null);
     try {
       const optRes = await fetch("/api/auth/webauthn/authenticate");
       const options = await optRes.json();
       if (!optRes.ok) {
-        const msg = options.error || "No mobile/device fingerprint registered yet.";
+        const msg = options.error || "No passkey registered yet.";
         setStatusMsg({ text: msg, tone: "info" });
         setBusy(false);
         return;
@@ -116,16 +79,16 @@ export function OwnerAuthModal() {
       });
       const data = await verifyRes.json();
       if (!verifyRes.ok) {
-        setStatusMsg({ text: data.error || "Fingerprint verification failed", tone: "error" });
+        setStatusMsg({ text: data.error || "Passkey verification failed", tone: "error" });
       } else {
         await refreshAuth();
         setEditMode(true);
-        setStatusMsg({ text: "Fingerprint verified! Owner Edit Mode unlocked.", tone: "success" });
-        notify("Fingerprint verified!", "success");
+        setStatusMsg({ text: "Passkey verified. Owner Edit Mode unlocked.", tone: "success" });
+        notify("Passkey verified.", "success");
       }
     } catch (err) {
       setStatusMsg({
-        text: err instanceof Error ? err.message : "Fingerprint prompt cancelled",
+        text: err instanceof Error ? err.message : "Passkey prompt cancelled",
         tone: "error",
       });
     } finally {
@@ -133,23 +96,20 @@ export function OwnerAuthModal() {
     }
   };
 
-  const handleRegisterFingerprint = async () => {
+  const handleRegisterPasskey = async () => {
     setBusy(true);
     setStatusMsg(null);
     try {
       const optRes = await fetch("/api/auth/webauthn/register");
       const options = await optRes.json();
       if (!optRes.ok) {
-        setStatusMsg({ text: options.error || "Sign in first to register fingerprint.", tone: "error" });
+        setStatusMsg({ text: options.error || "Sign in first to register a passkey.", tone: "error" });
         setBusy(false);
         return;
       }
       const credential = await startRegistration({ optionsJSON: options });
-      const label = /iPhone|iPad/i.test(navigator.userAgent)
-        ? "iPhone Touch/Face Biometric"
-        : /Android/i.test(navigator.userAgent)
-          ? "Android Fingerprint"
-          : "Device Fingerprint";
+      const label = /iPhone|iPad/i.test(navigator.userAgent) ? "Apple Device Passkey"
+        : /Android/i.test(navigator.userAgent) ? "Android Passkey" : "Device Passkey";
       const verifyRes = await fetch("/api/auth/webauthn/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -157,17 +117,17 @@ export function OwnerAuthModal() {
       });
       const data = await verifyRes.json();
       if (!verifyRes.ok) {
-        setStatusMsg({ text: data.error || "Could not register fingerprint.", tone: "error" });
+        setStatusMsg({ text: data.error || "Could not register passkey.", tone: "error" });
       } else {
         await refreshAuth();
         await loadVault();
         setEditMode(true);
         setStatusMsg({ text: `${label} registered in your Biometric Vault!`, tone: "success" });
-        notify("Device Fingerprint registered!", "success");
+        notify("Passkey registered.", "success");
       }
     } catch (err) {
       setStatusMsg({
-        text: err instanceof Error ? err.message : "Fingerprint enrollment cancelled",
+        text: err instanceof Error ? err.message : "Passkey enrollment cancelled",
         tone: "error",
       });
     } finally {
@@ -176,7 +136,6 @@ export function OwnerAuthModal() {
   };
 
   const closeAuthModal = useCallback(async () => {
-    setCameraMode(null);
     setAuthModalOpen(false);
     if (auth.authenticated || auth.pendingStep) {
       await logoutOwner();
@@ -188,7 +147,10 @@ export function OwnerAuthModal() {
     if (res.ok) {
       await refreshAuth();
       await loadVault();
-      notify("Biometric entry removed", "info");
+      notify("Vault entry removed", "info");
+    } else {
+      const body = await res.json();
+      setStatusMsg({ text: body.error || "Could not remove the entry.", tone: "error" });
     }
   };
 
@@ -212,7 +174,7 @@ export function OwnerAuthModal() {
             transition={{ duration: 0.2, ease: "easeOut" }}
             onClick={(e) => e.stopPropagation()}
             className={`w-full rounded-3xl border shadow-2xl flex flex-col max-h-[86dvh] overflow-hidden backdrop-blur-2xl ${
-              auth.authenticated && !cameraMode ? "max-w-[540px]" : "max-w-md"
+              auth.authenticated ? "max-w-[540px]" : "max-w-md"
             } ${
               isLight
                 ? "bg-gradient-to-br from-blue-500/14 via-sky-400/12 to-indigo-500/16 bg-white/75 border-white/75 text-slate-950"
@@ -238,17 +200,9 @@ export function OwnerAuthModal() {
                     isLight ? "text-slate-950" : "text-white"
                   }`}
                 >
-                  {cameraMode
-                    ? cameraMode === "verify"
-                      ? "Live Neural Face Verification"
-                      : "Register Live Face ID"
-                    : auth.authenticated
-                      ? "Owner Control Center"
-                      : auth.pendingStep === "enroll"
-                        ? "Step 2: Register Biometrics"
-                        : auth.pendingStep === "verify"
-                          ? "Step 2: Biometric Verification"
-                          : "Owner Sign-In"}
+                  {auth.authenticated ? "Owner Control Center"
+                    : auth.pendingStep === "enroll" ? "Register a Passkey"
+                      : auth.pendingStep === "verify" ? "Verify Your Passkey" : "Owner Sign-In"}
                 </h2>
               </div>
 
@@ -304,41 +258,16 @@ export function OwnerAuthModal() {
                 </div>
               )}
 
-              {/* ACTIVE CAMERA FACE ID SCANNER */}
-              {cameraMode ? (
-                <LiveFaceScanner
-                  mode={cameraMode === "verify" ? "verify" : "enroll"}
-                  label={deviceLabel}
-                  replaceAll={cameraMode === "replace"}
-                  onCancel={() => setCameraMode(null)}
-                  onSuccess={handleFaceSuccess}
-                />
-              ) : auth.authenticated ? (
+              {auth.authenticated ? (
                 <OwnerControlCenter
                   isLight={isLight}
                   email={auth.email}
                   method={auth.method}
-                  faceCount={auth.faceCount || 0}
-                  fingerprintCount={auth.fingerprintCount || 0}
                   showVault={showVault}
                   onToggleVault={() => setShowVault((v) => !v)}
                   vault={vault}
-                  isWindowsDesktop={isWindowsDesktop}
-                  hasPlatformFingerprint={hasPlatformFingerprint}
                   busy={busy}
-                  onAddFace={() => {
-                    setDeviceLabel(
-                      /Mobile|Android|iPhone/i.test(navigator.userAgent)
-                        ? "Mobile Face ID"
-                        : "Laptop Face ID"
-                    );
-                    setCameraMode("enroll");
-                  }}
-                  onReregisterFace={() => {
-                    setDeviceLabel("Updated Face ID");
-                    setCameraMode("replace");
-                  }}
-                  onRegisterFingerprint={handleRegisterFingerprint}
+                  onRegisterPasskey={handleRegisterPasskey}
                   onDeleteVaultItem={handleDeleteVaultItem}
                   onOpenStudio={() => {
                     setEditMode(true);
@@ -366,154 +295,26 @@ export function OwnerAuthModal() {
                     await logoutOwner();
                   }}
                 />
-              ) : auth.pendingStep === "enroll" ? (
-              /* STEP 2A: FIRST-TIME BIOMETRIC REGISTRATION */
-              <div className="space-y-4">
-                <div
-                  className={`rounded-xl border px-3.5 py-2.5 text-[13px] flex items-start gap-2.5 leading-snug ${
-                    isLight
-                      ? "bg-emerald-50/90 border-emerald-200 text-emerald-900"
-                      : "bg-emerald-500/10 border-emerald-500/25 text-emerald-200"
-                  }`}
-                >
-                  <CheckCircle2
-                    className={`w-4 h-4 shrink-0 mt-0.5 ${
-                      isLight ? "text-emerald-600" : "text-emerald-400"
-                    }`}
-                  />
-                  <span>
-                    Google verified as <strong className="tabular-nums">{auth.email}</strong>. Register
-                    your live Face ID (and optionally Fingerprint on mobile) to lock your vault.
-                  </span>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDeviceLabel(isWindowsDesktop ? "Laptop Face ID" : "Primary Face ID");
-                    setCameraMode("enroll");
-                  }}
-                  className="w-full h-11 px-4 rounded-[11px] bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-                >
-                  <Camera className="w-4 h-4" />
-                  Register Live Face ID (Camera Scan)
-                </button>
-
-                {!isWindowsDesktop && hasPlatformFingerprint ? (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={handleRegisterFingerprint}
-                    className={`w-full h-11 px-4 rounded-[11px] border text-sm font-semibold flex items-center justify-center gap-2 transition-colors ${
-                      isLight
-                        ? "bg-white border-slate-200 text-slate-900 hover:bg-slate-50"
-                        : "bg-white/[0.05] border-white/12 text-slate-100 hover:bg-white/[0.1]"
-                    }`}
-                  >
-                    <Fingerprint
-                      className={`w-4 h-4 ${isLight ? "text-emerald-600" : "text-emerald-400"}`}
-                    />
-                    Register Device Fingerprint
-                  </button>
-                ) : (
-                  <p className={`text-[12px] text-center px-2 ${isLight ? "text-slate-500" : "text-slate-400"}`}>
-                    No fingerprint scanner on this Windows PC? Register Face ID above now, and add
-                    your phone&apos;s fingerprint anytime from your mobile browser inside Owner
-                    Biometric Vault.
+              ) : auth.pendingStep ? (
+                <div className="space-y-4">
+                  <p className="text-sm">
+                    Signed in as <strong>{auth.email}</strong>. Use your device PIN, biometric unlock, or security key to continue.
                   </p>
-                )}
-
-                <button
-                  type="button"
-                  onClick={logoutOwner}
-                  className={`w-full h-9 rounded-lg text-xs font-medium transition-colors ${
-                    isLight
-                      ? "bg-slate-100 text-slate-600 hover:text-slate-900 hover:bg-slate-200/70"
-                      : "bg-white/[0.05] text-slate-300 hover:bg-white/[0.1]"
-                  }`}
-                >
-                  Cancel &amp; Sign Out
-                </button>
-              </div>
-            ) : auth.pendingStep === "verify" ? (
-              /* STEP 2B: REAL-TIME BIOMETRIC VERIFICATION */
-              <div className="space-y-4">
-                <div
-                  className={`rounded-xl border px-3.5 py-2.5 text-[13px] flex items-start gap-2.5 leading-snug ${
-                    isLight
-                      ? "bg-emerald-50/90 border-emerald-200 text-emerald-900"
-                      : "bg-emerald-500/10 border-emerald-500/25 text-emerald-200"
-                  }`}
-                >
-                  <CheckCircle2
-                    className={`w-4 h-4 shrink-0 mt-0.5 ${
-                      isLight ? "text-emerald-600" : "text-emerald-400"
-                    }`}
-                  />
-                  <span>
-                    Google verified as <strong className="tabular-nums">{auth.email}</strong>. Match
-                    your live Face ID or registered Fingerprint to unlock editing.
-                  </span>
-                </div>
-
-                {auth.hasFaceId && (
-                  <button
-                    type="button"
-                    onClick={() => setCameraMode("verify")}
-                    className="w-full h-11 px-4 rounded-[11px] bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-xs transition-colors"
-                  >
-                    <ScanFace className="w-4 h-4" />
-                    Verify with Live Face ID (Camera)
-                  </button>
-                )}
-
-                {!isWindowsDesktop && hasPlatformFingerprint && auth.hasFingerprint && (
                   <button
                     type="button"
                     disabled={busy}
-                    onClick={handleFingerprintVerify}
-                    className="w-full h-11 px-4 rounded-[11px] bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors"
+                    onClick={auth.pendingStep === "enroll" ? handleRegisterPasskey : handlePasskeyVerify}
+                    className="w-full h-11 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-sm font-semibold flex items-center justify-center gap-2"
                   >
                     <Fingerprint className="w-4 h-4" />
-                    Verify with Device Fingerprint
+                    {auth.pendingStep === "enroll" ? "Register a Passkey" : "Continue with Passkey"}
                   </button>
-                )}
-
-                {!auth.hasFaceId && auth.hasFingerprint && isWindowsDesktop ? (
-                  <p className={`text-xs text-center ${isLight ? "text-amber-700" : "text-amber-400"}`}>
-                    No Face ID enrolled yet—only a mobile fingerprint is enrolled. Verify from that
-                    mobile device and add Face ID inside Biometric Vault.
-                  </p>
-                ) : !auth.hasFaceId && !auth.hasFingerprint ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setDeviceLabel(isWindowsDesktop ? "Laptop Face ID" : "Primary Face ID");
-                      setCameraMode("enroll");
-                    }}
-                    className="w-full h-11 px-4 rounded-[11px] bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-xs transition-colors"
-                  >
-                    <Camera className="w-4 h-4" />
-                    Register Live Face ID (Camera Scan)
+                  <button type="button" onClick={logoutOwner} className="w-full h-9 text-xs font-medium">
+                    Cancel &amp; Sign Out
                   </button>
-                ) : null}
-
-                <button
-                  type="button"
-                  onClick={logoutOwner}
-                  className={`w-full h-9 rounded-lg text-xs font-medium transition-colors ${
-                    isLight
-                      ? "bg-slate-100 text-slate-600 hover:text-slate-900 hover:bg-slate-200/70"
-                      : "bg-white/[0.05] text-slate-300 hover:bg-white/[0.1]"
-                  }`}
-                >
-                  Cancel &amp; Sign Out
-                </button>
-              </div>
-            ) : (
-              /* STEP 1: GOOGLE SIGN-IN */
-              <div className="space-y-4">
-                {/* 2-Step Verification Progress Stepper */}
+                </div>
+              ) : (
+                <div className="space-y-4">
                 <div className="grid grid-cols-2 gap-2">
                   <div className="liquid-glass-droplet rounded-2xl px-3 py-2 border border-blue-500/35">
                     <p className="text-[10px] font-bold uppercase tracking-wider text-blue-600 dark:text-sky-400">
@@ -525,7 +326,7 @@ export function OwnerAuthModal() {
                     <p className="text-[10px] font-semibold uppercase tracking-wider opacity-65">
                       Step 2 · Next
                     </p>
-                    <p className="text-xs font-medium mt-0.5 truncate">Face / Fingerprint</p>
+                    <p className="text-xs font-medium mt-0.5 truncate">Passkey</p>
                   </div>
                 </div>
 
@@ -541,15 +342,14 @@ export function OwnerAuthModal() {
                     nirmalyaghosh2127@gmail.com
                   </p>
                   <p className="text-[12px] opacity-80 leading-relaxed">
-                    Verify your Google account first, then unlock Owner Studio with live Face ID
-                    or your registered device Fingerprint.
+                    Sign in with Google, then verify your passkey to unlock Owner Studio.
                   </p>
                 </div>
 
                 <button
                   type="button"
                   onClick={() => {
-                    if (auth.googleConfigured) window.location.href = "/api/auth/google";
+                    if (auth.googleConfigured) window.location.assign(new URL("/api/auth/google", window.location.origin));
                   }}
                   className="w-full h-12 px-4 rounded-2xl liquid-glass-blue glass-shimmer text-sm font-semibold flex items-center justify-center gap-2.5 shadow-lg transition-transform active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                 >
@@ -576,15 +376,6 @@ export function OwnerAuthModal() {
                   <span>Continue with Google</span>
                 </button>
 
-                <div className="liquid-glass-droplet rounded-2xl px-3.5 py-2.5 text-[11.5px] flex items-center gap-2.5 opacity-85">
-                  <ScanFace
-                    className={`w-4 h-4 shrink-0 ${isLight ? "text-blue-600" : "text-sky-400"}`}
-                  />
-                  <span>
-                    Step 2 (Live Camera Face ID / Mobile Fingerprint) unlocks automatically right
-                    after Google Sign-In.
-                  </span>
-                </div>
               </div>
             )}
             </div>

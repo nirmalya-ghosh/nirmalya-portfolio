@@ -1,133 +1,80 @@
 import { NextRequest, NextResponse } from "next/server";
+import { generateAuthenticationOptions, verifyAuthenticationResponse } from "@simplewebauthn/server";
+import { getRawOwnerSession, ownerSessionCookie } from "@/lib/auth";
 import {
-  generateAuthenticationOptions,
-  verifyAuthenticationResponse,
-} from "@simplewebauthn/server";
-import {
-  getRawOwnerSession,
-  getSessionCookieOptions,
-  signSessionToken,
-} from "@/lib/auth";
-import { OWNER_EMAIL } from "@/lib/default-data";
-import { readStore, writeStore } from "@/lib/storage";
-
-const CHALLENGE_COOKIE = "ng_webauthn_challenge";
-
-function getRpInfo(req: NextRequest) {
-  const host = req.headers.get("host") || req.nextUrl.host || "localhost:3000";
-  const hostname = host.split(":")[0];
-  const proto = req.headers.get("x-forwarded-proto") || req.nextUrl.protocol.replace(":", "") || "http";
-  return {
-    rpID: hostname,
-    expectedOrigin: `${proto}://${host}`,
-  };
-}
+  clearPasskeyChallenge, consumePasskeyChallenge, getPasskeyOptions, sendPasskeyChallenge,
+} from "@/lib/passkey-challenge";
+import { readAuthenticationStore, updatePortfolioStore } from "@/lib/storage";
 
 export async function GET(req: NextRequest) {
   const session = await getRawOwnerSession();
-  if (!session) {
-    return NextResponse.json(
-      { error: "Sign in with Google first before Face Verification." },
-      { status: 401 }
-    );
+  const rp = getPasskeyOptions(req);
+  if (!rp || session?.stage !== "pending_passkey_verify") {
+    return NextResponse.json({ error: "Sign in with Google before using your passkey." }, { status: 401 });
   }
 
-  const store = await readStore();
-  const { rpID } = getRpInfo(req);
-  const matchingCreds = store.webauthnCredentials.filter((c) => !c.rpID || c.rpID === rpID);
-  if (matchingCreds.length === 0) {
-    return NextResponse.json(
-      { error: "No Face / Biometric Passkey registered for this domain yet. Please complete Face Registration first." },
-      { status: 404 }
-    );
+  try {
+    const store = await readAuthenticationStore();
+    const credentials = store.webauthnCredentials.filter((c) => !c.rpID || c.rpID === rp.rpID);
+    if (!credentials.length) {
+      return NextResponse.json({ error: "No passkey is registered for this site." }, { status: 404 });
+    }
+    const options = await generateAuthenticationOptions({
+      rpID: rp.rpID,
+      userVerification: "required",
+      allowCredentials: credentials.map(({ id, transports }) => ({ id, transports })),
+    });
+    return sendPasskeyChallenge(options, "authenticate", session);
+  } catch {
+    return NextResponse.json({ error: "Passkey service unavailable." }, { status: 503 });
   }
-
-  const options = await generateAuthenticationOptions({
-    rpID,
-    userVerification: "required",
-    allowCredentials: matchingCreds.map((cred) => ({
-      id: cred.id,
-      transports: ["internal"] as AuthenticatorTransport[],
-    })),
-  });
-
-  store.currentChallenge = options.challenge;
-  await writeStore(store);
-
-  const res = NextResponse.json(options);
-  res.cookies.set(CHALLENGE_COOKIE, options.challenge, {
-    httpOnly: true,
-    sameSite: "lax",
-    path: "/",
-    maxAge: 300,
-  });
-  return res;
 }
 
 export async function POST(req: NextRequest) {
   const session = await getRawOwnerSession();
-  if (!session) {
-    return NextResponse.json(
-      { error: "Sign in with Google first before Face Verification." },
-      { status: 401 }
-    );
+  const rp = getPasskeyOptions(req);
+  if (!rp || req.headers.get("origin") !== rp.expectedOrigin || session?.stage !== "pending_passkey_verify") {
+    return NextResponse.json({ error: "Sign in with Google before using your passkey." }, { status: 401 });
   }
 
   try {
-    const body = await req.json();
-    const store = await readStore();
-    const cookieChallenge = req.cookies.get(CHALLENGE_COOKIE)?.value;
-    const expectedChallenge = cookieChallenge || store.currentChallenge;
-
+    const { credential } = await req.json();
+    const expectedChallenge = await consumePasskeyChallenge(req, "authenticate", session);
     if (!expectedChallenge) {
-      return NextResponse.json({ error: "No active authentication challenge. Please try again." }, { status: 400 });
+      return NextResponse.json({ error: "Start a new passkey verification." }, { status: 400 });
     }
-
-    const credId = body?.credential?.id as string | undefined;
-    const savedCred = store.webauthnCredentials.find((c) => c.id === credId);
-    if (!savedCred) {
-      return NextResponse.json({ error: "Unrecognized biometric credential." }, { status: 401 });
+    const store = await readAuthenticationStore();
+    const saved = store.webauthnCredentials.find((c) =>
+      c.id === credential?.id && (!c.rpID || c.rpID === rp.rpID)
+    );
+    if (!saved) {
+      return NextResponse.json({ error: "Passkey not recognized." }, { status: 401 });
     }
-
-    const { rpID, expectedOrigin } = getRpInfo(req);
 
     const verification = await verifyAuthenticationResponse({
-      response: body.credential,
-      expectedChallenge,
-      expectedOrigin,
-      expectedRPID: rpID,
+      response: credential, expectedChallenge, expectedOrigin: rp.expectedOrigin, expectedRPID: rp.rpID,
       credential: {
-        id: savedCred.id,
-        publicKey: new Uint8Array(Buffer.from(savedCred.publicKey, "base64url")),
-        counter: savedCred.counter,
-        transports: savedCred.transports as AuthenticatorTransport[] | undefined,
+        id: saved.id, publicKey: new Uint8Array(Buffer.from(saved.publicKey, "base64url")),
+        counter: saved.counter, transports: saved.transports,
       },
-      requireUserVerification: false,
+      requireUserVerification: true,
     });
-
     if (!verification.verified) {
-      return NextResponse.json({ error: "Face / Biometric verification failed." }, { status: 401 });
+      return NextResponse.json({ error: "Passkey verification failed." }, { status: 401 });
     }
 
-    savedCred.counter = verification.authenticationInfo.newCounter;
-    store.currentChallenge = undefined;
-    await writeStore(store);
-
-    const token = signSessionToken({
-      email: OWNER_EMAIL,
-      role: "owner",
-      stage: "verified",
-      method: "google+fingerprint",
+    await updatePortfolioStore((current) => {
+      const record = current.webauthnCredentials.find((c) => c.id === saved.id);
+      if (!record || record.counter !== saved.counter || record.publicKey !== saved.publicKey) {
+        throw new Error("Passkey changed");
+      }
+      record.counter = verification.authenticationInfo.newCounter;
     });
-
-    const res = NextResponse.json({ ok: true, email: OWNER_EMAIL, method: "google+fingerprint" });
-    res.cookies.set(getSessionCookieOptions(token));
-    res.cookies.set(CHALLENGE_COOKIE, "", { path: "/", maxAge: 0 });
+    const res = NextResponse.json({ ok: true });
+    res.cookies.set(ownerSessionCookie("verified"));
+    clearPasskeyChallenge(res, "authenticate");
     return res;
-  } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Authentication failed." },
-      { status: 400 }
-    );
+  } catch {
+    return NextResponse.json({ error: "Passkey verification failed. Please try again." }, { status: 400 });
   }
 }

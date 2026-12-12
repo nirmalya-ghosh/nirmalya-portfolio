@@ -181,10 +181,6 @@ export interface PortfolioStore {
     sampleCount: number;
     createdAt: string;
   }[];
-  biometricLockout?: {
-    failedAttempts: number;
-    lockedUntil?: number;
-  };
   webauthnCredentials: {
     id: string;
     publicKey: string; // base64url
@@ -194,5 +190,4 @@ export interface PortfolioStore {
     deviceLabel: string;
     createdAt: string;
   }[];
-  currentChallenge?: string;
 }

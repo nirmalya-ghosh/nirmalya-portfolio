@@ -1,7 +1,9 @@
+import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { requireOwnerSession } from "@/lib/auth";
 import { hasEmailTransportConfigured, sendPortfolioContactEmail } from "@/lib/mailer";
-import { readStore, writeStore } from "@/lib/storage";
+import { ContactPayloadError, readContactPayload, reserveContactSubmission } from "@/lib/contact-limits";
+import { readStore, updatePortfolioStore } from "@/lib/storage";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -18,17 +20,11 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
-    const body = (await req.json()) as {
-      name?: string;
-      email?: string;
-      subject?: string;
-      message?: string;
-    };
+    const { name, email, subject, message } = await readContactPayload(req);
 
-    const name = body.name?.trim() || "";
-    const email = body.email?.trim() || "";
-    const subject = body.subject?.trim() || "";
-    const message = body.message?.trim() || "";
+    if (name.length > 100 || email.length > 254 || subject.length > 160 || message.length > 4000) {
+      return NextResponse.json({ error: "Use up to 100 characters for your name, 160 for the subject, and 4,000 for the message." }, { status: 400 });
+    }
 
     if (name.length < 2) {
       return NextResponse.json(
@@ -54,8 +50,15 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const retryAfter = await reserveContactSubmission(req);
+    if (retryAfter) {
+      return NextResponse.json({ error: "Too many messages. Please try again in a few minutes." }, {
+        status: 429, headers: { "Retry-After": String(retryAfter) },
+      });
+    }
+
     const record = {
-      id: `msg-${Date.now()}`,
+      id: `msg-${randomUUID()}`,
       name,
       email,
       subject: subject || undefined,
@@ -63,12 +66,10 @@ export async function POST(req: NextRequest) {
       receivedAt: new Date().toISOString(),
     };
 
-    const store = await readStore();
-    store.contactMessages = [record, ...(store.contactMessages || [])].slice(0, 100);
-    await writeStore(store);
-
-    const recipient =
-      process.env.OWNER_EMAIL || store.content.contact.email || "nirmalyaghosh2127@gmail.com";
+    const recipient = await updatePortfolioStore((store) => {
+      store.contactMessages = [record, ...(store.contactMessages ?? [])].slice(0, 100);
+      return process.env.OWNER_EMAIL || store.content.contact.email || "nirmalyaghosh2127@gmail.com";
+    });
 
     let emailDelivered = false;
     let provider: string | undefined;
@@ -108,8 +109,11 @@ export async function POST(req: NextRequest) {
         ? `Message sent directly to ${recipient}! Nirmalya will get back to you shortly.`
         : `Saved to Nirmalya's inbox (direct email delivery awaiting server SMTP/Resend key).`,
     });
-  } catch {
-    return NextResponse.json({ error: "Unable to send message." }, { status: 400 });
+  } catch (error) {
+    if (error instanceof ContactPayloadError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
+    return NextResponse.json({ error: "Unable to send message right now." }, { status: 503 });
   }
 }
 
@@ -125,9 +129,9 @@ export async function DELETE(req: NextRequest) {
     return NextResponse.json({ error: "Message id is required." }, { status: 400 });
   }
 
-  const store = await readStore();
-  store.contactMessages = (store.contactMessages || []).filter((m) => m.id !== id);
-  await writeStore(store);
-
-  return NextResponse.json({ ok: true, messages: store.contactMessages });
+  const messages = await updatePortfolioStore((store) => {
+    store.contactMessages = (store.contactMessages ?? []).filter((message) => message.id !== id);
+    return store.contactMessages;
+  });
+  return NextResponse.json({ ok: true, messages });
 }

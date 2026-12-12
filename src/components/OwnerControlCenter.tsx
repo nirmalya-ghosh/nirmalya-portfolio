@@ -11,10 +11,8 @@ import {
   LogOut,
   Pencil,
   Plus,
-  RefreshCw,
   ScanFace,
   ShieldCheck,
-  Smartphone,
   Trash2,
 } from "lucide-react";
 
@@ -38,17 +36,11 @@ interface OwnerControlCenterProps {
   isLight: boolean;
   email: string | null;
   method: string | null;
-  faceCount: number;
-  fingerprintCount: number;
   showVault: boolean;
   onToggleVault: () => void;
   vault: VaultData | null;
-  isWindowsDesktop: boolean;
-  hasPlatformFingerprint: boolean;
   busy: boolean;
-  onAddFace: () => void;
-  onReregisterFace: () => void;
-  onRegisterFingerprint: () => void;
+  onRegisterPasskey: () => void;
   onDeleteVaultItem: (params: string) => void;
   onOpenStudio: () => void;
   onEditProjects: () => void;
@@ -191,17 +183,11 @@ export function OwnerControlCenter({
   isLight,
   email,
   method,
-  faceCount,
-  fingerprintCount,
   showVault,
   onToggleVault,
   vault,
-  isWindowsDesktop,
-  hasPlatformFingerprint,
   busy,
-  onAddFace,
-  onReregisterFace,
-  onRegisterFingerprint,
+  onRegisterPasskey,
   onDeleteVaultItem,
   onOpenStudio,
   onEditProjects,
@@ -280,7 +266,7 @@ export function OwnerControlCenter({
                     : "bg-white/[0.06] border-white/10 text-slate-300"
                 }`}
               >
-                Face ID: {faceCount}
+                Legacy face templates: {faceTemplates.length}
               </span>
               <span
                 className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium tabular-nums border ${
@@ -289,7 +275,7 @@ export function OwnerControlCenter({
                     : "bg-white/[0.06] border-white/10 text-slate-300"
                 }`}
               >
-                Fingerprint: {fingerprintCount}
+                Passkeys: {fingerprints.length}
               </span>
             </div>
           </div>
@@ -328,35 +314,10 @@ export function OwnerControlCenter({
               <BiometricSubsection
                 isLight={isLight}
                 icon={<ScanFace className="w-4 h-4" />}
-                title="Encrypted Face Templates"
+                title="Legacy Face Templates"
                 hasItems={faceTemplates.length > 0}
-                emptyText="No encrypted face templates enrolled yet."
-                actions={
-                  <>
-                    <button
-                      type="button"
-                      onClick={onAddFace}
-                      className="h-8 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[12px] font-medium whitespace-nowrap inline-flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                      <span>Add Face</span>
-                    </button>
-                    {faceCount > 0 && (
-                      <button
-                        type="button"
-                        onClick={onReregisterFace}
-                        className={`h-8 px-3 rounded-lg border text-[12px] font-medium whitespace-nowrap inline-flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
-                          isLight
-                            ? "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
-                            : "bg-white/[0.05] border-white/12 text-slate-200 hover:bg-white/[0.1]"
-                        }`}
-                      >
-                        <RefreshCw className="w-3.5 h-3.5" />
-                        <span>Re-register</span>
-                      </button>
-                    )}
-                  </>
-                }
+                emptyText="No legacy face templates stored."
+                actions={null}
               >
                 {faceTemplates.map((f) => (
                   <VaultRecordRow
@@ -370,36 +331,23 @@ export function OwnerControlCenter({
                 ))}
               </BiometricSubsection>
 
-              {/* 7. Device Fingerprints */}
+              {/* Device passkeys */}
               <BiometricSubsection
                 isLight={isLight}
                 icon={<Fingerprint className="w-4 h-4" />}
-                title="Device Fingerprints"
+                title="Device Passkeys"
                 hasItems={fingerprints.length > 0}
-                emptyText="No device fingerprints registered yet."
+                emptyText="No passkeys registered yet."
                 actions={
-                  !isWindowsDesktop && hasPlatformFingerprint ? (
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={onRegisterFingerprint}
-                      className="h-8 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-[12px] font-medium whitespace-nowrap inline-flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                      <span>Register This Device</span>
-                    </button>
-                  ) : (
-                    <span
-                      className={`text-[11px] font-medium inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border ${
-                        isLight
-                          ? "bg-white border-slate-200 text-slate-600"
-                          : "bg-white/[0.04] border-white/10 text-slate-400"
-                      }`}
-                    >
-                      <Smartphone className="w-3.5 h-3.5 shrink-0" />
-                      <span>Open on phone to add fingerprint</span>
-                    </span>
-                  )
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={onRegisterPasskey}
+                    className="h-8 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-[12px] font-medium inline-flex items-center gap-1.5"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add Passkey</span>
+                  </button>
                 }
               >
                 {fingerprints.map((fp) => (
@@ -408,7 +356,7 @@ export function OwnerControlCenter({
                     isLight={isLight}
                     title={fp.deviceLabel}
                     subtitle={fp.rpID}
-                    deleteTitle="Remove Fingerprint"
+                    deleteTitle="Remove Passkey"
                     tabularSubtitle
                     onDelete={() =>
                       onDeleteVaultItem(`fingerprintId=${encodeURIComponent(fp.id)}`)
