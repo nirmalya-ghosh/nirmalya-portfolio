@@ -367,29 +367,6 @@ samp,
   z-index: 1;
 }
 
-/* Mobile-only bottom bar: higher blur & slightly more translucent */
-.liquid-glass-dock-mobile {
-  background: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.36) 0%,
-    rgba(241, 246, 255, 0.24) 50%,
-    rgba(255, 255, 255, 0.34) 100%
-  );
-  backdrop-filter: blur(30px) saturate(205%) brightness(1.03);
-  -webkit-backdrop-filter: blur(30px) saturate(205%) brightness(1.03);
-}
-
-[data-theme="dark"] .liquid-glass-dock-mobile {
-  background: linear-gradient(
-    135deg,
-    rgba(10, 18, 38, 0.42) 0%,
-    rgba(14, 24, 48, 0.32) 50%,
-    rgba(10, 18, 38, 0.40) 100%
-  );
-  backdrop-filter: blur(30px) saturate(195%) brightness(1.05);
-  -webkit-backdrop-filter: blur(30px) saturate(195%) brightness(1.05);
-}
-
 [data-theme="dark"] .liquid-glass-dock {
   backdrop-filter: blur(22px) saturate(185%) brightness(1.06);
   -webkit-backdrop-filter: blur(22px) saturate(185%) brightness(1.06);
@@ -408,6 +385,38 @@ samp,
     rgba(255, 255, 255, 0.02) 48%,
     transparent 100%
   );
+}
+
+/* Dense frost for fixed navigation, where page text can scroll behind the glass. */
+.liquid-glass-dock.nav-glass {
+  --nav-tint: 240 247 255;
+  --nav-highlight: 255 255 255;
+  --nav-opacity: 1;
+  --nav-filter: none;
+  background:
+    radial-gradient(ellipse at 22% 0%, rgb(var(--nav-highlight) / 0.34), transparent 72%),
+    rgb(var(--nav-tint) / var(--nav-opacity));
+  -webkit-backdrop-filter: var(--nav-filter);
+  backdrop-filter: var(--nav-filter);
+}
+
+[data-theme="dark"] .nav-glass {
+  --nav-tint: 15 24 43;
+  --nav-highlight: 52 76 120;
+}
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .liquid-glass-dock.nav-glass {
+    --nav-opacity: 0.94;
+    --nav-filter: blur(34px) saturate(115%);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .liquid-glass-dock.nav-glass {
+    --nav-opacity: 1;
+    --nav-filter: none;
+  }
 }
 
 /* Selective Individual Frosted Liquid Glass Droplet Widget (Control Center Focus / Inner Boxes) */

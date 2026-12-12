@@ -47,7 +47,7 @@ export function NavbarDock() {
       <header className="portfolio-header fixed left-0 right-0 z-50 flex justify-center pointer-events-none">
         <nav
           aria-label="Primary Dynamic Dock"
-          className="relative overflow-hidden pointer-events-auto liquid-glass-dock rounded-full px-2.5 py-1.5 flex items-center justify-between md:justify-center gap-1 sm:gap-1.5 w-full md:w-auto max-w-full"
+          className="relative overflow-hidden pointer-events-auto liquid-glass-dock nav-glass rounded-full px-2.5 py-1.5 flex items-center justify-between md:justify-center gap-1 sm:gap-1.5 w-full md:w-auto max-w-full"
         >
           <Link
             href="/"
@@ -177,7 +177,7 @@ export function NavbarDock() {
       {/* MOBILE FLOATING BOTTOM TAB BAR (< 768px) */}
       <nav
         aria-label="Mobile Navigation"
-        className="portfolio-mobile-dock md:hidden fixed z-50 liquid-glass-dock liquid-glass-dock-mobile rounded-full px-1.5 py-1 grid grid-cols-[repeat(3,minmax(0,1fr))_auto] items-stretch gap-0.5 shadow-2xl overflow-hidden"
+        className="portfolio-mobile-dock md:hidden fixed z-50 liquid-glass-dock nav-glass rounded-full px-1.5 py-1 grid grid-cols-[repeat(3,minmax(0,1fr))_auto] items-stretch gap-0.5 shadow-2xl overflow-hidden"
       >
         {NAV_ITEMS.map((item) => {
           const active = pathname === item.href;
