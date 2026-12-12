@@ -1,3 +1,4 @@
+import { structureProject } from "./showcase";
 import { LeetCodeStats, PortfolioStore } from "@/types/portfolio";
 
 export const OWNER_EMAIL = (process.env.OWNER_EMAIL || "nirmalyaghosh2127@gmail.com").toLowerCase();
@@ -245,29 +246,7 @@ export const DEFAULT_PORTFOLIO_STORE: PortfolioStore = {
       footerText: "Designed & Built by Nirmalya Ghosh © 2026",
     },
   },
-  customProjects: [
-    {
-      id: "structure-x",
-      slug: "structure-x",
-      title: "Structure-X",
-      tagline: "AI-assisted decision console turning unstructured inputs into structured intelligence.",
-      description:
-        "Structure-X is a product-style AI console engineered to classify messy text/inputs into clean, reviewable JSON schemas, confidence scores, and decision summaries in a single low-latency interface.",
-      architecture:
-        "Input Normalizer → Semantic Classifier → Schema Validator → Confidence & Decision Surface",
-      category: "AI/ML",
-      techStack: ["React", "TypeScript", "AI Workflow", "Structured Output", "Dashboard UI"],
-      githubUrl: "https://github.com/nirmalya-ghosh",
-      liveUrl: "/projects?highlight=structure-x",
-      featured: true,
-      source: "custom",
-      metrics: [
-        { label: "Classification Confidence", value: "92%" },
-        { label: "Response Path", value: "18ms" },
-        { label: "Output Format", value: "Strict JSON" },
-      ],
-    },
-  ],
+  customProjects: [structureProject],
   githubOverrides: {},
   certifications: [
     {

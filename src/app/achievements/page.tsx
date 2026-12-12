@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import Image from "next/image";
 import React, { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
@@ -82,7 +83,8 @@ export default function AchievementsPage() {
           </p>
         </div>
 
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <Link href="/research" className="liquid-pill rounded-full px-4 py-2.5 text-xs font-semibold">Research & technical notes</Link>
           <a
             href="https://www.linkedin.com/in/nirmalya-ghosh-422569377/recent-activity/all/"
             target="_blank"

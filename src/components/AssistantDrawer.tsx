@@ -1,5 +1,6 @@
 "use client";
 
+import type { EvidenceLink } from "@/lib/showcase";
 import React, { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Send, Sparkles, X } from "lucide-react";
@@ -8,16 +9,17 @@ import { usePortfolio } from "./PortfolioProvider";
 interface ChatMsg {
   role: "user" | "assistant";
   text: string;
+  sources?: EvidenceLink[];
 }
 
-const QUICK_PROMPTS = ["Hiring fit", "LeetCode stats", "Projects", "Skills", "Contact"];
+const QUICK_PROMPTS = ["Which parts did Nirmalya build?", "Show me his best ML project", "NASA recognition", "FPGA research", "Hiring fit", "Contact"];
 
 export function AssistantDrawer() {
   const { assistantOpen, setAssistantOpen } = usePortfolio();
   const [messages, setMessages] = useState<ChatMsg[]>([
     {
       role: "assistant",
-      text: "Hi! I'm Nirmalya AI — grounded in Nirmalya's live GitHub repositories, LeetCode Knight stats, and portfolio data. Ask anything!",
+      text: "Ask about Nirmalya’s work, contributions, or research. I’ll link to the relevant evidence when available.",
     },
   ]);
   const [input, setInput] = useState("");
@@ -38,7 +40,7 @@ export function AssistantDrawer() {
       const data = await res.json();
       setMessages((prev) => [
         ...prev,
-        { role: "assistant", text: data.answer || "I couldn't retrieve that right now." },
+        { role: "assistant", text: data.answer || data.error || "I couldn't retrieve that right now.", sources: Array.isArray(data.sources) ? data.sources : [] },
       ]);
     } catch {
       setMessages((prev) => [
@@ -57,7 +59,7 @@ export function AssistantDrawer() {
           initial={{ opacity: 0, y: 24, scale: 0.96 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 24, scale: 0.96 }}
-          className="fixed bottom-20 sm:bottom-6 left-3 right-3 sm:left-auto sm:right-6 z-[88] sm:w-[min(92vw,410px)] h-[min(74dvh,520px)] liquid-glass-strong rounded-3xl flex flex-col overflow-hidden shadow-2xl"
+          className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] md:bottom-6 left-3 right-3 md:left-auto md:right-6 z-[92] md:w-[min(92vw,410px)] h-[min(74dvh,520px)] liquid-glass-strong rounded-3xl flex flex-col overflow-hidden shadow-2xl"
         >
           {/* Header */}
           <div className="px-4 py-3.5 border-b border-current/10 flex items-center justify-between shrink-0">
@@ -95,6 +97,11 @@ export function AssistantDrawer() {
                   }`}
                 >
                   {m.text}
+                  {m.sources && m.sources.length > 0 && (
+                    <ul className="mt-2 space-y-1 border-t border-current/15 pt-2">
+                      {m.sources.map((source) => <li key={source.href}><a href={source.href} className="font-semibold underline underline-offset-4">{source.label}</a></li>)}
+                    </ul>
+                  )}
                 </div>
               </div>
             ))}

@@ -60,6 +60,13 @@ export function CommandPalette() {
         run: () => router.push("/achievements"),
       },
       {
+        id: "research",
+        label: "Research & Engineering Notes",
+        hint: "/research",
+        icon: FileText,
+        run: () => router.push("/research"),
+      },
+      {
         id: "theme",
         label: `Switch to ${theme === "dark" ? "Light" : "Dark"} Liquid Glass`,
         hint: "Theme",
@@ -99,7 +106,7 @@ export function CommandPalette() {
       },
       {
         id: "owner",
-        label: "Developer Sign-In / Face Unlock",
+        label: "Developer Sign-In / Passkey",
         hint: "Owner",
         icon: Lock,
         run: () => setAuthModalOpen(true),

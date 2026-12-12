@@ -31,6 +31,8 @@ import { CodingStatsBoxes } from "@/components/CodingStatsBoxes";
 import { ProjectEditorModal } from "@/components/ProjectEditorModal";
 import { GithubIcon, LeetCodeIcon, LinkedinIcon } from "@/components/BrandIcons";
 import { getSkillProficiency, SkillIconBadge } from "@/components/SkillIcons";
+import { PortfolioShowcase } from "@/components/PortfolioShowcase";
+import { caseHref, getCaseStudy } from "@/lib/showcase";
 import { BuildProcessSection } from "@/components/BuildProcessSection";
 import { ContactMessageForm } from "@/components/ContactMessageForm";
 import { EditorialHeading } from "@/components/EditorialHeading";
@@ -40,7 +42,7 @@ import { InternshipsSection } from "@/components/InternshipsSection";
 import { HeroPortraitShowcase } from "@/components/HeroPortraitShowcase";
 import { ProjectItem } from "@/types/portfolio";
 
-const SECTIONS = ["hero", "proof", "projects", "internships", "certifications", "process", "skills", "contact"] as const;
+const SECTIONS = ["hero", "selected-work", "proof", "projects", "internships", "certifications", "process", "skills", "contact"] as const;
 const SKILL_TABS = ["All", "AI & Data", "DSA & Core", "Full-Stack", "Security & DevOps"] as const;
 
 const SANDBOX_SAMPLES = [
@@ -190,11 +192,11 @@ export default function HomePage() {
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <Link
-                href="/projects"
+                href="#try-structure-x"
                 className="liquid-glass-blue glass-shimmer px-5 py-3 rounded-full text-sm font-semibold flex items-center gap-2"
               >
                 <FolderGit2 className="w-4 h-4" />
-                <span>Explore All Projects ({projects.length})</span>
+                <span>Try Structure-X</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
               <button
@@ -249,6 +251,8 @@ export default function HomePage() {
           <HeroPortraitShowcase />
         </div>
       </section>
+
+      <PortfolioShowcase />
 
       {/* QUICK FACTS STRIP */}
       {content.quickFacts && content.quickFacts.length > 0 && (
@@ -382,10 +386,10 @@ export default function HomePage() {
                       <span>Repo</span>
                     </a>
                     <Link
-                      href="/projects"
+                      href={caseHref(getCaseStudy(proj.slug)?.slug ?? "")}
                       className="text-xs font-medium text-blue-400 flex items-center gap-1 hover:underline"
                     >
-                      <span>Case Study</span>
+                      <span>{getCaseStudy(proj.slug) ? "Case Study" : "All Projects"}</span>
                       <ArrowRight className="w-3 h-3" />
                     </Link>
                   </div>

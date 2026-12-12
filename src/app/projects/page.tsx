@@ -1,5 +1,8 @@
 "use client";
 
+import Link from "next/link";
+import { SelectedWork } from "@/components/PortfolioShowcase";
+import { caseHref, getCaseStudy } from "@/lib/showcase";
 import React, { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -33,6 +36,8 @@ export default function ProjectsPage() {
   const [editingProject, setEditingProject] = useState<Partial<ProjectItem> | null>(null);
   const [isNew, setIsNew] = useState(false);
   const [syncing, setSyncing] = useState(false);
+
+  const selectedCase = selectedProject ? getCaseStudy(selectedProject.slug) : undefined;
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -140,6 +145,11 @@ export default function ProjectsPage() {
           )}
         </div>
       </div>
+
+      <section aria-labelledby="project-case-studies" className="space-y-3">
+        <h2 id="project-case-studies" className="text-2xl font-bold">Flagship case studies</h2>
+        <SelectedWork slugs={["structure-x", "vitalis", "pransetu", "aadhaarinsight-pro"]} />
+      </section>
 
       {/* Filters & Search */}
       <div className="liquid-glass rounded-3xl p-4 flex flex-wrap items-center justify-between gap-3">
@@ -323,6 +333,8 @@ export default function ProjectsPage() {
               </div>
 
               <p className="text-sm leading-relaxed opacity-85">{selectedProject.description}</p>
+              {selectedCase && <Link href={caseHref(selectedCase.slug)} className="inline-block text-sm font-bold underline underline-offset-4">Open full case study</Link>}
+
 
               {selectedProject.bannerImage && (
                 <div className="rounded-2xl overflow-hidden aspect-[16/9] bg-black/30 border border-current/10">

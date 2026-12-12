@@ -1,6 +1,7 @@
 import fs from "fs/promises";
 import path from "path";
 import { PortfolioStore } from "@/types/portfolio";
+import { structureProject } from "./showcase";
 import { DEFAULT_PORTFOLIO_STORE } from "./default-data";
 import { supabasePortfolioTable } from "./security-store";
 
@@ -84,7 +85,13 @@ function mergeWithDefaults(parsed: Partial<PortfolioStore> | null | undefined): 
       sectionCopy: mergedSectionCopy,
     },
     customProjects: Array.isArray(parsed.customProjects)
-      ? parsed.customProjects
+      ? parsed.customProjects.map((project) =>
+          project.id === structureProject.id &&
+          (project.liveUrl === "/projects?highlight=structure-x" ||
+            project.githubUrl === "https://github.com/nirmalya-ghosh")
+            ? { ...project, ...structureProject, metrics: undefined }
+            : project
+        )
       : DEFAULT_PORTFOLIO_STORE.customProjects,
     githubOverrides: parsed.githubOverrides || {},
     certifications:

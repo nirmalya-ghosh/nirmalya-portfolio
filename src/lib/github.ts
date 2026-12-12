@@ -194,7 +194,9 @@ export async function getAllMergedProjects(includeHidden = false): Promise<Proje
   });
 
   const customSlugs = new Set(store.customProjects.map((p) => p.slug.toLowerCase()));
-  const dedupedGithub = githubProjects.filter((p) => !customSlugs.has(p.slug.toLowerCase()));
+  const customRepoUrls = new Set(store.customProjects.map((project) => project.githubUrl?.toLowerCase().replace(/\/$/, "")));
+  const dedupedGithub = githubProjects.filter((project) => !customSlugs.has(project.slug.toLowerCase()) &&
+    !customRepoUrls.has(project.githubUrl?.toLowerCase().replace(/\/$/, "")));
 
   const combined = [...store.customProjects, ...dedupedGithub];
   return includeHidden ? combined : combined.filter((p) => !p.hidden);

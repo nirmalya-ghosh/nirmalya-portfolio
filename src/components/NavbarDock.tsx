@@ -59,7 +59,7 @@ export function NavbarDock() {
           {/* Desktop & Tablet Route Links */}
           <div className="hidden md:flex items-center gap-1 mx-1">
             {NAV_ITEMS.map((item) => {
-              const active = pathname === item.href;
+              const active = pathname === item.href || (item.href !== "/" && pathname.startsWith(`${item.href}/`));
               const Icon = item.icon;
               return (
                 <Link
@@ -180,7 +180,7 @@ export function NavbarDock() {
         className="portfolio-mobile-dock md:hidden fixed z-50 liquid-glass-dock nav-glass rounded-full px-1.5 py-1 grid grid-cols-[repeat(3,minmax(0,1fr))_auto] items-stretch gap-0.5 shadow-2xl overflow-hidden"
       >
         {NAV_ITEMS.map((item) => {
-          const active = pathname === item.href;
+          const active = pathname === item.href || (item.href !== "/" && pathname.startsWith(`${item.href}/`));
           const Icon = item.icon;
           return (
             <Link

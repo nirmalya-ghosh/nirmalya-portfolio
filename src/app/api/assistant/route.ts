@@ -1,12 +1,50 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAllMergedProjects } from "@/lib/github";
 import { getLeetCodeStats } from "@/lib/leetcode";
+import { caseHref, caseStudies, getCaseStudy } from "@/lib/showcase";
 import { readStore } from "@/lib/storage";
 
 export async function POST(req: NextRequest) {
   try {
     const { question } = (await req.json()) as { question?: string };
     const q = (question || "").toLowerCase();
+
+    if (typeof question !== "string" || !question.trim() || question.length > 500) {
+      return NextResponse.json({ error: "Enter a question up to 500 characters." }, { status: 400 });
+    }
+
+    const study = q.includes("structur") || q.includes("best ml") ? getCaseStudy("structure-x")
+      : q.includes("vitalis") || q.includes("rppg") ? getCaseStudy("vitalis")
+        : q.includes("pransetu") || q.includes("offline sos") ? getCaseStudy("pransetu")
+          : q.includes("aadhaar") || q.includes("forecast") ? getCaseStudy("aadhaarinsight-pro") : undefined;
+    if (study) {
+      return NextResponse.json({
+        answer: `${study.summary} ${study.role} ${study.limitation}`,
+        sources: [{ label: `${study.title} case study`, href: caseHref(study.slug) }, ...study.evidence.slice(0, 2)],
+      });
+    }
+
+    if (/nasa|disclos|cybersecurity|security research/.test(q)) {
+      return NextResponse.json({
+        answer: "NASA's Office of the Chief Information Officer recognized Nirmalya's responsible security reporting in June 2026.",
+        sources: [{ label: "NASA Letter of Recognition", href: "/achievements#recognition" },
+          { label: "Responsible security research", href: "/research#security-research" }],
+      });
+    }
+
+    if (/research|publication|fpga|paper/.test(q)) {
+      return NextResponse.json({
+        answer: "Nirmalya is first author of a review of FPGA-based CNN acceleration for low-latency UAV object detection, accepted for oral presentation at AISIGH–SD 2026.",
+        sources: [{ label: "Research and literature comparison", href: "/research#fpga-review" }],
+      });
+    }
+
+    if (/contribut|personally|which parts|what did|recruiter|best project/.test(q)) {
+      return NextResponse.json({
+        answer: caseStudies.slice(0, 3).map((item) => `${item.title}: ${item.role}`).join("\n"),
+        sources: caseStudies.slice(0, 3).map((item) => ({ label: item.title, href: caseHref(item.slug) })),
+      });
+    }
 
     const [store, projects, lc] = await Promise.all([
       readStore(),
@@ -34,7 +72,8 @@ export async function POST(req: NextRequest) {
         .map((p) => `• ${p.title} (${p.category}): ${p.tagline}`)
         .join("\n");
       return NextResponse.json({
-        answer: `Nirmalya currently showcases ${projects.length} projects synced from GitHub and custom case studies:\n${top}\n\nVisit /projects to inspect every repository and interactive architecture details.`,
+        answer: `Nirmalya currently showcases ${projects.length} projects synced from GitHub and custom case studies:\n${top}`,
+        sources: [{ label: "Project catalog and flagship case studies", href: "/projects" }],
       });
     }
 
