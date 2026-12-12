@@ -44,10 +44,10 @@ export function NavbarDock() {
   return (
     <>
       {/* TOP DYNAMIC DOCK (Full on Tablet/Desktop, Compact Utility Bar on Mobile) */}
-      <header className="fixed top-3 sm:top-4 left-0 right-0 z-50 px-3 sm:px-4 flex justify-center pointer-events-none">
+      <header className="portfolio-header fixed left-0 right-0 z-50 flex justify-center pointer-events-none">
         <nav
           aria-label="Primary Dynamic Dock"
-          className="relative overflow-hidden pointer-events-auto liquid-glass-dock rounded-full px-2.5 py-1.5 flex items-center justify-between sm:justify-center gap-1 sm:gap-1.5 w-full sm:w-auto max-w-full"
+          className="relative overflow-hidden pointer-events-auto liquid-glass-dock rounded-full px-2.5 py-1.5 flex items-center justify-between md:justify-center gap-1 sm:gap-1.5 w-full md:w-auto max-w-full"
         >
           <Link
             href="/"
@@ -57,7 +57,7 @@ export function NavbarDock() {
           </Link>
 
           {/* Desktop & Tablet Route Links */}
-          <div className="hidden sm:flex items-center gap-1 mx-1">
+          <div className="hidden md:flex items-center gap-1 mx-1">
             {NAV_ITEMS.map((item) => {
               const active = pathname === item.href;
               const Icon = item.icon;
@@ -83,7 +83,7 @@ export function NavbarDock() {
             })}
           </div>
 
-          <div className="h-5 w-px bg-current opacity-15 mx-0.5 hidden sm:block" />
+          <div className="h-5 w-px bg-current opacity-15 mx-0.5 hidden md:block" />
 
           <div className="flex items-center gap-1">
             {/* Command Palette Trigger (Desktop/Tablet) */}
@@ -91,7 +91,7 @@ export function NavbarDock() {
               type="button"
               onClick={() => setCommandOpen(true)}
               title="Command Palette (Ctrl/Cmd + K)"
-              className="hidden sm:flex px-2.5 py-1.5 rounded-full text-xs tabular-nums opacity-80 hover:opacity-100 hover:bg-white/10 transition items-center gap-1 shrink-0"
+              className="hidden md:flex px-2.5 py-1.5 rounded-full text-xs tabular-nums opacity-80 hover:opacity-100 hover:bg-white/10 transition items-center gap-1 shrink-0"
             >
               <Command className="w-3.5 h-3.5" />
               <span className="hidden md:inline">K</span>
@@ -113,7 +113,7 @@ export function NavbarDock() {
               type="button"
               onClick={() => setAssistantOpen(true)}
               title="Ask Nirmalya AI"
-              className="px-2.5 py-1.5 rounded-full text-xs font-semibold liquid-glass-blue transition flex items-center gap-1 shrink-0"
+              className="min-h-10 md:min-h-0 px-2.5 py-1.5 rounded-full text-xs font-semibold liquid-glass-blue transition flex items-center gap-1 shrink-0"
             >
               <Sparkles className="w-3.5 h-3.5" />
               <span>Ask AI</span>
@@ -124,7 +124,7 @@ export function NavbarDock() {
               type="button"
               onClick={toggleTheme}
               title={`Switch to ${theme === "dark" ? "Light" : "Dark"} Liquid Glass`}
-              className="p-2 rounded-full bg-current/5 hover:bg-current/10 transition shrink-0"
+              className="size-10 md:size-auto flex items-center justify-center p-2 rounded-full bg-current/5 hover:bg-current/10 transition shrink-0"
               aria-label="Toggle dark or light theme"
             >
               {theme === "dark" ? (
@@ -146,7 +146,7 @@ export function NavbarDock() {
                   }
                 }}
                 title={editMode ? "Exit & Lock Edit Mode" : "Enable Owner Edit Mode"}
-                className={`px-2.5 py-1.5 rounded-full text-xs font-medium transition flex items-center gap-1.5 shrink-0 ${
+                className={`min-h-10 md:min-h-0 px-2.5 py-1.5 rounded-full text-xs font-medium transition flex items-center gap-1.5 shrink-0 ${
                   editMode
                     ? "bg-emerald-500 text-white shadow-md"
                     : "bg-emerald-500/15 text-emerald-400 border border-emerald-400/30"
@@ -160,7 +160,7 @@ export function NavbarDock() {
                 type="button"
                 onClick={() => setAuthModalOpen(true)}
                 title="Developer Sign-In"
-                className="p-2 rounded-full opacity-75 hover:opacity-100 hover:bg-white/10 transition shrink-0"
+                className="size-10 md:size-auto flex items-center justify-center p-2 rounded-full opacity-75 hover:opacity-100 hover:bg-white/10 transition shrink-0"
                 aria-label="Developer Sign-In"
               >
                 {auth.authenticated ? (
@@ -174,10 +174,10 @@ export function NavbarDock() {
         </nav>
       </header>
 
-      {/* MOBILE FLOATING BOTTOM TAB BAR (< 640px) */}
+      {/* MOBILE FLOATING BOTTOM TAB BAR (< 768px) */}
       <nav
         aria-label="Mobile Navigation"
-        className="sm:hidden fixed bottom-3 left-3 right-3 z-50 liquid-glass-dock liquid-glass-dock-mobile rounded-full px-1.5 py-1 flex items-center justify-between gap-0.5 shadow-2xl overflow-hidden"
+        className="portfolio-mobile-dock md:hidden fixed z-50 liquid-glass-dock liquid-glass-dock-mobile rounded-full px-1.5 py-1 grid grid-cols-[repeat(3,minmax(0,1fr))_auto] items-stretch gap-0.5 shadow-2xl overflow-hidden"
       >
         {NAV_ITEMS.map((item) => {
           const active = pathname === item.href;
@@ -186,7 +186,8 @@ export function NavbarDock() {
             <Link
               key={item.href}
               href={item.href}
-              className={`relative px-2.5 py-1.5 rounded-full text-[11px] font-semibold flex items-center gap-1 whitespace-nowrap shrink-0 transition ${
+              aria-current={active ? "page" : undefined}
+              className={`relative min-w-0 min-h-11 px-1 py-1 rounded-full text-[10px] min-[390px]:text-[11px] font-semibold flex flex-col min-[390px]:flex-row items-center justify-center gap-0.5 min-[390px]:gap-1 transition ${
                 active ? "opacity-100" : "opacity-75"
               }`}
             >
@@ -205,7 +206,7 @@ export function NavbarDock() {
         <button
           type="button"
           onClick={() => setCommandOpen(true)}
-          className="px-2.5 py-1.5 rounded-full text-[11px] opacity-80 flex items-center justify-center shrink-0"
+          className="w-11 min-h-11 rounded-full opacity-80 flex items-center justify-center"
           aria-label="Quick Menu"
         >
           <Command className="w-3.5 h-3.5" />

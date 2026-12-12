@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import React, { useRef } from "react";
 import { motion, useMotionValue, useSpring, useTransform } from "framer-motion";
 import { usePortfolio } from "./PortfolioProvider";
@@ -83,12 +84,12 @@ export function HeroPortraitShowcase({
           <motion.div
             animate={{ rotate: 360 }}
             transition={{ duration: 36, repeat: Infinity, ease: "linear" }}
-            className="w-[260px] h-[260px] sm:w-[320px] sm:h-[320px] rounded-full border border-dashed border-blue-400/40"
+            className="w-[min(78%,260px)] aspect-square shrink-0 sm:w-[min(85%,320px)] rounded-full border border-dashed border-blue-400/40"
           />
           <motion.div
             animate={{ rotate: -360 }}
             transition={{ duration: 52, repeat: Infinity, ease: "linear" }}
-            className="absolute w-[310px] h-[310px] sm:w-[375px] sm:h-[375px] rounded-full border border-sky-400/25"
+            className="absolute w-[min(92%,310px)] aspect-square sm:w-[min(96%,375px)] rounded-full border border-sky-400/25"
           />
         </div>
 
@@ -102,10 +103,14 @@ export function HeroPortraitShowcase({
             WebkitMaskImage: "linear-gradient(to bottom, black 82%, transparent 100%)",
           }}
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+          <Image
             src="/nirmalya-cutout.png"
             alt={`${content.fullName} portrait`}
+            width={1024}
+            height={826}
+            sizes="(max-width: 388px) calc(100vw - 28px), (max-width: 639px) 360px, (max-width: 767px) 400px, (max-width: 1023px) 41vw, 430px"
+            loading="eager"
+            fetchPriority="high"
             className="w-full h-auto max-h-[320px] sm:max-h-[400px] md:max-h-[440px] object-contain select-none transition-transform duration-500 ease-out group-hover:scale-[1.03] drop-shadow-[0_22px_32px_rgba(15,23,42,0.28)]"
           />
         </motion.div>
@@ -114,10 +119,10 @@ export function HeroPortraitShowcase({
       {/* Mobile Centered Editorial Name Slightly Below Portrait */}
       {mobilePoster && (
         <div className="mt-1 text-center select-none px-2">
-          <div className="text-[3.1rem] min-[390px]:text-[3.45rem] font-extrabold tracking-tight leading-[0.96]">
+          <div className="text-[clamp(2.5rem,13vw,3.45rem)] [overflow-wrap:anywhere] font-extrabold tracking-tight leading-[0.96]">
             {displayFirst}
           </div>
-          <div className="editorial-serif text-[3.2rem] min-[390px]:text-[3.6rem] leading-[1.02] -mt-0.5">
+          <div className="editorial-serif text-[clamp(2.6rem,13.5vw,3.6rem)] [overflow-wrap:anywhere] leading-[1.02] -mt-0.5">
             <span className="editorial-accent pr-0.5">{displayRest}</span>
             <span className="text-blue-600 dark:text-sky-400">.</span>
           </div>

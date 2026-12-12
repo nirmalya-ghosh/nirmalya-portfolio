@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter, Instrument_Serif } from "next/font/google";
 import "./globals.css";
 import { PortfolioProvider } from "@/components/PortfolioProvider";
@@ -28,6 +28,12 @@ const instrumentSerif = Instrument_Serif({
   style: ["normal", "italic"],
 });
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
+
 export const metadata: Metadata = {
   title: "Nirmalya Ghosh — AI/ML & Software Engineering Portfolio",
   description:
@@ -54,7 +60,7 @@ export default function RootLayout({
           <MagneticCursor />
           <ClickBurstOverlay />
           <NavbarDock />
-          <main className="flex-1 pt-20 sm:pt-24 pb-32 sm:pb-28 px-3.5 sm:px-6 lg:px-8 max-w-6xl w-full mx-auto">
+          <main className="portfolio-main min-w-0 flex-1 pb-32 md:pb-28 max-w-6xl w-full mx-auto">
             {children}
           </main>
           <CommandPalette />

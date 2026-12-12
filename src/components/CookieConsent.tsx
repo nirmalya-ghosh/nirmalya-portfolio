@@ -67,7 +67,7 @@ export function CookieConsent() {
           initial={{ opacity: 0, y: 24, scale: 0.96 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 24, scale: 0.96 }}
-          className="fixed bottom-20 sm:bottom-4 left-3 right-3 sm:left-4 sm:right-auto sm:max-w-md z-[90] liquid-glass-strong rounded-3xl p-4 sm:p-5 shadow-2xl space-y-3"
+          className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] md:bottom-4 left-3 right-3 sm:left-4 sm:right-auto sm:max-w-md z-[90] liquid-glass-strong rounded-3xl p-4 sm:p-5 shadow-2xl space-y-3"
         >
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-2.5">

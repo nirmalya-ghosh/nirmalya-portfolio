@@ -145,15 +145,15 @@ export default function HomePage() {
   return (
     <div className="space-y-16 sm:space-y-20 lg:space-y-24 relative">
       {/* 1. HERO SECTION */}
-      <section id="hero" className="grid md:grid-cols-12 gap-6 lg:gap-8 items-start pt-2 sm:pt-4">
+      <section id="hero" className="grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-6 lg:gap-8 items-start pt-2 sm:pt-4">
         {/* Mobile First: Open for Internships Pill at Top-Left Corner, then Portrait & Centered Name */}
-        <div className="md:hidden space-y-3">
+        <div className="min-w-0 md:hidden space-y-3">
           <div className="flex flex-wrap items-center gap-2">
             <div className="inline-flex items-center gap-2 liquid-glass-droplet px-3.5 py-1.5 rounded-full text-xs font-medium">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
               <span>{content.availabilityText}</span>
             </div>
-            <LiveIstClock />
+            <LiveIstClock compact />
             {renderSectionEdit("Hero & Bio", "Edit Hero & Bio")}
           </div>
           <HeroPortraitShowcase mobilePoster />
@@ -163,7 +163,7 @@ export default function HomePage() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
-          className="md:col-span-7 space-y-6"
+          className="min-w-0 md:col-span-7 space-y-6"
         >
           <div className="space-y-5">
             <div className="hidden md:flex flex-wrap items-center gap-2">
@@ -445,8 +445,8 @@ export default function HomePage() {
       <CertificationsSection />
 
       {/* 4. REDESIGNED SKILLS, EDUCATION & WORKFLOW */}
-      <section id="skills" className="grid md:grid-cols-12 gap-6">
-        <RevealBlock variant="slide-left" className="md:col-span-7">
+      <section id="skills" className="grid grid-cols-1 md:grid-cols-12 gap-6">
+        <RevealBlock variant="slide-left" className="min-w-0 md:col-span-7">
         <LiquidCard className="p-5 sm:p-6 space-y-4 h-full" tilt={false}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>

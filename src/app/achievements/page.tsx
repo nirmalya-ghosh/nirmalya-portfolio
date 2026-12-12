@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import React, { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -119,6 +120,63 @@ export default function AchievementsPage() {
           )}
         </div>
       </div>
+
+      <section id="recognition" aria-labelledby="recognition-heading" className="scroll-mt-24 space-y-3">
+        <h2 id="recognition-heading" className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+          <EditorialHeading text="Honors & Recognition" />
+        </h2>
+        <LiquidCard className="grid min-w-0 items-center gap-5 p-4 sm:grid-cols-[minmax(0,1fr)_11rem] sm:p-6" tilt={false}>
+          <div className="min-w-0 space-y-4">
+            <div className="flex min-w-0 items-start gap-3">
+              <Award aria-hidden="true" className="mt-1 size-6 shrink-0 text-blue-600 dark:text-sky-400" />
+              <div className="min-w-0 space-y-1.5">
+                <h3 className="text-lg font-bold">NASA Letter of Recognition</h3>
+                <p className="text-xs font-medium opacity-70">
+                  NASA Office of the Chief Information Officer · <time dateTime="2026-06-11">June 11, 2026</time>
+                </p>
+                <p className="max-w-xl text-sm leading-relaxed opacity-80">
+                  NASA recognized my work as an independent security researcher for responsibly reporting a security vulnerability through its Vulnerability Disclosure Policy.
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <a
+                href="/achievements/nasa-letter-of-recognition.jpg"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="liquid-glass-blue inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-xs font-semibold"
+              >
+                <FileText aria-hidden="true" className="size-4 shrink-0" />
+                View full letter
+              </a>
+              <a
+                href="https://www.linkedin.com/posts/nirmalya-ghosh-422569377_nasa-cybersecurity-bugbounty-ugcPost-7472609042784436224-9ODX/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="liquid-pill inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-xs font-semibold"
+              >
+                <LinkedinIcon className="size-4 shrink-0" />
+                LinkedIn post
+              </a>
+            </div>
+          </div>
+          <a
+            href="/achievements/nasa-letter-of-recognition.jpg"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mx-auto block w-full max-w-48 rounded-xl border border-current/15 p-1"
+          >
+            <Image
+              src="/achievements/nasa-letter-of-recognition.jpg"
+              alt="NASA’s June 11, 2026 Letter of Recognition addressed to Nirmalya Ghosh"
+              width={1046}
+              height={1536}
+              sizes="192px"
+              className="h-auto w-full rounded-lg"
+            />
+          </a>
+        </LiquidCard>
+      </section>
 
       {/* Category Filter */}
       <div className="flex flex-wrap gap-2">

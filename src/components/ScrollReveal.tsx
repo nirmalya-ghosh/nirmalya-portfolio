@@ -42,12 +42,12 @@ export function RevealBlock({
       transition: { duration: 0.65, ease: [0.22, 1, 0.36, 1] as const, delay },
     },
     "slide-left": {
-      initial: { opacity: 0, x: -40, scale: 0.97 },
+      initial: { opacity: 0, x: "var(--reveal-from-left)", scale: 0.97 },
       whileInView: { opacity: 1, x: 0, scale: 1 },
       transition: { type: "spring" as const, stiffness: 220, damping: 24, delay },
     },
     "slide-right": {
-      initial: { opacity: 0, x: 40, scale: 0.97 },
+      initial: { opacity: 0, x: "var(--reveal-from-right)", scale: 0.97 },
       whileInView: { opacity: 1, x: 0, scale: 1 },
       transition: { type: "spring" as const, stiffness: 220, damping: 24, delay },
     },
@@ -66,7 +66,7 @@ export function RevealBlock({
       whileInView={preset.whileInView}
       viewport={{ once: true, amount: 0.14 }}
       transition={preset.transition}
-      className={className}
+      className={`[--reveal-from-left:0px] [--reveal-from-right:0px] lg:[--reveal-from-left:-40px] lg:[--reveal-from-right:40px] ${className}`}
     >
       {children}
     </motion.div>

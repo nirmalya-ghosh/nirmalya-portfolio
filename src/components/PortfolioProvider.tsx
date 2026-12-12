@@ -352,7 +352,7 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
       {/* Liquid Glass Toast Stack */}
       <div
         aria-live="polite"
-        className="fixed bottom-20 sm:bottom-8 left-1/2 -translate-x-1/2 z-[120] flex flex-col items-center gap-2 pointer-events-none w-full max-w-[calc(100vw-2rem)] sm:max-w-md px-2"
+        className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] md:bottom-8 left-1/2 -translate-x-1/2 z-[120] flex flex-col items-center gap-2 pointer-events-none w-full max-w-[calc(100%-2rem)] sm:max-w-md px-2"
       >
         <AnimatePresence mode="popLayout">
           {toasts.map((toast) => {

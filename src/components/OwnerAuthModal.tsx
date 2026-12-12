@@ -162,7 +162,7 @@ export function OwnerAuthModal() {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onClick={() => void closeAuthModal()}
-          className="fixed inset-0 z-[95] bg-slate-950/50 backdrop-blur-md flex items-center justify-center p-3 sm:p-4"
+          className="owner-dialog-overlay fixed inset-0 z-[95] bg-slate-950/50 backdrop-blur-md grid grid-rows-[minmax(0,1fr)] place-items-center"
         >
           <motion.div
             role="dialog"
@@ -173,7 +173,7 @@ export function OwnerAuthModal() {
             exit={{ opacity: 0, scale: 0.96, y: 10 }}
             transition={{ duration: 0.2, ease: "easeOut" }}
             onClick={(e) => e.stopPropagation()}
-            className={`w-full rounded-3xl border shadow-2xl flex flex-col max-h-[86dvh] overflow-hidden backdrop-blur-2xl ${
+            className={`w-full min-w-0 rounded-3xl border shadow-2xl flex flex-col max-h-full sm:max-h-[86dvh] overflow-hidden backdrop-blur-2xl ${
               auth.authenticated ? "max-w-[540px]" : "max-w-md"
             } ${
               isLight
@@ -220,7 +220,7 @@ export function OwnerAuthModal() {
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-4 sm:space-y-5">
+            <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-4 sm:space-y-5">
               {/* 3. Biometric Verification Status Banner */}
               {statusMsg && (
                 <div
@@ -298,13 +298,13 @@ export function OwnerAuthModal() {
               ) : auth.pendingStep ? (
                 <div className="space-y-4">
                   <p className="text-sm">
-                    Signed in as <strong>{auth.email}</strong>. Use your device PIN, biometric unlock, or security key to continue.
+                    Signed in as <strong className="[overflow-wrap:anywhere]">{auth.email}</strong>. Use your device PIN, biometric unlock, or security key to continue.
                   </p>
                   <button
                     type="button"
                     disabled={busy}
                     onClick={auth.pendingStep === "enroll" ? handleRegisterPasskey : handlePasskeyVerify}
-                    className="w-full h-11 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-sm font-semibold flex items-center justify-center gap-2"
+                    className="w-full min-h-11 px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-sm font-semibold flex items-center justify-center gap-2"
                   >
                     <Fingerprint className="w-4 h-4" />
                     {auth.pendingStep === "enroll" ? "Register a Passkey" : "Continue with Passkey"}
