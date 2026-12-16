@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Cookie, Settings2, ShieldCheck, X } from "lucide-react";
 
 interface ConsentState {
+  networkDetails: boolean;
   analytics: boolean;
   essential: boolean;
   preferences: boolean;
@@ -16,6 +17,7 @@ const CONSENT_KEY = "ng_cookie_consent";
 export function CookieConsent() {
   const [visible, setVisible] = useState(false);
   const [showPrefs, setShowPrefs] = useState(false);
+  const [shareLocation, setShareLocation] = useState(false);
   const [analytics, setAnalytics] = useState(false);
   const [preferences, setPreferences] = useState(true);
 
@@ -26,7 +28,8 @@ export function CookieConsent() {
         if (saved) {
           const parsed = JSON.parse(saved) as Partial<ConsentState>;
           setAnalytics(parsed.analytics === true);
-          if (typeof parsed.analytics !== "boolean") setVisible(true);
+          if (typeof parsed.analytics !== "boolean" || (parsed.analytics && !parsed.networkDetails))
+            setVisible(true);
           if (typeof parsed.preferences === "boolean") setPreferences(parsed.preferences);
         } else {
           setVisible(true);
@@ -49,6 +52,7 @@ export function CookieConsent() {
   const persistConsent = (allowPrefs: boolean, analytics = false) => {
     const payload: ConsentState = {
       essential: true,
+      networkDetails: analytics,
       analytics,
       preferences: allowPrefs,
       savedAt: new Date().toISOString(),
@@ -61,9 +65,11 @@ export function CookieConsent() {
         localStorage.removeItem("ng-theme-v2");
       }
       window.dispatchEvent(new CustomEvent("ng:consent-updated", { detail: payload }));
+      if (analytics && shareLocation) window.dispatchEvent(new Event("ng:share-location"));
     } catch {
       // ignore storage restrictions
     }
+    setShareLocation(false);
     setAnalytics(analytics);
     setPreferences(allowPrefs);
     setVisible(false);
@@ -78,7 +84,7 @@ export function CookieConsent() {
           initial={{ opacity: 0, y: 24, scale: 0.96 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 24, scale: 0.96 }}
-          className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] md:bottom-4 left-3 right-3 sm:left-4 sm:right-auto sm:max-w-md z-[90] liquid-glass-strong rounded-3xl p-4 sm:p-5 shadow-2xl space-y-3"
+          className="fixed max-h-[75dvh] overflow-y-auto bottom-[calc(5rem+env(safe-area-inset-bottom))] md:bottom-4 left-3 right-3 sm:left-4 sm:right-auto sm:max-w-md z-[90] liquid-glass-strong rounded-3xl p-4 sm:p-5 shadow-2xl space-y-3"
         >
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-2.5">
@@ -101,11 +107,24 @@ export function CookieConsent() {
           </div>
 
           <p className="text-xs opacity-80 leading-relaxed">
-            Essential security cookies power 2-Step Owner MFA (Google + Biometric session) and optional
-            preferences remember your theme. Optional analytics use a browser ID to record repeat visits,
-            device, country, referral source, pages, clicks and section viewing time. The owner receives
-            visit and activity emails. Change your choice in the footer.
+            Essential cookies secure owner sign-in. Preferences remember your theme. Optional analytics
+            record repeat visits by browser ID, device, country, source, pages, clicks and time by
+            section. The owner receives these details, your public IP and approximate city by email. You
+            can change your choices in the footer.
           </p>
+          <label className="flex items-start gap-2 text-xs leading-relaxed cursor-pointer">
+            <input
+              type="checkbox"
+              className="mt-1"
+              checked={shareLocation}
+              onChange={(e) => {
+                setShareLocation(e.target.checked);
+                if (e.target.checked) setAnalytics(true);
+              }}
+            />
+            Share my device location once with analytics (optional). With browser permission, my
+            coordinates and accuracy will be emailed to the owner.
+          </label>
 
           {showPrefs && (
             <div className="space-y-2 pt-1 border-t border-current/10 text-xs">
@@ -129,7 +148,10 @@ export function CookieConsent() {
                 <input
                   type="checkbox"
                   checked={analytics}
-                  onChange={(e) => setAnalytics(e.target.checked)}
+                  onChange={(e) => {
+                    setAnalytics(e.target.checked);
+                    if (!e.target.checked) setShareLocation(false);
+                  }}
                 />
               </label>
             </div>
@@ -141,7 +163,7 @@ export function CookieConsent() {
               onClick={() => persistConsent(true, true)}
               className="px-4 py-2 rounded-full bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition"
             >
-              Accept All
+              Accept analytics &amp; preferences
             </button>
             <button
               type="button"

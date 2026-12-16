@@ -38,7 +38,20 @@ function sectionRow(name: string, seconds: number, longest: number) {
   </tr>`;
 }
 
-export function insightsEmail(entry: Entry, history: Entry[], visits: number) {
+type EmailLocation = {
+  ip: string;
+  city: string;
+  position?: Pick<GeolocationCoordinates, "latitude" | "longitude" | "accuracy">;
+};
+
+export function insightsEmail(entry: Entry, history: Entry[], visits: number, location?: EmailLocation) {
+  const position = location?.position;
+  const coordinates = position
+    ? position.latitude.toFixed(6) + ", " + position.longitude.toFixed(6)
+    : "";
+  const map = coordinates
+    ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(coordinates)
+    : "";
   const totals: Record<string, number> = {};
   for (const event of history) {
     for (const [key, seconds] of Object.entries(event.times)) {
@@ -55,14 +68,20 @@ export function insightsEmail(entry: Entry, history: Entry[], visits: number) {
       ? visits > 1
         ? "Returning visitor"
         : "New visit"
-      : entry.clicks[0] || "Visit update";
+      : position
+        ? "Device location shared"
+        : entry.clicks[0] || "Visit update";
   const stamp = ist(entry.at);
   const country = /^[A-Z]{2}$/.test(entry.country)
     ? new Intl.DisplayNames(["en"], { type: "region" }).of(entry.country) || entry.country
     : entry.country;
   const details = [
     ["Visitor ID", visitor],
-    ["Country", country],
+    ["Country (IP)", country],
+    ["Approx. city", location?.city || ""],
+    ["Public IP", location?.ip || ""],
+    ["Device location", coordinates],
+    ["Accuracy", position ? "± " + Math.ceil(position.accuracy) + " m" : ""],
     ["Device", entry.device + " · " + entry.browser],
     ["Page", entry.path],
     ["Source", entry.source || "Direct"],
@@ -86,6 +105,7 @@ export function insightsEmail(entry: Entry, history: Entry[], visits: number) {
     title,
     stamp,
     ...metrics.concat(details).map(([label, value]) => label + " — " + value),
+    map,
     ...sections.map(([name, seconds]) => sectionName(name) + " — " + time(seconds)),
     clicks.join(" → "),
   ].join("\n");
@@ -141,6 +161,7 @@ export function insightsEmail(entry: Entry, history: Entry[], visits: number) {
       </tr>`,
         )
         .join("")}</table>
+    ${map ? `<div style="margin-top:16px;text-align:center"><a href="${escapeHtml(map)}" style="display:inline-block;padding:12px 18px;background:#085e60;color:#ffffff;border-radius:9px;font-size:14px;text-decoration:none;font-weight:bold">View device location on Google Maps</a></div>` : ""}
     </td></tr></table></td></tr></table></body></html>`;
   return { subject: "Portfolio · " + title + " · " + visitor, text, html };
 }

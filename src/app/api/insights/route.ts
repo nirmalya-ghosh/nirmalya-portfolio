@@ -1,3 +1,4 @@
+import { isIP } from "node:net";
 import { after } from "next/server";
 import { createHmac } from "node:crypto";
 import nodemailer from "nodemailer";
@@ -87,7 +88,36 @@ async function count(filter: string) {
   return total;
 }
 
-async function notify(entry: Entry) {
+// These fields go only to the mailer, never into the stored event.
+function emailLocation(headers: Headers, position: unknown) {
+  const ip = headers.get("x-vercel-forwarded-for")?.trim() || "";
+  let city = "";
+  try {
+    city = decodeURIComponent(headers.get("x-vercel-ip-city") || "")
+      .replace(/[^\p{L}\p{M} .'-]/gu, "")
+      .slice(0, 80);
+  } catch {
+    // Invalid optional city metadata should not interrupt delivery.
+  }
+  const network = { ip: isIP(ip) ? ip : "Unavailable", city };
+  if (!position || typeof position !== "object") return network;
+  const { latitude, longitude, accuracy } = position as Record<string, unknown>;
+  if (
+    typeof latitude !== "number" ||
+    !Number.isFinite(latitude) ||
+    Math.abs(latitude) > 90 ||
+    typeof longitude !== "number" ||
+    !Number.isFinite(longitude) ||
+    Math.abs(longitude) > 180 ||
+    typeof accuracy !== "number" ||
+    !Number.isFinite(accuracy) ||
+    accuracy < 0
+  )
+    return network;
+  return { ...network, position: { latitude, longitude, accuracy } };
+}
+
+async function notify(entry: Entry, location?: ReturnType<typeof emailLocation>) {
   const prefix = "visit-" + entry.visitor + "-";
   const visits = await count("id=like." + prefix + "*-start");
   const res = await rows("id=like." + prefix + entry.session + "-*&select=data&order=updated_at.asc");
@@ -105,6 +135,7 @@ async function notify(entry: Entry) {
       entry,
       history.map(({ data }) => data),
       visits,
+      location,
     ),
   });
 }
@@ -122,8 +153,11 @@ export async function POST(req: Request) {
   )
     return new Response(null, { status: 400 });
   let entry;
+  let location: ReturnType<typeof emailLocation> | undefined;
   try {
-    entry = parse(await req.json(), req.headers);
+    const body = await req.json();
+    entry = parse(body, req.headers);
+    if (body.networkDetails === true) location = emailLocation(req.headers, body.position);
   } catch {
     entry = null;
   }
@@ -151,7 +185,7 @@ export async function POST(req: Request) {
   if ((await result.json()).length && recent < 20) {
     after(async () => {
       try {
-        await notify(data);
+        await notify(data, location);
       } catch {
         console.error("Portfolio analytics notification failed");
       }

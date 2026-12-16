@@ -34,9 +34,19 @@ export function VisitTracker() {
     let active = Date.now();
     let lastFlush = 0;
     let enabled = false;
-    function send(kind: VisitEvent["kind"]) {
+    function send(kind: VisitEvent["kind"], position?: GeolocationCoordinates) {
       if (!current) return;
-      const body = JSON.stringify({ ...current, kind, event: crypto.randomUUID() });
+      const body = JSON.stringify({
+        ...current,
+        kind,
+        event: crypto.randomUUID(),
+        networkDetails: true,
+        position: position && {
+          latitude: position.latitude,
+          longitude: position.longitude,
+          accuracy: position.accuracy,
+        },
+      });
       const post = () =>
         fetch("/api/insights", {
           method: "POST",
@@ -88,14 +98,26 @@ export function VisitTracker() {
     }
     function consent() {
       try {
-        enabled = JSON.parse(localStorage.getItem("ng_cookie_consent") || "null")?.analytics === true;
+        const saved = JSON.parse(localStorage.getItem("ng_cookie_consent") || "null");
+        enabled = saved?.analytics === true && saved.networkDetails === true;
         if (!enabled) {
           current = undefined;
-          localStorage.removeItem(key);
+          if (!saved?.analytics) localStorage.removeItem(key);
         } else begin();
       } catch {
         enabled = false;
       }
+    }
+    function shareLocation() {
+      if (!enabled || !current || !navigator.geolocation) return;
+      const visit = current;
+      navigator.geolocation.getCurrentPosition(
+        ({ coords }) => {
+          if (enabled && current === visit) send("activity", coords);
+        },
+        () => {},
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
+      );
     }
     function activity() {
       const now = Date.now();
@@ -123,7 +145,8 @@ export function VisitTracker() {
     function click(event: MouseEvent) {
       const link = event.target instanceof Element && event.target.closest("a");
       if (!link) return;
-      if (link.hasAttribute("download") || link.hasAttribute("data-resume-download")) record.current("Download");
+      if (link.hasAttribute("download") || link.hasAttribute("data-resume-download"))
+        record.current("Download");
       else if (link.protocol === "mailto:") record.current("Email");
       else if (link.protocol === "tel:") record.current("Phone");
       else if (link.hostname !== location.hostname) {
@@ -162,12 +185,15 @@ export function VisitTracker() {
     inputs.forEach((type) => window.addEventListener(type, activity, { passive: true }));
     document.addEventListener("visibilitychange", visibility);
     document.addEventListener("click", click, true);
+    window.addEventListener("ng:share-location", shareLocation);
     window.addEventListener("ng:contact-sent", sent);
     window.addEventListener("ng:consent-updated", consent);
     window.addEventListener("storage", sync);
     consent();
     return () => {
       summary();
+      enabled = false;
+      window.removeEventListener("ng:share-location", shareLocation);
       clearInterval(timer);
       record.current = () => {};
       inputs.forEach((type) => window.removeEventListener(type, activity));
