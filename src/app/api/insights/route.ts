@@ -3,7 +3,8 @@ import { createHmac } from "node:crypto";
 import nodemailer from "nodemailer";
 import { getOwnerSession, ownerOrigin } from "@/lib/auth";
 import { supabasePortfolioTable } from "@/lib/security-store";
-import { actions, sections, duration, ranked, ist, type Entry, type VisitEvent } from "@/lib/insights";
+import { insightsEmail } from "@/lib/insights-email";
+import { actions, sections, type Entry, type VisitEvent } from "@/lib/insights";
 
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
 const route = /^\/(?:projects(?:\/[\w-]{1,100})?|achievements|research)?$/;
@@ -91,20 +92,6 @@ async function notify(entry: Entry) {
   const visits = await count("id=like." + prefix + "*-start");
   const res = await rows("id=like." + prefix + entry.session + "-*&select=data&order=updated_at.asc");
   const history: { data: Entry }[] = await res.json();
-  const totals: Record<string, number> = {};
-  for (const { data } of history) {
-    for (const [key, seconds] of Object.entries(data.times)) totals[key] = (totals[key] || 0) + seconds;
-  }
-  const title = entry.kind === "start" ? "New visit" : entry.clicks[0] || "Visit update";
-  const lines = [
-    ist(entry.at),
-    "Visitor " + entry.visitor.slice(0, 8) + " · " + visits + " visits",
-    [entry.country, entry.device, entry.browser].join(" · "),
-    [entry.path, entry.source, entry.campaign].filter(Boolean).join(" · "),
-    "Maximum scroll " + Math.max(...history.map((row) => row.data.depth)) + "%",
-    ...ranked(totals).map(([section, seconds]) => section + " — " + duration(seconds)),
-    history.flatMap((row) => row.data.clicks).join(" → "),
-  ];
   const to = "nirmalyaghosh2127@gmail.com";
   const user = process.env.GMAIL_USER || to;
   const mail = nodemailer.createTransport({
@@ -114,8 +101,11 @@ async function notify(entry: Entry) {
   await mail.sendMail({
     from: user,
     to,
-    subject: "Portfolio · " + title + " · " + entry.visitor.slice(0, 8),
-    text: lines.join("\n"),
+    ...insightsEmail(
+      entry,
+      history.map(({ data }) => data),
+      visits,
+    ),
   });
 }
 
