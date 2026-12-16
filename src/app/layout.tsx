@@ -12,6 +12,7 @@ import { OwnerAuthModal } from "@/components/OwnerAuthModal";
 import { AssistantDrawer } from "@/components/AssistantDrawer";
 import { ResumeModal } from "@/components/ResumeModal";
 import { OwnerInlineBar } from "@/components/OwnerInlineBar";
+import { VisitTracker } from "@/components/VisitTracker";
 import { CookieConsent } from "@/components/CookieConsent";
 import { LiquidGlassFilter } from "@/components/LiquidGlassFilter";
 
@@ -70,6 +71,7 @@ export default function RootLayout({
           <ResumeModal />
           <OwnerInlineBar />
           <CookieConsent />
+          <VisitTracker />
         </PortfolioProvider>
       </body>
     </html>

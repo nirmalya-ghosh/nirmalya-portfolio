@@ -32,6 +32,7 @@ export function ResumeModal() {
               </div>
               <div className="flex items-center gap-2">
                 <a
+                  data-resume-download="true"
                   href={content.contact.resumeUrl}
                   target="_blank"
                   rel="noreferrer"

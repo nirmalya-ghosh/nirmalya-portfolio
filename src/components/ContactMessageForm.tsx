@@ -82,6 +82,7 @@ export function ContactMessageForm() {
         emailDelivered?: boolean;
       };
       if (res.ok && data.ok) {
+        window.dispatchEvent(new Event("ng:contact-sent"));
         notify(
           data.emailDelivered
             ? "Message sent! Nirmalya has received your inquiry."

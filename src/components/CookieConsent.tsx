@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Cookie, Settings2, ShieldCheck, X } from "lucide-react";
 
 interface ConsentState {
+  analytics: boolean;
   essential: boolean;
   preferences: boolean;
   savedAt: string;
@@ -15,32 +16,40 @@ const CONSENT_KEY = "ng_cookie_consent";
 export function CookieConsent() {
   const [visible, setVisible] = useState(false);
   const [showPrefs, setShowPrefs] = useState(false);
+  const [analytics, setAnalytics] = useState(false);
   const [preferences, setPreferences] = useState(true);
 
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem(CONSENT_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved) as Partial<ConsentState>;
-        if (typeof parsed.preferences === "boolean") setPreferences(parsed.preferences);
-      } else if (!document.cookie.includes(`${CONSENT_KEY}=`)) {
+    const restore = window.setTimeout(() => {
+      try {
+        const saved = localStorage.getItem(CONSENT_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved) as Partial<ConsentState>;
+          setAnalytics(parsed.analytics === true);
+          if (typeof parsed.analytics !== "boolean") setVisible(true);
+          if (typeof parsed.preferences === "boolean") setPreferences(parsed.preferences);
+        } else {
+          setVisible(true);
+        }
+      } catch {
         setVisible(true);
       }
-    } catch {
-      setVisible(true);
-    }
-
+    }, 0);
     const openHandler = () => {
       setShowPrefs(true);
       setVisible(true);
     };
     window.addEventListener("ng:open-cookie-consent", openHandler);
-    return () => window.removeEventListener("ng:open-cookie-consent", openHandler);
+    return () => {
+      clearTimeout(restore);
+      window.removeEventListener("ng:open-cookie-consent", openHandler);
+    };
   }, []);
 
-  const persistConsent = (allowPrefs: boolean) => {
+  const persistConsent = (allowPrefs: boolean, analytics = false) => {
     const payload: ConsentState = {
       essential: true,
+      analytics,
       preferences: allowPrefs,
       savedAt: new Date().toISOString(),
     };
@@ -55,6 +64,8 @@ export function CookieConsent() {
     } catch {
       // ignore storage restrictions
     }
+    setAnalytics(analytics);
+    setPreferences(allowPrefs);
     setVisible(false);
   };
 
@@ -90,8 +101,10 @@ export function CookieConsent() {
           </div>
 
           <p className="text-xs opacity-80 leading-relaxed">
-            Essential security cookies power 2-Step Owner MFA (Google + Biometric session) and
-            optional preference storage remembers your Dark/Light theme.
+            Essential security cookies power 2-Step Owner MFA (Google + Biometric session) and optional
+            preferences remember your theme. Optional analytics use a browser ID to record repeat visits,
+            device, country, referral source, pages, clicks and section viewing time. The owner receives
+            visit and activity emails. Change your choice in the footer.
           </p>
 
           {showPrefs && (
@@ -111,13 +124,21 @@ export function CookieConsent() {
                   onChange={(e) => setPreferences(e.target.checked)}
                 />
               </label>
+              <label className="flex items-center justify-between py-1 cursor-pointer">
+                Visitor analytics
+                <input
+                  type="checkbox"
+                  checked={analytics}
+                  onChange={(e) => setAnalytics(e.target.checked)}
+                />
+              </label>
             </div>
           )}
 
           <div className="flex flex-wrap items-center gap-2 pt-1">
             <button
               type="button"
-              onClick={() => persistConsent(true)}
+              onClick={() => persistConsent(true, true)}
               className="px-4 py-2 rounded-full bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition"
             >
               Accept All
@@ -131,7 +152,7 @@ export function CookieConsent() {
             </button>
             <button
               type="button"
-              onClick={() => (showPrefs ? persistConsent(preferences) : setShowPrefs(true))}
+              onClick={() => (showPrefs ? persistConsent(preferences, analytics) : setShowPrefs(true))}
               className="px-3 py-2 rounded-full bg-current/5 hover:bg-current/10 text-xs font-medium flex items-center gap-1 ml-auto transition"
             >
               <Settings2 className="w-3.5 h-3.5" />

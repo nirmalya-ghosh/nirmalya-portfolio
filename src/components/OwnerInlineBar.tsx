@@ -7,6 +7,8 @@ import { usePortfolio } from "./PortfolioProvider";
 import { getSkillProficiency, SKILL_ICON_OPTIONS, SkillIconBadge } from "./SkillIcons";
 import { BuildProcessStep, ContactMessage, SkillItem } from "@/types/portfolio";
 
+import { Insights } from "./Insights";
+
 const EDITOR_TABS = [
   "Hero & Bio",
   "Headings & Footer",
@@ -16,6 +18,7 @@ const EDITOR_TABS = [
   "Skills",
   "Contact & Links",
   "Inbox",
+  "Insights",
 ] as const;
 
 export function OwnerInlineBar() {
@@ -160,7 +163,7 @@ export function OwnerInlineBar() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 12 }}
               onClick={(e) => e.stopPropagation()}
-              onSubmit={saveContent}
+              onSubmit={tab === "Insights" ? event => event.preventDefault() : saveContent}
               className="liquid-glass-strong rounded-3xl w-full max-w-3xl max-h-[88vh] flex flex-col overflow-hidden"
             >
               {/* Header */}
@@ -971,6 +974,7 @@ export function OwnerInlineBar() {
                   </div>
                 )}
 
+                {tab === "Insights" && <Insights />}
                 {tab === "Inbox" && (
                   <div className="space-y-3">
                     <p className="text-[11px] opacity-70">
@@ -1055,6 +1059,7 @@ export function OwnerInlineBar() {
                 </button>
                 <button
                   type="submit"
+                  style={tab === "Insights" ? { display: "none" } : undefined}
                   disabled={saving}
                   className="px-5 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center gap-1.5"
                 >
