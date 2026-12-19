@@ -94,7 +94,7 @@ function FeaturedWork() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link href="/projects" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-blue-700 px-5 text-sm font-semibold text-white">View All GitHub Projects <ArrowUpRight size={16} /></Link>
         {auth.authenticated && editMode && <Link href="/projects" className="text-sm font-semibold underline">Manage projects</Link>}
-        <div className="flex gap-4 text-sm font-semibold"><a href="/resume/download">Download r?sum?</a><a href="#contact">Contact</a></div>
+        <a href="#contact" className="text-sm font-semibold">Contact</a>
       </div>
     </section>
   );
