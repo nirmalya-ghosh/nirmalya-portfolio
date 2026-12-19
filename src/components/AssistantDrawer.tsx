@@ -12,7 +12,7 @@ interface ChatMsg {
   sources?: EvidenceLink[];
 }
 
-const QUICK_PROMPTS = ["Which parts did Nirmalya build?", "Show me his best ML project", "NASA recognition", "FPGA research", "Hiring fit", "Contact"];
+const QUICK_PROMPTS = ["Profile summary", "Best projects", "Cybersecurity experience", "StructureX contribution", "Achievements", "Download resume", "Contact"];
 
 export function AssistantDrawer() {
   const { assistantOpen, setAssistantOpen } = usePortfolio();
