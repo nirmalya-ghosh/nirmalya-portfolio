@@ -83,7 +83,7 @@ export function AssistantDrawer() {
           </div>
 
           {/* Spacious Scrollable Messages Area */}
-          <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-3">
+          <div aria-live="polite" className="flex-1 min-h-0 overflow-y-auto p-4 space-y-3 break-words">
             {messages.map((m, i) => (
               <div
                 key={i}
@@ -99,7 +99,7 @@ export function AssistantDrawer() {
                   {m.text}
                   {m.sources && m.sources.length > 0 && (
                     <ul className="mt-2 space-y-1 border-t border-current/15 pt-2">
-                      {m.sources.map((source) => <li key={source.href}><a href={source.href} className="font-semibold underline underline-offset-4">{source.label}</a></li>)}
+                      {m.sources.map((source) => <li key={source.href}><a onClick={()=>setAssistantOpen(false)} href={source.href} className="font-semibold underline underline-offset-4">{source.label}</a></li>)}
                     </ul>
                   )}
                 </div>

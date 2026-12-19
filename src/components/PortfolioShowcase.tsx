@@ -101,7 +101,7 @@ function FeaturedWork({onInterest}:FilterProps) {
           const wide = analytics || visible.length===1;
           return (
             <LiquidCard key={slug} data-project={slug} className={`grid min-w-0 gap-4 p-4 sm:p-5 ${wide ? "col-span-full items-center md:grid-cols-[2fr_3fr] md:gap-8" : "grid-rows-[auto_1fr]"}`}>
-              <Link onNavigate={study ? navigate(slug):undefined} href={study ? caseHref(slug) : source} aria-label={`Open ${name} ${study ? "case study" : "repository"}`} className="block rounded-2xl">
+              <Link prefetch={false} onNavigate={study ? navigate(slug):undefined} href={study ? caseHref(slug) : source} aria-label={`Open ${name} ${study ? "case study" : "repository"}`} className="block rounded-2xl">
                 <ProjectCover slug={slug} image={project?.bannerImage} />
               </Link>
               <div className="flex min-w-0 flex-col gap-2">

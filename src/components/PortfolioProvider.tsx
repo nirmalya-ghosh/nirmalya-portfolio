@@ -1,7 +1,7 @@
 "use client";
 
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, MotionConfig } from "framer-motion";
 import { AlertCircle, CheckCircle2, Info } from "lucide-react";
 import {
   CertificationAchievement,
@@ -182,14 +182,16 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
         setThemeState("light");
         document.documentElement.setAttribute("data-theme", "light");
       }
-      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        setReducedMotion(true);
-      }
+
       setIsTouchDevice(window.matchMedia("(pointer: coarse)").matches);
     } catch {
       document.documentElement.setAttribute("data-theme", "light");
     }
 
+    const motionQuery=window.matchMedia("(prefers-reduced-motion: reduce)");
+    const updateMotion=()=>setReducedMotion(motionQuery.matches);
+    updateMotion();
+    motionQuery.addEventListener("change", updateMotion);
     const updateDevice = () => {
       const w = window.innerWidth;
       setDeviceType(w < 640 ? "mobile" : w < 1024 ? "tablet" : "desktop");
@@ -198,7 +200,7 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
     updateDevice();
     window.addEventListener("resize", updateDevice, { passive: true });
     refreshAll();
-    return () => window.removeEventListener("resize", updateDevice);
+    return () => { window.removeEventListener("resize", updateDevice); motionQuery.removeEventListener("change",updateMotion); };
   }, [refreshAll]);
 
   useEffect(() => {
@@ -314,7 +316,7 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
         lastClick,
       }}
     >
-      <div className={reducedMotion ? "reduced-motion" : ""}>{children}</div>
+      <MotionConfig reducedMotion="user"><div className={reducedMotion ? "reduced-motion" : ""}>{children}</div></MotionConfig>
 
       {/* Liquid Glass Toast Stack */}
       <div

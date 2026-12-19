@@ -79,6 +79,7 @@ export function NavbarDock() {
                 <Link
                   key={item.href}
                   href={item.href}
+                  aria-current={pathname===item.href?"page":undefined}
                   className={`relative px-3.5 py-1.5 rounded-full text-xs md:text-sm font-semibold transition-colors flex items-center gap-1.5 shrink-0 ${
                     active ? "opacity-100" : "opacity-75 hover:opacity-100"
                   }`}
@@ -200,7 +201,7 @@ export function NavbarDock() {
             <Link
               key={item.href}
               href={item.href}
-              aria-current={active ? "page" : undefined}
+              aria-current={pathname===item.href ? "page" : undefined}
               className={`relative min-w-0 min-h-11 px-1 py-1 rounded-full text-[10px] min-[390px]:text-[11px] font-semibold flex flex-col min-[390px]:flex-row items-center justify-center gap-0.5 min-[390px]:gap-1 transition ${
                 active ? "opacity-100" : "opacity-75"
               }`}

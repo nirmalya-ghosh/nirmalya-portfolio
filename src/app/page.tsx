@@ -142,7 +142,7 @@ export default function HomePage() {
             </div>
 
             <div className="space-y-3">
-              <h1 className="sr-only md:not-sr-only text-5xl sm:text-[4.25rem] font-extrabold tracking-tight leading-[1.03]">
+              <h1 className="sr-only md:not-sr-only text-5xl md:text-[clamp(2.6rem,5.7vw,4.25rem)] font-extrabold tracking-tight leading-[1.03]">
                 {content.fullName}
               </h1>
               <p className="text-xl sm:text-2xl font-bold tracking-tight opacity-95">
