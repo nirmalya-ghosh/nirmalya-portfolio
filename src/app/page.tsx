@@ -1,17 +1,15 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import Link from "next/link";
 import { motion } from "framer-motion";
 import {
-  ArrowRight,
+  ArrowUpRight,
   Brain,
   Check,
   Code2,
   Copy,
   Cpu,
   FileText,
-  FolderGit2,
   Layers,
   Lock,
   Mail,
@@ -19,7 +17,6 @@ import {
   Phone,
   Shield,
   ShieldCheck,
-  Sparkles,
   Trophy,
 } from "lucide-react";
 import { usePortfolio } from "@/components/PortfolioProvider";
@@ -36,6 +33,8 @@ import { LiveIstClock } from "@/components/LiveIstClock";
 import { CertificationsSection } from "@/components/CertificationsSection";
 import { InternshipsSection } from "@/components/InternshipsSection";
 import { HeroPortraitShowcase } from "@/components/HeroPortraitShowcase";
+
+const heroAction = "inline-flex min-h-12 items-center justify-center gap-2 whitespace-nowrap rounded-full px-3 @[480px]:px-4 font-sans text-sm font-semibold leading-5 tracking-[-0.01em] transition-colors hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-4";
 
 const SECTIONS = ["hero", "selected-work", "proof", "internships", "certifications", "process", "skills", "contact"] as const;
 const SKILL_TABS = ["All", "AI & Data", "DSA & Core", "Full-Stack", "Security & DevOps"] as const;
@@ -70,7 +69,6 @@ export default function HomePage() {
     leetcode,
     notify,
     setResumeModalOpen,
-    setAssistantOpen,
     setAuthModalOpen,
     auth,
     editMode,
@@ -180,31 +178,19 @@ export default function HomePage() {
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 pt-1">
-              <Link
-                href="#try-structure-x"
-                className="liquid-glass-blue glass-shimmer px-5 py-3 rounded-full text-sm font-semibold flex items-center gap-2"
-              >
-                <FolderGit2 className="w-4 h-4" />
-                <span>Try Structure-X</span>
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-              <button
-                type="button"
-                onClick={() => setResumeModalOpen(true)}
-                className="liquid-pill glass-shimmer px-5 py-3 rounded-full text-sm font-semibold flex items-center gap-2 hover:bg-white/10 transition"
-              >
-                <FileText className="w-4 h-4 text-blue-400" />
-                <span>Preview Resume</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setAssistantOpen(true)}
-                className="liquid-pill px-4 py-3 rounded-full text-sm font-medium flex items-center gap-2 hover:bg-white/10 transition"
-              >
-                <Sparkles className="w-4 h-4 text-indigo-400" />
-                <span>Ask Nirmalya AI</span>
-              </button>
+            <div className="@container pt-1">
+              <div role="group" aria-label="Portfolio actions" className="grid grid-cols-2 gap-2.5 @[480px]:flex @[480px]:gap-3">
+                <a href="#selected-work" className={`liquid-glass-blue glass-shimmer col-span-2 ${heroAction}`}>
+                  Explore My Work <ArrowUpRight aria-hidden size={17} />
+                </a>
+                <button type="button" onClick={() => setResumeModalOpen(true)}
+                  className={`liquid-pill glass-shimmer ${heroAction}`}>
+                  <FileText aria-hidden size={16} /> Resume
+                </button>
+                <a href="#contact" className={`liquid-pill glass-shimmer ${heroAction}`}>
+                  <Mail aria-hidden size={16} /> Contact Me
+                </a>
+              </div>
             </div>
           </div>
 
@@ -534,7 +520,7 @@ export default function HomePage() {
       <BuildProcessSection />
 
       {/* 6. CONTACT & FOOTER */}
-      <section id="contact" className="space-y-6">
+      <section id="contact" className="scroll-mt-28 space-y-6">
         <div className="grid md:grid-cols-12 gap-6">
           <RevealBlock variant="spring-pop" className="md:col-span-5">
           <LiquidCard className="p-6 sm:p-8 space-y-5 h-full">
