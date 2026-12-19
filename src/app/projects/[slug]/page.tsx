@@ -22,7 +22,7 @@ export default async function CaseStudyPage({ params }: RouteProps) {
   const next = caseStudies[(index + 1) % caseStudies.length];
   const headlines: Record<string, string> = {
     "structure-x": "Which signals drive a bridge?s risk score?",
-    vitalis: "When should a wellness check withhold a reading?",
+    vitalis: "A contactless check-in for teams on shift",
     pransetu: "What happens to an SOS when the network drops?",
     "aadhaarinsight-pro": "How well can enrollment trends predict demand?",
   };
@@ -58,6 +58,21 @@ export default async function CaseStudyPage({ params }: RouteProps) {
           <ul className="mt-3 flex flex-wrap gap-2 text-xs">{study.stack.map(item => <li key={item} className="liquid-pill rounded-full px-3 py-1.5">{item}</li>)}</ul>
         </div>
       </section>
+      {study.slug === "vitalis" && (
+        <section aria-labelledby="vitalis-overview" className="liquid-glass space-y-4 rounded-3xl p-5 sm:p-6">
+          <h2 id="vitalis-overview" className="text-2xl font-bold tracking-tight">What happens during a check-in?</h2>
+          <p className="leading-relaxed">A worker opens the camera preview. The dashboard displays simulated heart rate, heart rate variability (HRV), stress, fatigue and an overall wellness score. The timeline and alerts show how a supervisor could review changes across a session.</p>
+          <dl className="grid grid-cols-3 gap-2">
+            {[["2 s", "Update interval"], ["20", "Recent readings"], ["10 s", "Save interval"]].map(([value,label]) => (
+              <div key={label} className="rounded-2xl border border-white/50 bg-white/15 p-2 sm:p-4">
+                <dt className="text-xs font-semibold">{label}</dt>
+                <dd className="mt-1 text-2xl font-bold tabular-nums">{value}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="text-sm leading-relaxed"><strong>Data flow.</strong> The camera preview is real. The simulator generates readings independently of the video. The scan request sends numerical values, a user identifier and session metadata without video frames.</p>
+        </section>
+      )}
       <ProjectWalkthrough slug={study.slug} />
       <section className="grid gap-3 md:grid-cols-3">
         {[["The problem",study.problem],["Design decision",study.decision],["Limitations",study.limitation]].map(([title,body]) =>
@@ -69,7 +84,7 @@ export default async function CaseStudyPage({ params }: RouteProps) {
         <StructureArchitecture repo={study.repo} evidence={study.evidence} />
       ) : (
         <section id="architecture" className="liquid-glass scroll-mt-28 space-y-5 rounded-3xl p-5 sm:p-6">
-          <h2 className="text-2xl font-bold tracking-tight">{study.slug === "vitalis" ? "From camera to check-in history" : study.slug === "pransetu" ? "The journey of one SOS" : "From raw records to a forecast"}</h2>
+          <h2 className="text-2xl font-bold tracking-tight">{study.slug === "vitalis" ? "How Vitalis processes a check-in" : study.slug === "pransetu" ? "The journey of one SOS" : "From raw records to a forecast"}</h2>
           <ol className="grid gap-3 md:grid-cols-3">
             {study.stages.map((stage,i) => (
               <li key={stage.title}>

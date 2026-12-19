@@ -50,13 +50,16 @@ function GeneralWalkthrough({ slug, compact }: { slug: string; compact: boolean 
     return `${x},${(45 - 25 * (amplitude + noise)).toFixed(2)}`;
   }).join(" ");
   const title = slug === "vitalis"
-    ? "Vitalis signal quality lab" : slug === "pransetu" ? "Replay the offline SOS flow" : "Explore the reported results";
+    ? "Signal quality lab" : slug === "pransetu" ? "Replay the offline SOS flow" : "Explore the reported results";
   return (
     <section id={compact ? "try-structure-x" : "walkthrough"} className="scroll-mt-28 liquid-glass rounded-3xl p-4 sm:p-6 space-y-4">
       <div className="flex items-center gap-3">
         <Activity aria-hidden="true" className="size-5 shrink-0 text-blue-600 dark:text-sky-400" />
         <h2 className="text-xl sm:text-2xl font-bold">{title}</h2>
       </div>
+      {slug === "vitalis" && (
+        <p className="text-sm leading-relaxed">This separate design experiment shows when a future rPPG interface could withhold a reading. Switch conditions to compare six seconds of synthetic data.</p>
+      )}
       <div className="flex flex-wrap gap-2" role="group" aria-label="Walkthrough options">
         {options.map((option, index) => (
           <button key={option.name} type="button" aria-pressed={step === index} onClick={() => { setPlaying(false); setStep(index); }}
