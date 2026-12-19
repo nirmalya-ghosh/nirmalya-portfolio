@@ -12,7 +12,7 @@ import { LiquidCard } from "./LiquidCard";
 import { usePortfolio } from "./PortfolioProvider";
 import { GithubIcon } from "./BrandIcons";
 
-const categories = ["All Projects", "AI & ML", "Software Engineering", "Cloud & DevOps", "Cybersecurity", "Data Science"] as const;
+const categories = ["Flagships", "All Projects", "AI & ML", "Software Engineering", "Cloud & DevOps", "Cybersecurity", "Data Science"] as const;
 type Category = typeof categories[number];
 type Work = {
   slug: string;
@@ -25,9 +25,9 @@ type Work = {
 };
 
 const work: Work[] = [
-  { slug: "pransetu", name: "PRANSETU", focus: "Emergency Response Intelligence", field: "Offline-first systems", categories: ["Software Engineering"], badge: "Featured" },
-  { slug: "structure-x", name: "StructureX", focus: "Infrastructure Risk Intelligence", field: "Explainable machine learning", categories: ["AI & ML", "Data Science"], badge: "Echelon 2026 Winner" },
-  { slug: "vitalis", name: "Vitalis", focus: "Contactless Workforce Wellness", field: "Computer vision & full-stack", categories: ["AI & ML", "Software Engineering"], badge: "Featured" },
+  { slug: "pransetu", name: "PRANSETU", focus: "Emergency Response Intelligence", field: "Offline-first systems", categories: ["Flagships", "Software Engineering"], badge: "Featured" },
+  { slug: "structure-x", name: "StructureX", focus: "Infrastructure Risk Intelligence", field: "Explainable machine learning", categories: ["Flagships", "AI & ML", "Data Science"], badge: "Echelon 2026 Winner" },
+  { slug: "vitalis", name: "Vitalis", focus: "Contactless Workforce Wellness", field: "Computer vision & full-stack", categories: ["Flagships", "AI & ML", "Software Engineering"], badge: "Featured" },
   { slug: "astra-x", name: "ASTRA-X", focus: "Astronomical Object Detection", field: "Scientific computing", categories: ["AI & ML", "Data Science"], repo: "ASTRA-X" },
   { slug: "sentinel-swarm", name: "Sentinel Swarm", focus: "Autonomous Security Operations", field: "Agentic AI", categories: ["AI & ML", "Cybersecurity"], repo: "sentinel-swarm" },
   { slug: "aws_glitch", name: "AWS GLITCH", focus: "Serverless Financial Infrastructure", field: "Cloud engineering", categories: ["Cloud & DevOps", "Software Engineering"], repo: "AWS_GLITCH" },
@@ -35,7 +35,7 @@ const work: Work[] = [
 ];
 
 function FeaturedWork() {
-  const [category, setCategory] = useState<Category>("All Projects");
+  const [category, setCategory] = useState<Category>("Flagships");
   const { projects, auth, editMode } = usePortfolio();
   return (
     <section id="projects" aria-labelledby="selected-work-title" className="scroll-mt-28 space-y-5">
@@ -43,7 +43,7 @@ function FeaturedWork() {
         <h2 id="selected-work-title" className="text-3xl font-extrabold tracking-tight sm:text-4xl">
           <EditorialHeading text="Featured Work" />
         </h2>
-        <p className="mt-2 text-sm leading-relaxed sm:text-base">Seven projects spanning artificial intelligence, real-time systems, cloud infrastructure and data science.</p>
+        <p className="mt-2 text-sm leading-relaxed sm:text-base">Explore my flagship projects or browse by discipline.</p>
       </div>
       <div role="group" aria-label="Filter featured work" className="flex flex-wrap gap-2">
         {categories.map(label => (
