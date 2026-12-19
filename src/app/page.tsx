@@ -1,5 +1,6 @@
 "use client";
 
+import { Journal } from "@/components/Journal";
 import { Highlights } from "@/components/Highlights";
 import { Journey, Ink, Constellation } from "@/components/Journey";
 import { ContactMotion } from "@/components/ContactMotion";
@@ -44,7 +45,7 @@ const signature = localFont({
 
 const heroAction = "inline-flex min-h-12 items-center justify-center gap-2 whitespace-nowrap rounded-full px-3 @[480px]:px-4 font-sans text-sm font-semibold leading-5 tracking-[-0.01em] transition-colors hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-4";
 
-const SECTIONS = ["hero", "selected-work", "journey", "skills", "internships", "awards", "proof", "certifications", "process", "contact"] as const;
+const SECTIONS = ["hero", "selected-work", "journey", "skills", "internships", "awards", "proof", "certifications", "journal", "process", "contact"] as const;
 const SKILL_TABS = ["All", "AI & Data", "DSA & Core", "Full-Stack", "Security & DevOps"] as const;
 
 export default function HomePage() {
@@ -405,6 +406,7 @@ export default function HomePage() {
       </section>
 
       <CertificationsSection />
+      <Journal />
       <BuildProcessSection />
 
       {/* 6. CONTACT & FOOTER */}
@@ -518,6 +520,7 @@ export default function HomePage() {
             <a href="#journey">Engineering journey</a>
             <a href="#skills">Technical skills</a>
             <a href="/achievements">Achievements</a>
+            <a href="/writing">Engineering journal</a>
           </nav>
           <nav aria-label="Connect">
             <h3>Connect</h3>
