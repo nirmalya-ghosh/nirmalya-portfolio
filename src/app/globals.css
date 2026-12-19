@@ -752,3 +752,37 @@ samp,
   @keyframes route-load {to{translate:200% 0}}
   @keyframes route-enter {from{opacity:0;translate:0 8px}}
 }
+
+/* Perspective is on the stationary pointer target, outside the rotating layers. */
+.portrait-stage { position:relative; transform-style:preserve-3d }
+.portrait-light {
+  position:absolute; inset:-5%; pointer-events:none;
+  background:radial-gradient(ellipse at center,#a5f3ff99, #2585ff48 41%, transparent 69%);
+}
+.portrait-depth {
+  position:absolute; inset:0; display:grid; place-items:center;
+  transform:translateZ(-64px); pointer-events:none;
+}
+.portrait-ring {
+  position:absolute; width:94%; aspect-ratio:1; border-radius:50%;
+  border:1px solid #49adff65;
+  box-shadow:inset 0 0 28px #69d5ff30,0 0 22px #328cff20;
+}
+.portrait-ring.inner { width:80%; border:1px dashed #198cf775; box-shadow:none }
+.portrait-ring::before {
+  content:""; position:absolute; top:50%; left:0; translate:-50% -50%;
+  width:8px; height:8px; border-radius:50%; background:#e8feff;
+  box-shadow:0 0 0 3px #249aff35,0 0 14px 3px #32baff;
+}
+.portrait-ring.inner::before {left:100%; width:5px; height:5px}
+.portrait-plane { transform:translateZ(42px) scale(.965); pointer-events:none }
+@media (prefers-reduced-motion:no-preference) {
+  .portrait-stage {animation:portrait-turn 9s ease-in-out infinite}
+  .portrait-ring {animation:portrait-revolve 30s linear infinite}
+  .portrait-ring.inner {animation:portrait-revolve 22s linear infinite reverse}
+  @keyframes portrait-turn {
+    0%,100% {rotate:y -3deg;translate:0 1px}
+    50% {rotate:y 3deg;translate:0 -5px}
+  }
+  @keyframes portrait-revolve { to { transform:rotate(360deg) } }
+}

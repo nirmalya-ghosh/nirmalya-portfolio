@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import portrait from "../../public/nirmalya-cutout.png";
 import React, { useRef } from "react";
 import { motion, useMotionValue, useSpring, useTransform } from "framer-motion";
 import { usePortfolio } from "./PortfolioProvider";
@@ -22,8 +23,11 @@ export function HeroPortraitShowcase({
   const rotateX = useTransform(smoothY, [-0.5, 0.5], [7, -7]);
   const rotateY = useTransform(smoothX, [-0.5, 0.5], [-8, 8]);
 
+  const lightX = useTransform(smoothX, [-.5,.5], ["-22%","22%"]);
+  const lightY = useTransform(smoothY, [-.5,.5], ["-12%","12%"]);
+
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if(reducedMotion||e.pointerType==="touch")return;
+    if (reducedMotion) return;
     const rect = frameRef.current?.getBoundingClientRect();
     if (!rect) return;
     const x = (e.clientX - rect.left) / rect.width - 0.5;
@@ -45,64 +49,47 @@ export function HeroPortraitShowcase({
     <div className="w-full flex flex-col items-center">
       <motion.div
         ref={frameRef}
+        onPointerDown={handlePointerMove}
         onPointerMove={handlePointerMove}
+        onPointerCancel={handlePointerLeave}
+        onPointerUp={e => { if (e.pointerType === "touch") handlePointerLeave(); }}
         onPointerLeave={handlePointerLeave}
         initial={reducedMotion?false:{ opacity: 0, scale: 0.96, y: 10, filter:"blur(5px)" }}
         animate={{ opacity: 1, scale: 1, y: 0, filter:"blur(0px)" }}
         transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-        style={{
-          perspective: 1100,
-          rotateX,
-          rotateY,
-          transformStyle: "preserve-3d",
-        }}
+        style={{ perspective: 950 }}
         className="relative group mx-auto w-full max-w-[360px] sm:max-w-[400px] md:max-w-[430px] flex items-center justify-center py-2 overflow-visible"
       >
-        {/* Ambient Breathing Aurora Halo Behind Cutout */}
         <motion.div
-          aria-hidden="true"
-          animate={{ scale: [1, 1.08, 1], opacity: [0.55, 0.85, 0.55] }}
-          transition={{ duration: 5.5, repeat: Infinity, ease: "easeInOut" }}
-          className="pointer-events-none absolute inset-4 rounded-full bg-gradient-to-tr from-sky-400/35 via-blue-500/25 to-indigo-400/30 blur-3xl"
-        />
-
-        {/* Subtle Rotating Orbital Rings Behind Cutout */}
-        <div
-          aria-hidden="true"
-          className="portrait-orbits pointer-events-none absolute inset-0 flex items-center justify-center"
+          className="portrait-stage w-full"
+          style={{ rotateX: reducedMotion ? 0 : rotateX, rotateY: reducedMotion ? 0 : rotateY }}
         >
-          <motion.div
-            animate={reducedMotion?{}:{ rotate: 360 }}
-            transition={{ duration: 36, repeat: Infinity, ease: "linear" }}
-            className="w-[min(78%,260px)] aspect-square shrink-0 sm:w-[min(85%,320px)] rounded-full border border-dashed border-blue-400/40"
-          />
-          <motion.div
-            animate={reducedMotion?{}:{ rotate: -360 }}
-            transition={{ duration: 52, repeat: Infinity, ease: "linear" }}
-            className="absolute w-[min(92%,310px)] aspect-square sm:w-[min(96%,375px)] rounded-full border border-sky-400/25"
-          />
-        </div>
+          <motion.div aria-hidden className="portrait-light" style={{
+            x: reducedMotion ? 0 : lightX, y: reducedMotion ? 0 : lightY, z: -85
+          }} />
+          <div aria-hidden className="portrait-orbits portrait-depth">
+            <div className="portrait-ring" />
+            <div className="portrait-ring inner" />
+          </div>
 
-        {/* Freeform Transparent Cutout Portrait (No Box, Soft Bottom Fade) */}
-        <motion.div
-          animate={reducedMotion?{}:{ y: [0, -4, 0] }}
-          transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
-          className="relative z-10 w-full flex justify-center pt-5 sm:pt-6"
-          style={{
-            maskImage: "linear-gradient(to bottom, black 82%, transparent 100%)",
-            WebkitMaskImage: "linear-gradient(to bottom, black 82%, transparent 100%)",
-          }}
-        >
-          <Image
-            src="/nirmalya-cutout.png"
-            alt={`${content.fullName} portrait`}
-            width={1024}
-            height={826}
-            sizes="(max-width: 388px) calc(100vw - 28px), (max-width: 639px) 360px, (max-width: 767px) 400px, (max-width: 1023px) 41vw, 430px"
-            loading="eager"
-            fetchPriority="high"
-            className="w-full h-auto max-h-[320px] sm:max-h-[400px] md:max-h-[440px] object-contain select-none transition-transform duration-500 ease-out group-hover:scale-[1.03] drop-shadow-[0_22px_32px_rgba(15,23,42,0.28)]"
-          />
+          <div
+            className="portrait-plane relative w-full flex justify-center pt-5 sm:pt-6"
+            style={{
+              maskImage: "linear-gradient(to bottom, black 82%, transparent 100%)",
+              WebkitMaskImage: "linear-gradient(to bottom, black 82%, transparent 100%)",
+            }}
+          >
+            <Image
+              src={portrait}
+              alt={`${content.fullName} portrait`}
+              width={1024}
+              height={826}
+              sizes="(max-width: 388px) calc(100vw - 28px), (max-width: 639px) 360px, (max-width: 767px) 400px, (max-width: 1023px) 41vw, 430px"
+              loading="eager"
+              fetchPriority="high"
+              className="w-full h-auto max-h-[320px] sm:max-h-[400px] md:max-h-[440px] object-contain select-none drop-shadow-[0_22px_32px_rgba(15,23,42,0.28)]"
+            />
+          </div>
         </motion.div>
       </motion.div>
 
