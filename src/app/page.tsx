@@ -26,7 +26,7 @@ import { LiquidCard } from "@/components/LiquidCard";
 import { RevealBlock } from "@/components/ScrollReveal";
 import { CodingStatsBoxes } from "@/components/CodingStatsBoxes";
 import { GithubIcon, LinkedinIcon } from "@/components/BrandIcons";
-import { getSkillProficiency, SkillIconBadge } from "@/components/SkillIcons";
+import { SkillIconBadge } from "@/components/SkillIcons";
 import { PortfolioShowcase } from "@/components/PortfolioShowcase";
 import { BuildProcessSection } from "@/components/BuildProcessSection";
 import { ContactMessageForm } from "@/components/ContactMessageForm";
@@ -213,7 +213,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <PortfolioShowcase />
+      <PortfolioShowcase onInterest={setSkillTab} />
       <Journey />
       {auth.authenticated && editMode && <div className="flex justify-end">{renderSectionEdit("Education", "Edit education")}</div>}
 
@@ -285,7 +285,7 @@ export default function HomePage() {
                   <button
                     key={tab}
                     type="button"
-                    onClick={() => setSkillTab(tab)}
+                    aria-pressed={active} onClick={() => setSkillTab(tab)}
                     className={`relative px-3 py-1 rounded-full text-[11px] font-medium transition ${
                       active ? "text-[var(--fg-primary)] font-semibold" : "liquid-pill hover:bg-white/10"
                     }`}
@@ -317,13 +317,6 @@ export default function HomePage() {
               ).map((dom) => {
                 const Icon = dom.icon;
                 const domainSkills = content.skills.filter((s) => s.category === dom.name);
-                const avgPct =
-                  domainSkills.length > 0
-                    ? Math.round(
-                        domainSkills.reduce((acc, s) => acc + getSkillProficiency(s), 0) /
-                          domainSkills.length
-                      )
-                    : 0;
                 return (
                   <div
                     key={dom.name}
@@ -349,18 +342,15 @@ export default function HomePage() {
 
                     <div className="flex flex-wrap gap-1.5">
                       {domainSkills.map((skill) => {
-                        const pct = getSkillProficiency(skill);
                         return (
                           <div
                             key={skill.id}
                             className="liquid-pill rounded-xl px-2.5 py-1.5 inline-flex items-center gap-2 max-w-full"
-                            title={`${skill.name} · ${skill.level} (${pct}%)`}
+                            title={`${skill.name} · ${skill.level}`}
                           >
                             <SkillIconBadge skill={skill} size="sm" />
                             <span className="text-[11px] font-semibold truncate">{skill.name}</span>
-                            <span className={`text-[10px] font-bold tabular-nums ${dom.pctText}`}>
-                              {pct}%
-                            </span>
+
                             {auth.authenticated && editMode && (
                               <button
                                 type="button"
@@ -387,23 +377,6 @@ export default function HomePage() {
             /* Filtered Category Detailed Mastery View */
             <div className="grid sm:grid-cols-2 gap-3">
               {filteredSkills.map((skill) => {
-                const pct = getSkillProficiency(skill);
-                const accentGradient =
-                  skill.category === "AI & Data"
-                    ? "from-blue-500 via-sky-400 to-cyan-300"
-                    : skill.category === "DSA & Core"
-                      ? "from-amber-500 via-orange-400 to-yellow-300"
-                      : skill.category === "Full-Stack"
-                        ? "from-emerald-500 via-teal-400 to-green-300"
-                        : "from-violet-500 via-purple-400 to-fuchsia-300";
-                const pctColor =
-                  skill.category === "AI & Data"
-                    ? "text-sky-400"
-                    : skill.category === "DSA & Core"
-                      ? "text-amber-400"
-                      : skill.category === "Full-Stack"
-                        ? "text-emerald-400"
-                        : "text-violet-400";
                 return (
                   <motion.div
                     layout
@@ -421,9 +394,7 @@ export default function HomePage() {
                         </div>
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
-                        <span className={`text-xs font-extrabold tabular-nums ${pctColor}`}>
-                          {pct}%
-                        </span>
+
                         {auth.authenticated && editMode && (
                           <button
                             type="button"
@@ -440,15 +411,7 @@ export default function HomePage() {
                         )}
                       </div>
                     </div>
-                    <div className="h-1.5 rounded-full bg-current/10 overflow-hidden">
-                      <motion.div
-                        initial={{ width: 0 }}
-                        whileInView={{ width: `${pct}%` }}
-                        viewport={{ once: true, amount: 0.2 }}
-                        transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-                        className={`h-full rounded-full bg-gradient-to-r ${accentGradient}`}
-                      />
-                    </div>
+
                   </motion.div>
                 );
               })}

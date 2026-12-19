@@ -33,7 +33,8 @@ const work: Work[] = [
   { slug: "aadhaarinsight-pro", name: "AadhaarInsight Pro", focus: "Digital Identity Analytics & Forecasting", field: "UIDAI Data Hackathon 2026", categories: ["Data Science"] },
 ];
 
-function FeaturedWork() {
+type FilterProps = {onInterest?: (tab:"All"|"Full-Stack"|"Security & DevOps"|"AI & Data")=>void};
+function FeaturedWork({onInterest}:FilterProps) {
   const [category, setCategory] = useState<Category>("Flagships");
   const { projects, auth, editMode } = usePortfolio();
   return (
@@ -42,11 +43,16 @@ function FeaturedWork() {
         <h2 id="selected-work-title" className="text-3xl font-extrabold tracking-tight sm:text-4xl">
           <EditorialHeading text="Featured Work" />
         </h2>
-        <p className="mt-2 text-sm leading-relaxed sm:text-base">Explore my flagship projects or browse by discipline.</p>
+        <p className="mt-2 text-sm leading-relaxed sm:text-base">Choose a discipline to filter my projects and technical skills.</p>
       </div>
       <div role="group" aria-label="Filter featured work" className="flex flex-wrap gap-2">
         {categories.map(label => (
-          <button key={label} type="button" aria-pressed={category === label} onClick={() => setCategory(label)}
+          <button key={label} type="button" aria-pressed={category === label} onClick={() => {
+              setCategory(label);
+              onInterest?.(label==="AI & ML" || label==="Data Science" ? "AI & Data" :
+                label==="Software Engineering" ? "Full-Stack" :
+                label==="Cybersecurity" || label==="Cloud & DevOps" ? "Security & DevOps" : "All");
+            }}
             className={`min-h-11 rounded-full px-4 text-sm font-semibold ${category === label ? "bg-blue-700 text-white" : "liquid-pill"}`}>{label}</button>
         ))}
       </div>
@@ -127,10 +133,10 @@ export function SelectedWork({ slugs }: { slugs: readonly string[] }) {
   );
 }
 
-export function PortfolioShowcase() {
+export function PortfolioShowcase(props:FilterProps) {
   return (
     <div id="selected-work" className="scroll-mt-28 space-y-5">
-      <FeaturedWork />
+      <FeaturedWork {...props} />
       <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-current/15 liquid-glass p-4">
         <Award aria-hidden="true" className="size-5 shrink-0 text-blue-600 dark:text-sky-400" />
         <Link className="font-semibold underline underline-offset-4" href="/achievements#recognition">NASA Letter of Recognition</Link>
