@@ -1,18 +1,10 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
+import { InfrastructureDashboard } from "./InfrastructureDashboard";
 import { useEffect, useState } from "react";
-import { Activity, ArrowRight, Radio } from "lucide-react";
+import { Activity, Radio } from "lucide-react";
 import { getCaseStudy } from "@/lib/showcase";
-
-const scenarios = [
-  { name: "Normal", values: [0.12, 0.1, 0.15, 0.1] },
-  { name: "Sensor anomaly", values: [0.94, 0.68, 0.31, 0.43] },
-  { name: "Combined stress", values: [0.9, 0.87, 0.88, 0.75] },
-];
-const weights = [0.3, 0.3, 0.2, 0.2];
-const signals = ["Anomaly", "Failure probability", "Environmental risk", "Degradation"];
 
 const pulseExamples = [
   { name: "Normal", status: "Clear periodic signal", frequency: 1.2, noise: 0.08, amplitude: 1 },
@@ -32,6 +24,11 @@ const metrics = [
 ];
 
 export function ProjectWalkthrough({ slug, compact = false }: { slug: string; compact?: boolean }) {
+  if (slug === "structure-x") return <InfrastructureDashboard compact={compact} />;
+  return <GeneralWalkthrough slug={slug} compact={compact} />;
+}
+
+function GeneralWalkthrough({ slug, compact }: { slug: string; compact: boolean }) {
   const [step, setStep] = useState(0);
   const [playing, setPlaying] = useState(false);
   useEffect(() => {
@@ -42,11 +39,8 @@ export function ProjectWalkthrough({ slug, compact = false }: { slug: string; co
     }, 15000);
     return () => window.clearTimeout(timer);
   }, [playing, step]);
-  const options = slug === "structure-x" ? scenarios : slug === "vitalis" ? pulseExamples
+  const options = slug === "vitalis" ? pulseExamples
     : slug === "pransetu" ? delivery : metrics;
-  const contribution = scenarios[step].values.map((value, index) => value * weights[index] * 100);
-  const score = contribution.reduce((sum, value) => sum + value, 0);
-  const category = score <= 40 ? "Safe" : score <= 70 ? "Warning" : "Critical";
   const signal = pulseExamples[step];
   const points = Array.from({ length: 121 }, (_, index) => {
     const x = index / 120 * 480;
@@ -55,7 +49,7 @@ export function ProjectWalkthrough({ slug, compact = false }: { slug: string; co
     const noise = (Math.sin(index * 1.7) * 0.7 + Math.cos(index * 0.45) * 0.55) * signal.noise;
     return `${x},${(45 - 25 * (amplitude + noise)).toFixed(2)}`;
   }).join(" ");
-  const title = slug === "structure-x" ? "Run a Structure-X scenario" : slug === "vitalis"
+  const title = slug === "vitalis"
     ? "Explore signal quality" : slug === "pransetu" ? "Replay the offline SOS flow" : "Explore the reported results";
   return (
     <section id={compact ? "try-structure-x" : "walkthrough"} className="scroll-mt-28 rounded-3xl border border-current/15 bg-[var(--glass-bg-strong)] p-4 sm:p-6 space-y-4">
@@ -87,22 +81,7 @@ export function ProjectWalkthrough({ slug, compact = false }: { slug: string; co
         </div>
       )}
       <div aria-live="polite" className="space-y-3">
-        {slug === "structure-x" ? (
-          <>
-            <p className="text-sm font-semibold"><strong className="text-3xl tabular-nums">{score.toFixed(1)}</strong> / 100 <span className="ml-2">{category}</span></p>
-            <div className="grid gap-2 sm:grid-cols-2">
-              {signals.map((name, index) => (
-                <div key={name}>
-                  <p className="flex justify-between gap-2 text-xs"><span>{name}</span><span>{contribution[index].toFixed(1)} pts</span></p>
-                  <meter aria-label={name} className="w-full" min={0} max={weights[index] * 100} value={contribution[index]} />
-                </div>
-              ))}
-            </div>
-            <p className="text-xs leading-relaxed opacity-80">
-              Synthetic model inputs are passed through the project’s published weighting formula. The bars show risk-score contributions.
-            </p>
-          </>
-        ) : slug === "vitalis" ? (
+        {slug === "vitalis" ? (
           <>
             <p className="text-sm font-semibold">{signal.status}</p>
             <svg role="img" aria-label={`Synthetic pulse trace under ${signal.name.toLowerCase()} conditions`}
@@ -142,7 +121,6 @@ export function ProjectWalkthrough({ slug, compact = false }: { slug: string; co
           </>
         )}
       </div>
-      {compact && <Link href="/projects/structure-x" className="inline-flex items-center gap-2 text-sm font-semibold">Explore the case study <ArrowRight aria-hidden="true" className="size-4" /></Link>}
     </section>
   );
 }
