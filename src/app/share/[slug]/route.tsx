@@ -15,6 +15,6 @@ export async function GET(_:Request,{params}:{params:Promise<{slug:string}>}){
       <div style={{fontSize:24,marginTop:56,color:"#badeff"}}>{study?.stack.slice(0,3).join("  ·  ")??"KIIT University  ·  Computer Science"}</div>
     </div>
     {/* eslint-disable-next-line @next/next/no-img-element */}
-    <img alt="" width="610" height="492" style={{position:"absolute",right:-55,bottom:0}} src={"data:image/png;base64,"+photo}/>
+    <img alt="" width={610} height={492} style={{position:"absolute",right:-55,bottom:0}} src={"data:image/png;base64,"+photo}/>
   </div>,{width:1200,height:630});
 }
