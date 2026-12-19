@@ -37,7 +37,6 @@ export function HeroPortraitShowcase({
   };
 
   const nameParts = (content.fullName || "Nirmalya Ghosh").trim().split(/\s+/);
-  const firstName = (nameParts[0] || "Nirmalya").toUpperCase();
   const displayFirst = nameParts[0] || "Nirmalya";
   const displayRest = nameParts.slice(1).join(" ") || "Ghosh";
 
@@ -65,16 +64,6 @@ export function HeroPortraitShowcase({
           transition={{ duration: 5.5, repeat: Infinity, ease: "easeInOut" }}
           className="pointer-events-none absolute inset-4 rounded-full bg-gradient-to-tr from-sky-400/35 via-blue-500/25 to-indigo-400/30 blur-3xl"
         />
-
-        {/* Oversized Editorial Watermark Name Behind Cutout */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-1 sm:top-2 z-[5] flex justify-center overflow-hidden select-none"
-        >
-          <span className="text-[4.5rem] sm:text-[5.5rem] font-black uppercase tracking-tighter leading-none text-blue-950/[0.09] dark:text-white/[0.11] whitespace-nowrap">
-            {firstName}
-          </span>
-        </div>
 
         {/* Subtle Rotating Orbital Rings Behind Cutout */}
         <div
