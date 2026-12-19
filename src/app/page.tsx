@@ -125,7 +125,7 @@ export default function HomePage() {
               <span>{content.availabilityText}</span>
             </div>
             <LiveIstClock compact />
-            <a href="/recruiter" className="text-xs font-semibold underline underline-offset-4 xl:hidden">Recruiter view ?</a>
+            <a href="/recruiter" className="text-xs font-semibold underline underline-offset-4 xl:hidden">Recruiter view ↗</a>
             {renderSectionEdit("Hero & Bio", "Edit Hero & Bio")}
           </div>
           <HeroPortraitShowcase mobilePoster />
@@ -144,7 +144,7 @@ export default function HomePage() {
                 <span>{content.availabilityText}</span>
               </div>
               <LiveIstClock />
-              <a href="/recruiter" className="text-xs font-semibold underline underline-offset-4 xl:hidden">Recruiter view ?</a>
+              <a href="/recruiter" className="text-xs font-semibold underline underline-offset-4 xl:hidden">Recruiter view ↗</a>
               {renderSectionEdit("Hero & Bio", "Edit Hero & Bio")}
             </div>
 
@@ -157,7 +157,7 @@ export default function HomePage() {
               </p>
 
               <p className="text-sm sm:text-base opacity-75 max-w-xl leading-relaxed">
-                {content.subheadline.startsWith("I?m a second-year Computer Science student") ? "I?m a second-year Computer Science student at KIIT University, currently in semester four. I build software for unreliable networks and explainable AI systems. I?m open to internships, research and engineering roles across disciplines." : content.subheadline}
+                {content.subheadline.startsWith("I’m a second-year Computer Science student") ? "I’m a second-year Computer Science student at KIIT University, currently in semester four. I build software for unreliable networks and explainable AI systems. I’m open to internships, research and engineering roles across disciplines." : content.subheadline}
               </p>
             </div>
 
@@ -309,10 +309,10 @@ export default function HomePage() {
             <div className="grid sm:grid-cols-2 gap-3.5">
               {(
                 [
-                  { name: "AI & Data", icon: Brain, color: "text-blue-400", bg: "bg-blue-500/15", pctText: "text-sky-400" },
-                  { name: "DSA & Core", icon: Cpu, color: "text-amber-400", bg: "bg-amber-500/15", pctText: "text-amber-400" },
-                  { name: "Full-Stack", icon: Layers, color: "text-emerald-400", bg: "bg-emerald-500/15", pctText: "text-emerald-400" },
-                  { name: "Security & DevOps", icon: ShieldCheck, color: "text-violet-400", bg: "bg-violet-500/15", pctText: "text-violet-400" },
+                  { name: "AI & Data", icon: Brain, color: "text-blue-400", bg: "bg-blue-500/15" },
+                  { name: "DSA & Core", icon: Cpu, color: "text-amber-400", bg: "bg-amber-500/15" },
+                  { name: "Full-Stack", icon: Layers, color: "text-emerald-400", bg: "bg-emerald-500/15" },
+                  { name: "Security & DevOps", icon: ShieldCheck, color: "text-violet-400", bg: "bg-violet-500/15" },
                 ] as const
               ).map((dom) => {
                 const Icon = dom.icon;
@@ -336,7 +336,7 @@ export default function HomePage() {
                         </span>
                       </button>
                       <span className="text-[10px] font-semibold tabular-nums opacity-70">
-                        {domainSkills.length} · {avgPct}% avg
+                        {domainSkills.length} skills
                       </span>
                     </div>
 

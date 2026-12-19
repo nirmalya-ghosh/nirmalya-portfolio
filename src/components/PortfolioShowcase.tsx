@@ -81,7 +81,7 @@ function FeaturedWork({onInterest}:FilterProps) {
                   ? "A serverless club ledger tracks reimbursement requests, checks receipts and records approval decisions."
                   : "A security operations dashboard brings incident investigation and multiple AI agents into one workspace."}</p>}
                 {analytics && <dl className="my-2 grid grid-cols-3 gap-2 border-y border-current/15 py-3">
-                  {[["5M+", "Aggregate records"], ["36", "Regions"], ["0.53", "Forecast R?"]].map(([value,label]) => (
+                  {[["5M+", "Aggregate records"], ["36", "Regions"], ["0.53", "Forecast R²"]].map(([value,label]) => (
                     <div key={label} className="flex flex-col-reverse justify-end gap-1">
                       <dt className="text-xs">{label}</dt><dd className="text-xl font-bold tabular-nums sm:text-2xl">{value}</dd>
                     </div>

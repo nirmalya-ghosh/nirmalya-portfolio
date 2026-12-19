@@ -32,10 +32,10 @@ export function Highlights(){
     {[
       ["Echelon 2026","Winner","/projects/structure-x"],
       ["NASA","Recognition","/achievements#recognition"],
-      ["LeetCode",<span key="lc">{leetcode.badgeName}{leetcode.source==="live" && <> ? <Count value={leetcode.totalSolved}/> solved</>}</span>,content.contact.leetcodeUrl],
+      ["LeetCode",<span key="lc">{leetcode.badgeName}{leetcode.source==="live" && <> · <Count value={leetcode.totalSolved}/> solved</>}</span>,content.contact.leetcodeUrl],
       ["GitHub",githubStats?.source==="live"?<span key="gh"><Count value={githubStats.repoCount}/> repos</span>:"Repositories",content.contact.githubUrl],
     ].map(([title,detail,url])=><a key={String(title)} href={String(url)} className="hover:underline underline-offset-4">
-      <span className="opacity-75">{title} ?</span><strong className="block mt-1">{detail}</strong>
+      <span className="opacity-75">{title} ↗</span><strong className="block mt-1">{detail}</strong>
     </a>)}
   </div>
 }

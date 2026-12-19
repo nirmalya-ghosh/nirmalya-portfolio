@@ -47,7 +47,7 @@ export const caseStudies: CaseStudy[] = [
     ],
   },
   {
-    slug: "vitalis", title: "Vitalis", field: "Full-stack engineering ? Workforce wellness",
+    slug: "vitalis", title: "Vitalis", field: "Full-stack engineering · Workforce wellness",
     summary: "Vitalis brings a camera check-in, simulated wellness trends and rule-based alerts into one dashboard for workers and supervisors.",
     problem: "A single check-in gives a supervisor little context. Vitalis explores how a team could review changes over a shift and flag a check-in for follow-up.",
     role: "I built the Vitalis check-in and dashboard prototype. The React interface pairs a camera preview with a rolling timeline and sends periodic scan summaries to a Python API.",
@@ -91,7 +91,7 @@ export const caseStudies: CaseStudy[] = [
   },
   {
     slug: "aadhaarinsight-pro", title: "AadhaarInsight Pro", field: "Reproducible data science",
-    summary: "Team Coding Catalysts analyzed over five million aggregate records across 36 regions. The published forecast achieved an R? of 0.53.",
+    summary: "Team Coding Catalysts analyzed over five million aggregate records across 36 regions. The published forecast achieved an R² of 0.53.",
     problem: "Large enrollment and update datasets make it difficult to compare trends and identify where a forecast needs more scrutiny.",
     role: "I contributed to Team Coding Catalysts’ analytics pipeline and dashboard for the UIDAI Data Hackathon.",
     team: "Team Coding Catalysts · UIDAI Data Hackathon 2026 submission",
