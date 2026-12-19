@@ -1,6 +1,7 @@
 export const sections = [
   "hero",
   "selected-work",
+  "journey",
   "proof",
   "projects",
   "internships",

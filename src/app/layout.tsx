@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Instrument_Serif } from "next/font/google";
 import "./globals.css";
+import "./journey.css";
 import { PortfolioProvider } from "@/components/PortfolioProvider";
 import { InteractiveBackground } from "@/components/InteractiveBackground";
 import { MagneticCursor } from "@/components/MagneticCursor";
@@ -36,11 +37,11 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: "Nirmalya Ghosh — AI/ML & Software Engineering Portfolio",
+  title: "Nirmalya Ghosh — Cybersecurity, AI/ML & Software Engineering",
   description:
-    "19-year-old B.Tech CSE student at KIIT ('29). LeetCode Knight (1,737 · Top 11.67%), AI/ML builder, and security-first full-stack engineer.",
+    "Second-year B.Tech CSE student at KIIT, semester 4. Open to internships, research and engineering opportunities.",
   openGraph: {
-    title: "Nirmalya Ghosh — Software Builder & AI/ML Engineer",
+    title: "Nirmalya Ghosh — Cybersecurity, AI/ML & Software Engineering",
     description:
       "Apple Liquid Glass interactive 3D portfolio featuring live GitHub projects, LeetCode Knight stats, and LinkedIn certifications.",
     type: "website",

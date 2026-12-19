@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import { Issuer } from "./Issuer";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -154,7 +155,7 @@ function CertificateVisual({
           <div className="relative z-10 flex items-center justify-between gap-2 pt-2 border-t border-current/10">
             <span className="inline-flex items-center gap-1 text-[10px] font-medium opacity-75">
               <ShieldCheck className="w-3 h-3 text-emerald-400" />
-              <span>Verified Credential</span>
+              <span>Credential</span>
             </span>
             {driveLinks.viewUrl && (
               <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-blue-400">
@@ -219,6 +220,8 @@ export function CertificationsSection() {
   const [inlinePdfPreview, setInlinePdfPreview] = useState(false);
 
   // Owner Add/Edit Modal State
+  const [paused, setPaused] = useState(false);
+  const {reducedMotion}=usePortfolio();
   const [editing, setEditing] = useState<Partial<CertificationAchievement> | null>(null);
   const [isNew, setIsNew] = useState(false);
   const [uploadingImg, setUploadingImg] = useState(false);
@@ -389,12 +392,12 @@ export function CertificationsSection() {
     : { viewUrl: null, embedUrl: null, isGoogleDrive: false };
 
   return (
-    <section id="certifications" className="space-y-6">
+    <section id="certifications" className={paused || modalOpen ? "space-y-6 cert-paused" : "space-y-6"}>
       <RevealBlock variant="clip-up">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="space-y-1">
             <p className="text-xs tabular-nums uppercase tracking-[0.2em] text-blue-400 flex items-center gap-2">
-              <span>{content.sectionCopy?.certificationsEyebrow || "VERIFIED CREDENTIALS"}</span>
+              <span>{content.sectionCopy?.certificationsEyebrow || "CREDENTIALS & RECOGNITION"}</span>
               {auth.authenticated && editMode && (
                 <button
                   type="button"
@@ -419,7 +422,7 @@ export function CertificationsSection() {
               </h2>
               <span className="liquid-pill px-3 py-1 rounded-full text-[11px] font-semibold inline-flex items-center gap-1.5 group-hover:ring-2 group-hover:ring-blue-400/50 transition">
                 <Award className="w-3.5 h-3.5 text-amber-400" />
-                <span>{certifications.length} Verified</span>
+                <span>{certifications.length} records</span>
                 <ArrowRight className="w-3 h-3 opacity-75 group-hover:translate-x-0.5 transition-transform" />
               </span>
             </Link>
@@ -468,6 +471,21 @@ export function CertificationsSection() {
             </div>
           ) : (
             <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                {!reducedMotion && <button type="button" className="liquid-pill rounded-full px-4 py-2 text-xs font-semibold" onClick={()=>setPaused(!paused)}>{paused?"Play gallery":"Pause gallery"}</button>}
+                {([-1,1] as const).map(dir=><button type="button" key={dir} className="liquid-pill rounded-full p-2" aria-label={dir===1?"Next certificate":"Previous certificate"} onClick={()=>{
+                  const tracks=document.querySelectorAll<HTMLElement>("#certifications .cert-marquee-track");
+                  if(!tracks[0])return;
+                  setPaused(true);
+                  tracks.forEach((track,i)=>{
+                    const anim=track.getAnimations()[0];
+                    if(!anim){track.parentElement?.scrollBy({left:dir*240});return;}
+                    const duration=Number(anim.effect?.getTiming().duration);
+                    const jump=duration*2/track.childElementCount;
+                    anim.currentTime=(Number(anim.currentTime)+dir*(i===0?-1:1)*jump+duration)%duration;
+                  });
+                }}>{dir===1?<ChevronRight size={18}/>:<ChevronLeft size={18}/>}</button>)}
+              </div>
               {/* Row 1: Left -> Right Seamless Infinite Stream */}
               <div className="cert-marquee-row cert-marquee-mask overflow-hidden py-1">
                 <div
@@ -478,11 +496,12 @@ export function CertificationsSection() {
                     <div key={`r1-${item.id}-${idx}`} className="pr-4 shrink-0">
                       <button
                         type="button"
-                        onClick={() => openFromCard(item)}
+                        aria-label={item.issuer+" · "+item.title} onClick={() => openFromCard(item)}
                         className="group/cert block w-[220px] sm:w-[270px] md:w-[300px] p-[1.5px] rounded-2xl cert-moving-border text-left shadow-lg transition-transform duration-300 hover:-translate-y-1 focus:outline-none focus:ring-2 focus:ring-blue-400/60"
                       >
                         <div className="rounded-[14.5px] overflow-hidden bg-white/80 dark:bg-slate-950/70">
                           <CertificateVisual item={item} compact purePicture />
+                          <span className="block bg-[var(--glass-bg-strong)] p-2 text-[var(--text-primary)]"><Issuer name={item.issuer}/></span>
                         </div>
                       </button>
                     </div>
@@ -500,11 +519,12 @@ export function CertificationsSection() {
                     <div key={`r2-${item.id}-${idx}`} className="pr-4 shrink-0">
                       <button
                         type="button"
-                        onClick={() => openFromCard(item)}
+                        aria-label={item.issuer+" · "+item.title} onClick={() => openFromCard(item)}
                         className="group/cert block w-[220px] sm:w-[270px] md:w-[300px] p-[1.5px] rounded-2xl cert-moving-border text-left shadow-lg transition-transform duration-300 hover:-translate-y-1 focus:outline-none focus:ring-2 focus:ring-blue-400/60"
                       >
                         <div className="rounded-[14.5px] overflow-hidden bg-white/80 dark:bg-slate-950/70">
                           <CertificateVisual item={item} compact purePicture />
+                          <span className="block bg-[var(--glass-bg-strong)] p-2 text-[var(--text-primary)]"><Issuer name={item.issuer}/></span>
                         </div>
                       </button>
                     </div>
@@ -749,7 +769,7 @@ export function CertificationsSection() {
 
                         <p className="text-sm opacity-85 leading-relaxed">
                           {activeCert.summary ||
-                            "Verified certification & engineering milestone."}
+                            "Certification and engineering milestone."}
                         </p>
 
                         {activeCert.skills.length > 0 && (
@@ -805,12 +825,12 @@ export function CertificationsSection() {
 
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex flex-wrap items-center gap-2">
-                            {activeCert.credentialUrl && (
+                            {activeCert.credentialUrl?.startsWith("https://") && (
                               <a
                                 href={activeCert.credentialUrl}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="liquid-pill px-3 py-1.5 rounded-full text-xs font-medium inline-flex items-center gap-1.5 hover:bg-white/10 transition"
+                                className="credential-link liquid-pill px-3 py-1.5 rounded-full text-xs font-medium inline-flex items-center gap-1.5 hover:bg-white/10 transition"
                               >
                                 <ExternalLink className="w-3.5 h-3.5 text-emerald-400" />
                                 <span>Verify Credential</span>

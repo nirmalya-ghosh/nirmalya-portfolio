@@ -18,7 +18,7 @@ import {
 import { usePortfolio } from "./PortfolioProvider";
 import { LiquidCard } from "./LiquidCard";
 import { GithubIcon, LeetCodeIcon } from "./BrandIcons";
-import { buildRollingHeatmap, type HeatmapDay } from "@/lib/heatmap";
+import { activitySummary, type HeatmapDay } from "@/lib/heatmap";
 
 const SHORT_MONTHS = [
   "Jan",
@@ -53,15 +53,11 @@ function buildLeetCodeHeatmap(calendar: Record<string, number>, endDateIso: stri
   const startDay = new Date(startRaw).getUTCDay();
   const startUtc = startRaw - startDay * 86400000;
   const totalDays = Math.floor((endUtc - startUtc) / 86400000) + 1;
-  const hasLive = map.size > 0;
+  if (!map.size) return [];
 
   for (let i = 0; i < totalDays; i++) {
     const d = new Date(startUtc + i * 86400000).toISOString().slice(0, 10);
-    let count = map.get(d) || 0;
-    if (!hasLive) {
-      const seed = (i * 29 + 7) % 23;
-      count = seed < 17 ? 0 : seed < 20 ? 2 : seed < 22 ? 4 : 7;
-    }
+    const count = map.get(d) || 0;
     const level: 0 | 1 | 2 | 3 | 4 =
       count === 0 ? 0 : count <= 1 ? 1 : count <= 3 ? 2 : count <= 6 ? 3 : 4;
     days.push({ date: d, count, level });
@@ -168,6 +164,19 @@ function HeatmapGrid({
     return () => window.removeEventListener("resize", onResize);
   }, [weeks.length, updateScrollButtons]);
 
+  const [visible, reveal] = useState(false);
+  useEffect(()=>{
+    const grid=scrollRef.current;
+    if(!grid)return;
+    const observer=new IntersectionObserver(entries=>{
+      if(entries[0].isIntersecting){reveal(true);observer.disconnect();}
+    });
+    observer.observe(grid);
+    return ()=>observer.disconnect();
+  },[days.length]);
+  if(!days.length) return <p className="text-xs">Daily {unitLabel} activity is unavailable. Try refreshing the source.</p>;
+  const {current,longest,months}=activitySummary(days);
+  const peak=Math.max(1,...months.map(([,total])=>total));
   const scrollByAmount = (dir: -1 | 1) => {
     const el = scrollRef.current;
     if (!el) return;
@@ -176,7 +185,16 @@ function HeatmapGrid({
   };
 
   return (
-    <div className="space-y-2.5 min-w-0">
+    <div className={visible?"activity-visible space-y-2.5 min-w-0":"space-y-2.5 min-w-0"}>
+      <p className="text-xs font-semibold">Current streak · {current}d &nbsp; Longest in view · {longest}d</p>
+      <div className="grid grid-cols-6 gap-1 text-center text-[11px] tabular-nums" aria-label={"Monthly "+unitLabel+" totals"}>
+        {months.map(([month,total])=><div key={month} title={month+" · "+total+" "+unitLabel+"s"}>
+          <strong>{total}</strong>
+          <div className="mx-auto flex h-8 w-2/3 items-end"><div className="w-full rounded-t bg-emerald-600/70" style={{height:total/peak*100+"%"}} /></div>
+          {SHORT_MONTHS[Number(month.slice(5))-1]}
+        </div>)}
+      </div>
+      <p className="text-[11px] opacity-75">Monthly {unitLabel}s through {formatReadableDate(days[days.length-1].date)}</p>
       {/* Top Info + Scroll Controls + Legend */}
       <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] tabular-nums">
         <span className="opacity-75 truncate">
@@ -267,7 +285,7 @@ function HeatmapGrid({
               {/* Week Columns */}
               <div className="flex gap-[3px]">
                 {weeks.map((week, wIdx) => (
-                  <div key={wIdx} className="grid grid-rows-7 gap-[3px] shrink-0">
+                  <div key={wIdx} style={{animationDelay:wIdx*12+"ms"}} className="activity-week grid grid-rows-7 gap-[3px] shrink-0">
                     {week.map((day, dIdx) =>
                       day ? (
                         <button
@@ -328,6 +346,7 @@ export function CodingStatsBoxes() {
       const res = await fetch("/api/leetcode?sync=1", { cache: "no-store" });
       if (res.ok) {
         const data = await res.json();
+        if (data.source !== "live") throw new Error("LeetCode unavailable");
         setLeetcode(data);
         notify(
           `LeetCode synced (${data.totalSolved} solved · ${data.badgeName} ${data.contestRating})`,
@@ -349,6 +368,7 @@ export function CodingStatsBoxes() {
       const res = await fetch("/api/github/stats?sync=1", { cache: "no-store" });
       if (res.ok) {
         const data = await res.json();
+        if (data.source !== "live") throw new Error("GitHub unavailable");
         setGithubStats(data);
         await refreshAll();
         notify(
@@ -370,15 +390,7 @@ export function CodingStatsBoxes() {
     [leetcode.submissionCalendar, todayIso]
   );
 
-  const ghRawHeatmap = githubStats?.heatmap;
-  const ghHeatmap = useMemo(
-    () =>
-      ghRawHeatmap && ghRawHeatmap.length > 0
-        ? ghRawHeatmap
-        : buildRollingHeatmap(todayIso),
-    [ghRawHeatmap, todayIso]
-  );
-
+  const ghHeatmap = githubStats?.source === "live" ? githubStats.heatmap.filter(day => day.date <= todayIso) : [];
   // Multi-segment donut stroke math
   const circumference = 2 * Math.PI * 48; // ~301.59
   const totalSolvedSafe = Math.max(1, leetcode.totalSolved);
@@ -537,8 +549,7 @@ export function CodingStatsBoxes() {
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
                 <span>Topic Mastery</span>
                 <span className="tabular-nums text-[11px] opacity-70">
-                  {leetcode.yearlySubmissions} subs · {leetcode.activeDays} active days ·{" "}
-                  {leetcode.maxStreak}d streak
+                  {lcHeatmap.length ? leetcode.yearlySubmissions+" submissions · "+leetcode.activeDays+" active days" : "Activity unavailable"}
                 </span>
               </div>
               <div className="grid sm:grid-cols-2 gap-x-5 gap-y-2">
@@ -584,6 +595,7 @@ export function CodingStatsBoxes() {
           </div>
         </div>
 
+        {leetcode.source!=="live" && <p className="text-xs">Saved profile snapshot · LeetCode is unavailable</p>}
         {/* Scrollable LeetCode Submission Heatmap */}
         <div className="mt-auto pt-4 border-t border-current/10">
           <HeatmapGrid days={lcHeatmap} unitLabel="submission" theme={theme} />
@@ -609,12 +621,12 @@ export function CodingStatsBoxes() {
                 02 · Open Source &amp; Commits
               </p>
               <h3 className="font-bold text-lg sm:text-xl leading-tight">
-                GitHub · {(githubStats?.totalContributions ?? 635).toLocaleString("en-US")}{" "}
+                GitHub · {ghHeatmap.length ? githubStats?.totalContributions.toLocaleString("en-US") : "—"}{" "}
                 Contributions
               </h3>
               <p className="text-xs opacity-70 mt-0.5">
                 @{githubStats?.username || content.contact.githubUsername} ·{" "}
-                {githubStats?.repoCount ?? 49} Public Repos
+                {githubStats?.repoCount ?? "—"} Public Repos
               </p>
             </div>
           </div>
@@ -651,7 +663,7 @@ export function CodingStatsBoxes() {
               Active Days
             </p>
             <p className="text-xl font-extrabold tabular-nums mt-0.5">
-              {githubStats?.activeDays ?? 51}
+              {ghHeatmap.length ? githubStats?.activeDays : "—"}
             </p>
           </div>
           <div className="liquid-glass-droplet rounded-2xl p-3.5">
@@ -660,7 +672,7 @@ export function CodingStatsBoxes() {
               Max Streak
             </p>
             <p className="text-xl font-extrabold tabular-nums mt-0.5">
-              {githubStats?.maxStreak ?? 10}d
+              {ghHeatmap.length ? githubStats?.maxStreak : "—"}d
             </p>
           </div>
           <div className="liquid-glass-droplet rounded-2xl p-3.5">
@@ -689,7 +701,7 @@ export function CodingStatsBoxes() {
             <div className="flex items-center justify-between text-xs font-semibold">
               <span>Repository Language Breakdown</span>
               <span className="tabular-nums text-[11px] opacity-70">
-                Across {githubStats?.repoCount ?? 49} Repos
+                Across {githubStats?.repoCount ?? "—"} Repos
               </span>
             </div>
 

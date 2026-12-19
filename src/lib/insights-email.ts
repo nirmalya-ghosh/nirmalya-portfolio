@@ -17,7 +17,8 @@ function sectionName(key: string) {
   if (key === "/") return "Home";
   if (key === "hero") return "Introduction";
   if (key === "selected-work") return "Selected work";
-  if (key === "process") return "How I build";
+  if (key === "journey") return "Engineering journey";
+  if (key === "process") return "How I work";
   const label = key.replace(/^\//, "").replace(/\//g, " / ").replace(/-/g, " ");
   return label.charAt(0).toUpperCase() + label.slice(1);
 }

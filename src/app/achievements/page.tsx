@@ -1,5 +1,6 @@
 "use client";
 
+import { Issuer } from "@/components/Issuer";
 import Link from "next/link";
 import Image from "next/image";
 import React, { useMemo, useState } from "react";
@@ -123,11 +124,25 @@ export default function AchievementsPage() {
         </div>
       </div>
 
+      <section className="grid gap-4 sm:grid-cols-2" aria-label="Achievement highlights">
+        <LiquidCard className="spotlight p-5">
+          <Trophy className="gold-icon" />
+          <h2 className="my-2 text-xl font-bold">Echelon 2026 · Winner</h2>
+          <p className="mb-4 text-sm">Team Decoders built StructureX to explain infrastructure risk across four signals.</p>
+          <Link href="/projects/structure-x" className="text-sm font-semibold underline">Explore StructureX</Link>
+        </LiquidCard>
+        <LiquidCard className="spotlight p-5">
+          <Award className="gold-icon" />
+          <h2 className="my-2 text-xl font-bold">LeetCode Knight</h2>
+          <p className="mb-4 text-sm">Competitive programming and algorithm practice.</p>
+          <a className="text-sm font-semibold underline" href="https://leetcode.com/u/nirmalya2127/">View contest profile</a>
+        </LiquidCard>
+      </section>
       <section id="recognition" aria-labelledby="recognition-heading" className="scroll-mt-24 space-y-3">
         <h2 id="recognition-heading" className="text-2xl sm:text-3xl font-extrabold tracking-tight">
           <EditorialHeading text="Honors & Recognition" />
         </h2>
-        <LiquidCard className="grid min-w-0 items-center gap-5 p-4 sm:grid-cols-[minmax(0,1fr)_11rem] sm:p-6" tilt={false}>
+        <LiquidCard className="spotlight grid min-w-0 items-center gap-5 p-4 sm:grid-cols-[minmax(0,1fr)_11rem] sm:p-6" tilt={false}>
           <div className="min-w-0 space-y-4">
             <div className="flex min-w-0 items-start gap-3">
               <Award aria-hidden="true" className="mt-1 size-6 shrink-0 text-blue-600 dark:text-sky-400" />
@@ -203,7 +218,7 @@ export default function AchievementsPage() {
           return (
             <LiquidCard
               key={item.id}
-              className="p-4 flex flex-col justify-between gap-3.5 group transition-transform duration-300 hover:-translate-y-1"
+              className="spotlight p-4 flex flex-col justify-between gap-3.5 group transition-transform duration-300 hover:-translate-y-1"
             >
               <div className="flex flex-col gap-3.5">
                 {/* Top Framed Certificate Preview */}
@@ -277,7 +292,7 @@ export default function AchievementsPage() {
 
                 {/* Metadata */}
                 <div className="flex flex-col gap-1 px-0.5">
-                  <p className="text-xs font-medium text-blue-500 truncate">{item.issuer}</p>
+                  <Issuer name={item.issuer} />
                   <h3 className="text-sm sm:text-base font-bold leading-snug line-clamp-2">
                     {item.title}
                   </h3>
@@ -320,6 +335,7 @@ export default function AchievementsPage() {
             >
               <div className="px-4 py-3 border-b border-current/10 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
+                  {lightboxItem.credentialUrl?.startsWith("https://") && <a className="credential-link inline-flex items-center gap-2 text-xs font-semibold" href={lightboxItem.credentialUrl}>Check credential</a>}
                   {(() => {
                     const drive = resolveDrivePdfLinks(
                       lightboxItem.pdfUrl,

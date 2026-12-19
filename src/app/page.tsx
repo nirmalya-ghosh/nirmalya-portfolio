@@ -1,5 +1,7 @@
 "use client";
 
+import { Journey, Ink, Constellation } from "@/components/Journey";
+import { ContactMotion } from "@/components/ContactMotion";
 import localFont from "next/font/local";
 import React, { useEffect, useState } from "react";
 import { motion } from "framer-motion";
@@ -8,7 +10,6 @@ import {
   ArrowUpRight,
   Brain,
   Check,
-  Code2,
   Copy,
   Cpu,
   FileText,
@@ -17,15 +18,13 @@ import {
   Mail,
   Pencil,
   Phone,
-  Shield,
   ShieldCheck,
-  Trophy,
 } from "lucide-react";
 import { usePortfolio } from "@/components/PortfolioProvider";
 import { LiquidCard } from "@/components/LiquidCard";
 import { RevealBlock } from "@/components/ScrollReveal";
 import { CodingStatsBoxes } from "@/components/CodingStatsBoxes";
-import { GithubIcon, LeetCodeIcon, LinkedinIcon } from "@/components/BrandIcons";
+import { GithubIcon, LinkedinIcon } from "@/components/BrandIcons";
 import { getSkillProficiency, SkillIconBadge } from "@/components/SkillIcons";
 import { PortfolioShowcase } from "@/components/PortfolioShowcase";
 import { BuildProcessSection } from "@/components/BuildProcessSection";
@@ -44,37 +43,12 @@ const signature = localFont({
 
 const heroAction = "inline-flex min-h-12 items-center justify-center gap-2 whitespace-nowrap rounded-full px-3 @[480px]:px-4 font-sans text-sm font-semibold leading-5 tracking-[-0.01em] transition-colors hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-4";
 
-const SECTIONS = ["hero", "selected-work", "proof", "internships", "certifications", "process", "skills", "contact"] as const;
+const SECTIONS = ["hero", "selected-work", "journey", "proof", "internships", "certifications", "skills", "process", "contact"] as const;
 const SKILL_TABS = ["All", "AI & Data", "DSA & Core", "Full-Stack", "Security & DevOps"] as const;
-
-const SANDBOX_SAMPLES = [
-  {
-    label: "Support Ticket",
-    raw: "URGENT: Checkout API returning 502 for Mumbai users since 9:15 PM IST, order #88412",
-    output: {
-      intent: "incident_report",
-      severity: "P1_HIGH",
-      service: "checkout-api",
-      region: "ap-south-1",
-      confidence: 0.94,
-    },
-  },
-  {
-    label: "Recruiter Note",
-    raw: "Looking for B.Tech CSE intern strong in Python, DP/Graphs, and Next.js for Summer 2026",
-    output: {
-      role: "SWE / AI-ML Intern",
-      required_skills: ["Python", "DSA", "Next.js"],
-      candidate_match: "96%",
-      confidence: 0.92,
-    },
-  },
-];
 
 export default function HomePage() {
   const {
     content,
-    leetcode,
     notify,
     setResumeModalOpen,
     setAuthModalOpen,
@@ -84,7 +58,6 @@ export default function HomePage() {
 
   const [activeSection, setActiveSection] = useState(0);
   const [skillTab, setSkillTab] = useState<(typeof SKILL_TABS)[number]>("All");
-  const [sandboxIdx, setSandboxIdx] = useState(0);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   const renderSectionEdit = (tabName: string, label = "Edit") => {
@@ -138,7 +111,6 @@ export default function HomePage() {
       ? content.skills
       : content.skills.filter((s) => s.category === skillTab);
 
-  const lcPct = Math.round((leetcode.totalSolved / Math.max(1, leetcode.totalQuestions)) * 100);
 
   return (
     <div className="space-y-16 sm:space-y-20 lg:space-y-24 relative">
@@ -191,7 +163,7 @@ export default function HomePage() {
                 <a href="#selected-work" className={`liquid-glass-blue glass-shimmer col-span-2 ${heroAction}`}>
                   Explore My Work <ArrowUpRight aria-hidden size={17} />
                 </a>
-                <button type="button" onClick={() => setResumeModalOpen(true)}
+                <button type="button" aria-label="Resume" onClick={() => setResumeModalOpen(true)}
                   className={`liquid-pill glass-shimmer ${heroAction}`}>
                   <FileText aria-hidden size={16} /> Resume
                 </button>
@@ -227,9 +199,7 @@ export default function HomePage() {
                 </p>
               ))}
             </div>
-            <p className={`${signature.className} personal-signature text-[clamp(2.25rem,5vw,3.25rem)]`}>
-              {content.fullName}
-            </p>
+            <Ink name={content.fullName} font={signature.className} />
           </LiquidCard>
         </motion.div>
 
@@ -240,6 +210,8 @@ export default function HomePage() {
       </section>
 
       <PortfolioShowcase />
+      <Journey />
+      {auth.authenticated && editMode && <div className="flex justify-end">{renderSectionEdit("Education", "Edit education")}</div>}
 
       {/* QUICK FACTS STRIP */}
       {content.quickFacts && content.quickFacts.length > 0 && (
@@ -481,50 +453,7 @@ export default function HomePage() {
         </LiquidCard>
         </RevealBlock>
 
-        <RevealBlock variant="slide-right" delay={0.08} className="md:col-span-5">
-        <LiquidCard className="p-6 sm:p-8 space-y-5 h-full">
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <p className="text-xs tabular-nums uppercase tracking-[0.2em] text-blue-400">
-                {content.sectionCopy?.educationEyebrow || "Academic Path"}
-              </p>
-              <h2 className="text-2xl font-extrabold tracking-tight mt-0.5">
-                <EditorialHeading
-                  text={content.sectionCopy?.educationHeading || "Education & Direction"}
-                />
-              </h2>
-            </div>
-            {renderSectionEdit("Education", "Edit")}
-          </div>
-
-          <div className="space-y-4 border-l-2 border-blue-500/40 pl-4">
-            {content.education.map((edu) => (
-              <div key={edu.id} className="space-y-1">
-                <span className="text-[11px] tabular-nums text-blue-400">{edu.period}</span>
-                <h3 className="text-sm font-bold">{edu.institution}</h3>
-                <p className="text-xs font-medium opacity-85">{edu.degree}</p>
-                {edu.details.map((d, i) => (
-                  <p key={i} className="text-[11px] opacity-65">
-                    {d}
-                  </p>
-                ))}
-              </div>
-            ))}
-          </div>
-
-          <div className="space-y-2.5 pt-2 border-t border-current/10">
-            {content.directionPillars.map((pillar) => (
-              <div key={pillar.id} className="liquid-glass-droplet rounded-2xl p-3">
-                <p className="text-xs font-bold flex items-center gap-1.5">
-                  <Shield className="w-3.5 h-3.5 text-blue-400" />
-                  {pillar.title}
-                </p>
-                <p className="text-[11px] opacity-70 mt-0.5">{pillar.description}</p>
-              </div>
-            ))}
-          </div>
-        </LiquidCard>
-        </RevealBlock>
+        <Constellation />
       </section>
 
       {/* 5.5 HOW I BUILD — CLEAN EDITORIAL 2-COLUMN WORKFLOW */}
@@ -623,12 +552,14 @@ export default function HomePage() {
           </RevealBlock>
         </div>
 
+        <ContactMotion />
         {/* Footer */}
         <footer className="liquid-glass rounded-3xl px-5 sm:px-8">
           <div className="border-b border-current/20 py-8 text-center sm:py-12">
-            <p className={`${signature.className} personal-signature text-[clamp(2.75rem,12vw,9.5rem)]`}>
-              {content.fullName}
-            </p>
+            <p className="text-sm font-medium">Have something in mind?</p>
+            <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Let’s build together.</h2>
+            <a className="liquid-glass-blue my-5 inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm font-semibold" href={"mailto:"+content.contact.email}>Get in Touch <ArrowUpRight size={16}/></a>
+            <Ink name={content.fullName} font={signature.className} large />
           </div>
           <div className="flex flex-wrap items-center justify-between gap-4 py-5 text-xs font-medium">
             <a href="#hero" className="personal-mark block py-3">
@@ -636,6 +567,9 @@ export default function HomePage() {
                 ? content.sectionCopy.footerText : "© nirmalya"}
             </a>
             <div className="flex flex-wrap items-center gap-3 tabular-nums text-[11px]">
+              <a href={content.contact.githubUrl}>GitHub</a>
+              <a href={content.contact.linkedinUrl}>LinkedIn</a>
+              <a href={"mailto:"+content.contact.email}>Email</a>
               {renderSectionEdit("Headings & Footer", "Edit Footer")}
               <a href="#hero" className="inline-flex min-h-10 items-center gap-1 font-semibold">
                 Back to top <ArrowUp size={14} aria-hidden />

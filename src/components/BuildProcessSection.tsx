@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Minus, Pencil, Plus } from "lucide-react";
 import { BuildProcessStep } from "@/types/portfolio";
+import { ProcessRail } from "./EngineeringFlow";
 import { RevealBlock } from "./ScrollReveal";
 import { usePortfolio } from "./PortfolioProvider";
 
@@ -39,9 +40,10 @@ export function BuildProcessSection() {
             <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
               How I{" "}
               <span className="editorial-serif editorial-accent text-[1.16em] pr-1">
-                build.
+                work.
               </span>
             </h2>
+            <button type="button" className="liquid-pill rounded-full px-4 py-2 text-xs font-semibold" onClick={toggleAll}>{allExpanded?"Collapse notes":"Expand notes"}</button>
             {auth.authenticated && editMode && (
               <button
                 type="button"
@@ -153,6 +155,7 @@ export function BuildProcessSection() {
           </div>
         </div>
       </RevealBlock>
+      <ProcessRail />
     </section>
   );
 }

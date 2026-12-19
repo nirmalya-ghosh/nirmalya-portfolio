@@ -27,7 +27,7 @@ export const resumeDownload = "https://nirmalya-ghosh.vercel.app/resume.pdf";
 export const caseStudies: CaseStudy[] = [
   {
     slug: "structure-x", title: "Structure-X", field: "Explainable machine learning",
-    summary: "Three models turn simulated infrastructure readings into one risk score. Engineers can trace each signal?s contribution.",
+    summary: "Three models turn simulated infrastructure readings into one risk score. Engineers can trace each signal’s contribution.",
     problem: "A dashboard full of sensor readings can show that something changed without telling an operator which signal deserves attention.",
     role: "I helped turn the risk-analysis workflow into a full-stack, interactive demo with a dashboard and an explainability view.",
     team: "Team Decoders · Nirmalya Ghosh, Aarush Sharma and Md Wasiullah · Echelon 2026 winners",
@@ -107,6 +107,26 @@ export const caseStudies: CaseStudy[] = [
       { title: "Clean", input: "Enrollment and update aggregates", output: "Prepared tables for consistent analysis", path: "notebooks/01_data_cleaning.ipynb" },
       { title: "Explore", input: "Prepared aggregate tables", output: "Distributions and exploratory summaries", path: "notebooks/02_univariate_analysis.ipynb" },
       { title: "Evaluate", input: "Features and evaluation data", output: "Forecasts and model results", path: "notebooks/05_forecasting_anomaly.ipynb" },
+    ],
+  },
+  {
+    slug: "aws_glitch", title: "AWS GLITCH", field: "Serverless cloud engineering",
+    summary: "Club Treasury tracks reimbursement requests, receipts and budget changes for student organizations.",
+    problem: "Two reviewers can approve claims against the same remaining balance before either sees the other decision.",
+    role: "I worked on the club reimbursement flow, from receipt submission to the review dashboard and budget checks.",
+    team: "AWS GLITCH · Club Treasury",
+    decision: "The approval transaction checks the budget version and writes the audit record together with the decision.",
+    limitation: "The animation illustrates a request. It does not submit a claim or measure production latency.",
+    stack: ["TypeScript", "API Gateway", "AWS Lambda", "DynamoDB", "AWS CDK"],
+    repo: `${github}/AWS_GLITCH`,
+    evidence: [
+      {label:"Infrastructure stack",href:`${github}/AWS_GLITCH/blob/main/infra/lib/club-treasury-stack.ts`},
+      {label:"Shared tests",href:`${github}/AWS_GLITCH/blob/main/packages/shared/test/shared.test.mjs`},
+    ],
+    stages: [
+      {title:"Route",input:"Request",output:"API Gateway routes requests to the backend.",path:"infra/lib/club-treasury-stack.ts"},
+      {title:"Review",input:"Claim",output:"Lambda handlers process claims and reviewer decisions.",path:"services/api/src/handlers/api"},
+      {title:"Commit",input:"Decision",output:"A conditional DynamoDB transaction protects the remaining balance.",path:"README.md"},
     ],
   },
 ];

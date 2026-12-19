@@ -1,5 +1,5 @@
 import { fetchGitHubRepos } from "./github";
-import { buildRollingHeatmap, type HeatmapDay } from "./heatmap";
+import { type HeatmapDay } from "./heatmap";
 
 export type { HeatmapDay };
 
@@ -67,12 +67,12 @@ async function fetchGitHubContributionsHtml(
       if (!levelMatch) continue;
       const idMatch = tdTag.match(/\bid="(contribution-day-component-[^"]+)"/);
       const level = Number(levelMatch[1]) as 0 | 1 | 2 | 3 | 4;
-      const count = idMatch
-        ? (tooltipCounts.get(idMatch[1]) ?? (level === 0 ? 0 : level * 2))
-        : (level === 0 ? 0 : level * 2);
-      days.push({ date, count, level });
+      const count = idMatch ? tooltipCounts.get(idMatch[1]) : undefined;
+      if (level > 0 && !count) return null;
+      days.push({ date, count: count ?? 0, level });
     }
 
+    if (!days.length) return null;
     days.sort((a, b) => a.date.localeCompare(b.date));
     return {
       total: total || days.reduce((s, d) => s + d.count, 0),
@@ -118,7 +118,7 @@ export async function getGitHubStats(
   const heatmap =
     contrib && contrib.days.length > 0
       ? contrib.days
-      : buildRollingHeatmap(new Date().toISOString().slice(0, 10));
+      : [];
   let activeDays = 0;
   let maxStreak = 0;
   let curStreak = 0;
@@ -134,21 +134,13 @@ export async function getGitHubStats(
 
   return {
     username,
-    totalContributions: contrib?.total || 635,
-    repoCount: repos.length || 48,
+    totalContributions: contrib?.total ?? 0,
+    repoCount: repos.length,
     totalStars,
     totalForks,
-    activeDays: activeDays || 51,
-    maxStreak: maxStreak || 10,
-    languages:
-      languages.length > 0
-        ? languages
-        : [
-            { name: "Python", count: 18, pct: 42, color: "#3572A5" },
-            { name: "TypeScript", count: 12, pct: 28, color: "#3178C6" },
-            { name: "JavaScript", count: 8, pct: 19, color: "#F1E05A" },
-            { name: "HTML", count: 5, pct: 11, color: "#E34C26" },
-          ],
+    activeDays,
+    maxStreak,
+    languages,
     heatmap,
     source: contrib ? "live" : "fallback",
   };

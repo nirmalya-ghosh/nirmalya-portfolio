@@ -79,10 +79,11 @@ export async function getLeetCodeStats(
     const findCount = (arr: { difficulty: string; count: number }[], diff: string) =>
       arr.find((item) => item.difficulty === diff)?.count;
 
-    const totalSolved = findCount(ac, "All") || FALLBACK_LEETCODE_STATS.totalSolved;
-    const easySolved = findCount(ac, "Easy") ?? FALLBACK_LEETCODE_STATS.easySolved;
-    const mediumSolved = findCount(ac, "Medium") ?? FALLBACK_LEETCODE_STATS.mediumSolved;
-    const hardSolved = findCount(ac, "Hard") ?? FALLBACK_LEETCODE_STATS.hardSolved;
+    if (!["All", "Easy", "Medium", "Hard"].every(diff => findCount(ac, diff) !== undefined)) return FALLBACK_LEETCODE_STATS;
+    const totalSolved = findCount(ac, "All")!;
+    const easySolved = findCount(ac, "Easy")!;
+    const mediumSolved = findCount(ac, "Medium")!;
+    const hardSolved = findCount(ac, "Hard")!;
 
     const totalQuestions = findCount(totals, "All") || FALLBACK_LEETCODE_STATS.totalQuestions;
     const easyTotal = findCount(totals, "Easy") || FALLBACK_LEETCODE_STATS.easyTotal;
@@ -149,9 +150,9 @@ export async function getLeetCodeStats(
         : FALLBACK_LEETCODE_STATS.topPercentage,
       globalRanking: contest?.globalRanking || FALLBACK_LEETCODE_STATS.globalRanking,
       contestsAttended: contest?.attendedContestsCount ?? FALLBACK_LEETCODE_STATS.contestsAttended,
-      activeDays: user?.userCalendar?.totalActiveDays || FALLBACK_LEETCODE_STATS.activeDays,
-      maxStreak: user?.userCalendar?.streak || FALLBACK_LEETCODE_STATS.maxStreak,
-      yearlySubmissions: yearlySubmissions || FALLBACK_LEETCODE_STATS.yearlySubmissions,
+      activeDays: user?.userCalendar?.totalActiveDays ?? 0,
+      maxStreak: user?.userCalendar?.streak ?? 0,
+      yearlySubmissions,
       languages: languages.length > 0 ? languages : FALLBACK_LEETCODE_STATS.languages,
       topics: topics.length > 0 ? topics : FALLBACK_LEETCODE_STATS.topics,
       badges: badges.length > 0 ? badges : FALLBACK_LEETCODE_STATS.badges,

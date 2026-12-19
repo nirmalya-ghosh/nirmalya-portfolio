@@ -1,3 +1,4 @@
+import { EngineeringFlow } from "@/components/EngineeringFlow";
 import { StructureArchitecture } from "@/components/StructureArchitecture";
 import { ProjectCover } from "@/components/ProjectCover";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Code2 } from "lucide-react";
@@ -21,8 +22,9 @@ export default async function CaseStudyPage({ params }: RouteProps) {
   const index = caseStudies.indexOf(study);
   const next = caseStudies[(index + 1) % caseStudies.length];
   const headlines: Record<string, string> = {
-    "structure-x": "Which signals drive a bridge?s risk score?",
+    "structure-x": "Which signals drive a bridge’s risk score?",
     vitalis: "A contactless check-in for teams on shift",
+    aws_glitch: "How do two reviewers share one budget safely?",
     pransetu: "What happens to an SOS when the network drops?",
     "aadhaarinsight-pro": "How well can enrollment trends predict demand?",
   };
@@ -41,7 +43,7 @@ export default async function CaseStudyPage({ params }: RouteProps) {
           </h1>
           <p className="max-w-2xl leading-relaxed">{study.summary}</p>
           <div className="flex flex-wrap items-center gap-2 text-sm font-semibold">
-            <a className="rounded-full bg-blue-700 px-5 py-3 text-white" href="#walkthrough">{study.slug === "aadhaarinsight-pro" ? "Explore results" : "Try the walkthrough"}</a>
+            <a className="rounded-full bg-blue-700 px-5 py-3 text-white" href={study.slug==="aws_glitch"?"#request-flow":"#walkthrough"}>{study.slug === "aadhaarinsight-pro" ? "Explore results" : "Try the walkthrough"}</a>
             {study.demo && <a className="liquid-pill inline-flex items-center gap-2 rounded-full px-4 py-3" href={study.demo}>{study.slug === "pransetu" ? "Operator sign-in" : "Live project"} <ArrowUpRight size={16} /></a>}
             <a className="inline-flex items-center gap-2 px-3 py-3" href={study.repo}><Code2 size={17} /> Source code</a>
           </div>
@@ -73,7 +75,8 @@ export default async function CaseStudyPage({ params }: RouteProps) {
           <p className="text-sm leading-relaxed"><strong>Data flow.</strong> The camera preview is real. The simulator generates readings independently of the video. The scan request sends numerical values, a user identifier and session metadata without video frames.</p>
         </section>
       )}
-      <ProjectWalkthrough slug={study.slug} />
+      {study.slug !== "aws_glitch" && <ProjectWalkthrough slug={study.slug} />}
+      <EngineeringFlow slug={study.slug} />
       <section className="grid gap-3 md:grid-cols-3">
         {[["The problem",study.problem],["Design decision",study.decision],["Limitations",study.limitation]].map(([title,body]) =>
           <div key={title} className="liquid-glass rounded-3xl p-5">
@@ -84,11 +87,11 @@ export default async function CaseStudyPage({ params }: RouteProps) {
         <StructureArchitecture repo={study.repo} evidence={study.evidence} />
       ) : (
         <section id="architecture" className="liquid-glass scroll-mt-28 space-y-5 rounded-3xl p-5 sm:p-6">
-          <h2 className="text-2xl font-bold tracking-tight">{study.slug === "vitalis" ? "How Vitalis processes a check-in" : study.slug === "pransetu" ? "The journey of one SOS" : "From raw records to a forecast"}</h2>
+          <h2 className="text-2xl font-bold tracking-tight">{study.slug === "vitalis" ? "How Vitalis processes a check-in" : study.slug === "pransetu" ? "The journey of one SOS" : study.slug === "aws_glitch" ? "Inside a reimbursement request" : "From raw records to a forecast"}</h2>
           <ol className="grid gap-3 md:grid-cols-3">
             {study.stages.map((stage,i) => (
               <li key={stage.title}>
-                <a className="block h-full rounded-2xl border border-white/50 bg-white/15 p-4 hover:border-current" href={study.repo+"/blob/main/"+stage.path}>
+                <a className="block h-full rounded-2xl border border-white/50 bg-white/15 p-4 hover:border-current" href={study.repo+(stage.path.endsWith("/api")?"/tree/main/":"/blob/main/")+stage.path}>
                   <span className="flex items-center justify-between text-xs font-semibold">0{i+1}<ArrowUpRight size={16} /></span>
                   <h3 className="mt-4 font-bold">{stage.title}</h3>
                   <p className="mt-2 text-sm leading-relaxed">{stage.output}</p>

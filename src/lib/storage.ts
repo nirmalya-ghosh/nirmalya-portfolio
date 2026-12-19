@@ -22,7 +22,10 @@ function hasUpstash(): boolean {
 
 function mergeWithDefaults(parsed: Partial<PortfolioStore> | null | undefined): PortfolioStore {
   if (!parsed) return structuredClone(DEFAULT_PORTFOLIO_STORE);
+  const defaults = DEFAULT_PORTFOLIO_STORE.content;
+  const previous = parsed.content;
   const hasLegacyAbout =
+    previous?.aboutParagraphs?.[0]?.startsWith("I'm Nirmalya Ghosh, a second-year Computer Science undergraduate") ||
     !Array.isArray(parsed.content?.aboutParagraphs) ||
     parsed.content.aboutParagraphs.length === 0 ||
     parsed.content.aboutParagraphs[0]?.startsWith("I am a passionate B.Tech CSE student at KIIT");
@@ -30,6 +33,12 @@ function mergeWithDefaults(parsed: Partial<PortfolioStore> | null | undefined): 
     ...DEFAULT_PORTFOLIO_STORE.content.sectionCopy!,
     ...(parsed.content?.sectionCopy || {}),
   };
+  if (mergedSectionCopy.contactDescription?.startsWith("Ready for internships and collaborations in AI/ML")) {
+    mergedSectionCopy.contactDescription = defaults.sectionCopy!.contactDescription;
+  }
+  if (mergedSectionCopy.certificationsEyebrow === "VERIFIED CREDENTIALS") {
+    mergedSectionCopy.certificationsEyebrow = defaults.sectionCopy!.certificationsEyebrow;
+  }
   if (mergedSectionCopy.aboutEyebrow === "Profile") {
     mergedSectionCopy.aboutEyebrow = DEFAULT_PORTFOLIO_STORE.content.sectionCopy!.aboutEyebrow;
   }
@@ -56,7 +65,11 @@ function mergeWithDefaults(parsed: Partial<PortfolioStore> | null | undefined): 
     content: {
       ...DEFAULT_PORTFOLIO_STORE.content,
       ...(parsed.content || {}),
+      headline: previous?.headline && previous.headline !== "Software Builder & AI/ML Engineer" ? previous.headline : defaults.headline,
+      availabilityText: previous?.availabilityText && !previous.availabilityText.startsWith("Open for Internships") ? previous.availabilityText : defaults.availabilityText,
+      subheadline: previous?.subheadline && !previous.subheadline.startsWith("I turn algorithms, data") ? previous.subheadline : defaults.subheadline,
       eyebrow:
+        parsed.content?.eyebrow?.startsWith("2nd-Year") ||
         !parsed.content?.eyebrow ||
         parsed.content.eyebrow === "19-year-old B.Tech CSE student at KIIT ('29)"
           ? DEFAULT_PORTFOLIO_STORE.content.eyebrow
@@ -72,7 +85,10 @@ function mergeWithDefaults(parsed: Partial<PortfolioStore> | null | undefined): 
           : DEFAULT_PORTFOLIO_STORE.content.aboutHighlights,
       quickFacts:
         Array.isArray(parsed.content?.quickFacts) && parsed.content.quickFacts.length > 0
-          ? parsed.content.quickFacts
+          ? parsed.content.quickFacts.map(fact => {
+              const updated = defaults.quickFacts?.find(item => item.id === fact.id);
+              return updated && (fact.detail?.includes("2nd Year CSE") || fact.value === "Open for Internships" || fact.detail === "First-principles systems & algorithms") ? updated : fact;
+            })
           : DEFAULT_PORTFOLIO_STORE.content.quickFacts,
       buildProcess:
         Array.isArray(parsed.content?.buildProcess) && parsed.content.buildProcess.length > 0
@@ -81,6 +97,7 @@ function mergeWithDefaults(parsed: Partial<PortfolioStore> | null | undefined): 
       contact: {
         ...DEFAULT_PORTFOLIO_STORE.content.contact,
         ...(parsed.content?.contact || {}),
+        openTo: previous?.contact?.openTo?.includes("AI/ML Builds") ? defaults.contact.openTo : previous?.contact?.openTo ?? defaults.contact.openTo,
       },
       sectionCopy: mergedSectionCopy,
     },

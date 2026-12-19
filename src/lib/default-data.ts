@@ -47,14 +47,14 @@ export const DEFAULT_PORTFOLIO_STORE: PortfolioStore = {
   content: {
     brandMark: "© nirmalya",
     fullName: "Nirmalya Ghosh",
-    eyebrow: "2nd-Year B.Tech CSE Student at KIIT ('29)",
-    headline: "Software Builder & AI/ML Engineer",
+    eyebrow: "KIIT University · B.Tech CSE · Year 2 · Semester 4",
+    headline: "Cybersecurity, AI/ML & Software Engineering",
     subheadline:
-      "I turn algorithms, data, and security-first engineering into intelligent products that feel fast, tactile, and ready for real users.",
-    availabilityText: "Open for Internships · AI/ML & SWE",
+      "I’m a second-year Computer Science student in my fourth semester at KIIT University. I’m open to internships, research and engineering roles across disciplines.",
+    availabilityText: "Open to opportunities",
     aboutLead: "Curious by nature, driven by logic, and always exploring what's possible.",
     aboutParagraphs: [
-      "I'm Nirmalya Ghosh, a second-year Computer Science undergraduate at KIIT University, fascinated by the world of technology and the logic that makes it work. My interests lie in Cybersecurity, Artificial Intelligence, and Machine Learning, where I enjoy exploring how systems think, how algorithms solve problems, and how technology can be used to build smarter and more secure solutions. I'm particularly drawn to understanding the reasoning behind things rather than simply knowing how to use them. For me, computer science is not just about writing code — it's about understanding what's happening beneath it.",
+      "I like working on problems where a small engineering decision matters. In PRANSETU, that meant saving an SOS before trying to send it. In StructureX, it meant making each part of a risk score visible.",
       "Away from the keyboard, you'll probably find me playing football, on the volleyball court, or pushing my limits at the gym. I enjoy the discipline of fitness, the competitiveness of sports, and the teamwork that comes with playing a good game. I also love exploring new places, experiencing new things, and challenging myself beyond my comfort zone. Whether it's solving a complex problem, exploring an unfamiliar technology, or chasing a goal on the field, I believe there's always something new to learn.",
     ],
     aboutHighlights: [
@@ -70,14 +70,14 @@ export const DEFAULT_PORTFOLIO_STORE: PortfolioStore = {
         id: "qf-location",
         label: "Location",
         value: "Bhubaneswar, India",
-        detail: "KIIT University · 2nd Year CSE ('29)",
+        detail: "KIIT · Year 2 · Semester 4",
         icon: "location",
       },
       {
         id: "qf-focus",
         label: "Focus",
         value: "Cybersecurity & AI/ML",
-        detail: "First-principles systems & algorithms",
+        detail: "Software engineering & algorithms",
         icon: "focus",
       },
       {
@@ -90,8 +90,8 @@ export const DEFAULT_PORTFOLIO_STORE: PortfolioStore = {
       {
         id: "qf-availability",
         label: "Availability",
-        value: "Open for Internships",
-        detail: "AI/ML, SWE & Security builds",
+        value: "Open to opportunities",
+        detail: "Internships, research & engineering",
         icon: "availability",
       },
       {
@@ -223,7 +223,7 @@ export const DEFAULT_PORTFOLIO_STORE: PortfolioStore = {
       leetcodeUsername: "nirmalya2127",
       leetcodeUrl: "https://leetcode.com/u/nirmalya2127/",
       resumeUrl: "https://nirmalya-ghosh.vercel.app/resume.pdf",
-      openTo: ["Internships", "AI/ML Builds", "Open-Source", "Research Ideas"],
+      openTo: ["Internships", "Engineering roles", "Cybersecurity", "AI/ML", "Open source", "Research"],
     },
     sectionCopy: {
       proofEyebrow: "LIVE PROGRESS TRACKER",
@@ -235,14 +235,14 @@ export const DEFAULT_PORTFOLIO_STORE: PortfolioStore = {
       buildProcessEyebrow: "Engineering Workflow",
       skillsEyebrow: "TECH STACK & CAPABILITIES",
       skillsHeading: "My Toolkit",
-      certificationsEyebrow: "VERIFIED CREDENTIALS",
+      certificationsEyebrow: "CREDENTIALS & RECOGNITION",
       certificationsHeading: "Certifications.",
       educationEyebrow: "Academic Path",
       educationHeading: "Education & Direction",
       contactEyebrow: "Open for Work",
       contactHeading: "Get In Touch",
       contactDescription:
-        "Ready for internships and collaborations in AI/ML, full-stack software engineering, and security-aware systems.",
+        "I’m open to engineering roles, internships, research and collaborations. My main interests are cybersecurity, AI/ML and software engineering, and I’m happy to explore other fields.",
       footerText: "© nirmalya",
     },
   },

@@ -93,6 +93,7 @@ function FeaturedWork() {
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link href="/projects" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-blue-700 px-5 text-sm font-semibold text-white">View All GitHub Projects <ArrowUpRight size={16} /></Link>
+        <Link href="/projects/stories" className="inline-flex items-center gap-1 text-sm font-semibold">Explore project stories <ArrowUpRight size={16}/></Link>
         {auth.authenticated && editMode && <Link href="/projects" className="text-sm font-semibold underline">Manage projects</Link>}
         <a href="#contact" className="text-sm font-semibold">Contact</a>
       </div>
@@ -108,7 +109,7 @@ export function SelectedWork({ slugs }: { slugs: readonly string[] }) {
       {slugs.map((slug) => {
         const index = caseStudies.findIndex((study) => study.slug === slug);
         const study = caseStudies[index];
-        const Icon = visuals[index];
+        const Icon = visuals[index] ?? Cpu;
         return (
           <Link key={slug} href={caseHref(slug)}
             className="group min-w-0 rounded-2xl border border-current/15 liquid-glass p-4 transition-colors hover:border-blue-500 focus-visible:outline-2 focus-visible:outline-blue-600">

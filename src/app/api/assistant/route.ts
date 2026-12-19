@@ -96,7 +96,7 @@ export async function POST(req: NextRequest) {
     }
 
     return NextResponse.json({
-      answer: `${content.fullName} is a B.Tech CSE ('29) student at KIIT focused on AI/ML, DSA (${lc.badgeName} · ${lc.totalSolved} solved), and security-aware full-stack engineering. Ask me about his Hiring Fit, LeetCode stats, GitHub Projects, Certifications, or Contact info!`,
+      answer: `${content.fullName} is a second-year B.Tech CSE student in semester 4 at KIIT, interested in cybersecurity, AI/ML, software engineering and DSA (${lc.badgeName} · ${lc.totalSolved} solved), and security-aware full-stack engineering. Ask me about his Hiring Fit, LeetCode stats, GitHub Projects, Certifications, or Contact info!`,
     });
   } catch {
     return NextResponse.json({ error: "Assistant request failed." }, { status: 400 });
