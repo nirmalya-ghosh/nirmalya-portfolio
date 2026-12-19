@@ -44,7 +44,7 @@ const signature = localFont({
 
 const heroAction = "inline-flex min-h-12 items-center justify-center gap-2 whitespace-nowrap rounded-full px-3 @[480px]:px-4 font-sans text-sm font-semibold leading-5 tracking-[-0.01em] transition-colors hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-4";
 
-const SECTIONS = ["hero", "selected-work", "journey", "proof", "internships", "certifications", "skills", "process", "contact"] as const;
+const SECTIONS = ["hero", "selected-work", "journey", "skills", "internships", "awards", "proof", "certifications", "process", "contact"] as const;
 const SKILL_TABS = ["All", "AI & Data", "DSA & Core", "Full-Stack", "Security & DevOps"] as const;
 
 export default function HomePage() {
@@ -57,7 +57,6 @@ export default function HomePage() {
     editMode,
   } = usePortfolio();
 
-  const [activeSection, setActiveSection] = useState(0);
   const [skillTab, setSkillTab] = useState<(typeof SKILL_TABS)[number]>("All");
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
@@ -77,28 +76,19 @@ export default function HomePage() {
     );
   };
 
-  // Spatial Arrow-Key Section Navigation (↑ / ↓ or J / K when not typing in an input)
+  // Keep native arrow-key scrolling and reserve J/K for section navigation.
   useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement)?.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
-      if ((e.target as HTMLElement)?.getAttribute("aria-label")?.includes("3D")) return;
-
-      if (e.key === "ArrowDown" || e.key.toLowerCase() === "j") {
-        e.preventDefault();
-        const next = Math.min(SECTIONS.length - 1, activeSection + 1);
-        setActiveSection(next);
-        document.getElementById(SECTIONS[next])?.scrollIntoView({ behavior: "smooth" });
-      } else if (e.key === "ArrowUp" || e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        const prev = Math.max(0, activeSection - 1);
-        setActiveSection(prev);
-        document.getElementById(SECTIONS[prev])?.scrollIntoView({ behavior: "smooth" });
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [activeSection]);
+    function jump(e:KeyboardEvent){
+      if(e.ctrlKey||e.metaKey||e.altKey||!["j","k"].includes(e.key)||
+        (e.target as HTMLElement)?.closest("input, textarea, select, [contenteditable], [role=dialog]")) return;
+      const sections=SECTIONS.map(id=>document.getElementById(id)).filter(el=>el!==null);
+      const next=e.key==="j" ? sections.find(el=>el.getBoundingClientRect().top>130)
+        : sections.reverse().find(el=>el.getBoundingClientRect().top<55);
+      next?.scrollIntoView();
+    }
+    window.addEventListener("keydown",jump);
+    return ()=>window.removeEventListener("keydown",jump);
+  },[]);
 
   const copyValue = (label: string, val: string) => {
     navigator.clipboard?.writeText(val);
@@ -216,51 +206,6 @@ export default function HomePage() {
       <PortfolioShowcase onInterest={setSkillTab} />
       <Journey />
       {auth.authenticated && editMode && <div className="flex justify-end">{renderSectionEdit("Education", "Edit education")}</div>}
-
-      {/* QUICK FACTS STRIP */}
-      {content.quickFacts && content.quickFacts.length > 0 && (
-        <section aria-label="Quick Facts" className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          {content.quickFacts.slice(0, 4).map((fact) => (
-            <div key={fact.id} className="liquid-glass-droplet rounded-2xl p-3.5 sm:p-4 min-w-0">
-              <p className="text-[10px] uppercase tracking-wider opacity-60 font-semibold truncate">
-                {fact.label}
-              </p>
-              <p className="text-xs sm:text-sm font-bold mt-0.5 break-words">{fact.value}</p>
-              {fact.detail && (
-                <p className="text-[11px] opacity-65 mt-0.5 leading-snug break-words">{fact.detail}</p>
-              )}
-            </div>
-          ))}
-        </section>
-      )}
-
-      {/* 2. LIVE CODING PROOF BENTO */}
-      <section id="proof" className="space-y-6">
-        <RevealBlock variant="clip-up">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="text-xs tabular-nums uppercase tracking-[0.2em] text-blue-400">
-              {content.sectionCopy?.proofEyebrow || "LIVE PROGRESS TRACKER"}
-            </p>
-            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight mt-1">
-              <EditorialHeading
-                text={content.sectionCopy?.proofHeading || "Code, commits & consistency."}
-              />
-            </h2>
-          </div>
-        </div>
-        </RevealBlock>
-
-        <RevealBlock variant="blur-focus">
-          <CodingStatsBoxes />
-        </RevealBlock>
-      </section>
-
-      {/* 3.4 MY INTERNSHIPS */}
-      <InternshipsSection />
-
-      {/* 3.5 CERTIFICATIONS SHOWCASE MARQUEE */}
-      <CertificationsSection />
 
       {/* 4. REDESIGNED SKILLS, EDUCATION & WORKFLOW */}
       <section id="skills" className="grid grid-cols-1 md:grid-cols-12 gap-6">
@@ -424,6 +369,42 @@ export default function HomePage() {
       </section>
 
       {/* 5.5 HOW I BUILD — CLEAN EDITORIAL 2-COLUMN WORKFLOW */}
+      <InternshipsSection />
+      <section id="awards" className="space-y-5">
+        <h2 className="text-3xl font-bold tracking-tight">Awards and recognition</h2>
+        <div className="grid gap-4 md:grid-cols-3">
+          {[
+            ["Echelon 2026","Team Decoders won with StructureX, an explainable infrastructure risk dashboard.","/projects/structure-x"],
+            ["NASA recognition","The Office of the Chief Information Officer recognized my responsible security disclosure.","/achievements#recognition"],
+            ["LeetCode Knight","See my contest history, rankings and problem-solving activity.",content.contact.leetcodeUrl]
+          ].map(([label,detail,href])=><a key={label} className="liquid-glass rounded-2xl p-5 hover:underline underline-offset-4" href={href}>
+            <h3 className="font-bold">{label} ↗</h3><p className="text-sm mt-2 leading-relaxed">{detail}</p>
+          </a>)}
+        </div>
+      </section>
+      {/* 2. LIVE CODING PROOF BENTO */}
+      <section id="proof" className="space-y-6">
+        <RevealBlock variant="clip-up">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-xs tabular-nums uppercase tracking-[0.2em] text-blue-400">
+              {content.sectionCopy?.proofEyebrow || "LIVE PROGRESS TRACKER"}
+            </p>
+            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight mt-1">
+              <EditorialHeading
+                text={content.sectionCopy?.proofHeading || "Code, commits & consistency."}
+              />
+            </h2>
+          </div>
+        </div>
+        </RevealBlock>
+
+        <RevealBlock variant="blur-focus">
+          <CodingStatsBoxes />
+        </RevealBlock>
+      </section>
+
+      <CertificationsSection />
       <BuildProcessSection />
 
       {/* 6. CONTACT & FOOTER */}

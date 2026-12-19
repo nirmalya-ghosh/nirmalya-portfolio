@@ -36,11 +36,10 @@ const INTERNSHIPS: InternshipEntry[] = [
     role: "Web Development & Designing Intern",
     organization: "Oasis Infobyte · Credential ID: OIB/D1/IP111",
     summary:
-      "Completed a 1-month AICTE OIB-SIP production-oriented front-end engineering internship and earned Star Performer recognition (15 Jan 2026) for execution speed, UI craftsmanship, and technical rigor.",
+      "I built responsive pages during a one-month web development internship and earned Star Performer recognition on 15 January 2026.",
     bullets: [
-      "Engineered responsive, mobile-first UI/UX interfaces using semantic HTML5, modern CSS3, and modular JavaScript across desktop and mobile breakpoints.",
-      "Implemented interactive client-side state, DOM manipulation, and form validation with focus on clean maintainability and production reliability.",
-      "Recognized with both the Certificate of Completion and Star Performer Certificate of Appreciation for exceeding delivery benchmarks.",
+      "Built mobile layouts with semantic HTML, CSS and JavaScript.",
+      "Handled form validation and page updates in the browser.",
     ],
     linkLabel: "View certificates",
     postUrl: "https://lnkd.in/p/dMmuVKPq",
@@ -58,14 +57,13 @@ const INTERNSHIPS: InternshipEntry[] = [
   {
     id: "hackerrank-swe-intern-2026",
     period: "JUN 2026 · ROLE CERTIFICATION · ID: 04264B231797",
-    role: "Software Engineer Intern (Role Certified)",
-    organization: "HackerRank · Signed by Harishankaran K (CTO, HackerRank)",
+    role: "HackerRank role assessment",
+    organization: "Software Engineer Intern certification",
     summary:
-      "Passed HackerRank's timed Software Engineer Intern role certification assessment, validating algorithmic problem-solving, relational SQL querying, and production coding fundamentals under strict time constraints.",
+      "I completed a timed assessment in programming, SQL and problem solving.",
     bullets: [
       "Solved timed DSA and coding challenges requiring optimal time/space complexity, edge-case coverage, and clean modular implementation.",
-      "Demonstrated end-to-end technical readiness across core software engineering principles, structured data querying, and debugging.",
-      "Verified industry-standard SWE Intern role competency (Earned 05 Jun 2026 · ID: 04264B231797).",
+      "Earned 5 June 2026 · Credential 04264B231797",
     ],
     linkLabel: "View certificate",
     certificates: [
@@ -112,9 +110,9 @@ export function InternshipsSection() {
             EXPERIENCE &amp; ROLE CREDENTIALS
           </p>
           <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight mt-1">
-            My{" "}
+            Professional{" "}
             <span className="editorial-serif editorial-accent text-[1.16em] pr-1">
-              internships.
+              experience.
             </span>
           </h2>
         </div>
