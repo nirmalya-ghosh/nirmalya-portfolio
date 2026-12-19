@@ -1,3 +1,4 @@
+import { StructureArchitecture } from "@/components/StructureArchitecture";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -48,11 +49,17 @@ export default async function CaseStudyPage({ params }: RouteProps) {
           </section>
         ))}
       </div>
-      <ArchitectureExplorer slug={study.slug} />
-      <section className="space-y-3">
-        <h2 className="text-2xl font-bold">Project evidence</h2>
-        <ul className="space-y-2">{study.evidence.map(({ href, label }) => <li key={href}><a className="text-sm font-semibold underline underline-offset-4" href={href}>{label}</a></li>)}</ul>
-      </section>
+      {study.slug === "structure-x" ? (
+        <StructureArchitecture repo={study.repo} evidence={study.evidence} />
+      ) : (
+        <>
+          <ArchitectureExplorer slug={study.slug} />
+          <section className="space-y-3">
+            <h2 className="text-2xl font-bold">Project evidence</h2>
+            <ul className="space-y-2">{study.evidence.map(({ href, label }) => <li key={href}><a className="text-sm font-semibold underline underline-offset-4" href={href}>{label}</a></li>)}</ul>
+          </section>
+        </>
+      )}
     </article>
   );
 }
