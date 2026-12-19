@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540" font-family="Arial, sans-serif" stroke-linejoin="round" stroke-linecap="round">
+<title>SmartSpend AI — Expense tracking</title>
+<defs>
+<radialGradient id="bg" cx="78%" cy="42%" r="65%"><stop stop-color="#50edd2" stop-opacity=".29"/><stop offset="1" stop-color="#062a3d" stop-opacity="0"/></radialGradient>
+<radialGradient id="sphere" cx="30%" cy="23%" r="77%"><stop stop-color="white"/><stop offset=".38" stop-color="#50edd2"/><stop offset="1" stop-color="#062a3d"/></radialGradient>
+<radialGradient id="sun"><stop stop-color="#fffbd0"/><stop offset="1" stop-color="#ff9727"/></radialGradient>
+<pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1.2" fill="#50edd2" opacity=".15"/></pattern>
+</defs>
+<rect width="960" height="540" fill="#062a3d"/><rect width="960" height="540" fill="url(#bg)"/><rect x="510" width="450" height="540" fill="url(#grid)"/>
+<g transform="translate(726 270) rotate(0) scale(1.22)"><circle cx="-39" cy="0" r="95" fill="none" opacity="1" stroke="#50edd2" stroke-width="25"/><path d="M-39 -95A95 95 0 0 1 56 0" stroke="#ffd087" stroke-width="25" fill="none" opacity="1"/><text x="-68" y="29" fill="#f8fcff" font-size="77" font-weight="700">₹</text><g transform="translate(77 33) rotate(9) scale(1)"><rect x="-46" y="-63" width="92" height="126" rx="11" fill="#062a3d" stroke="#f8fcff" stroke-width="3" opacity="1"/><path d="M-20 -35H22M-20 -11H21M-20 14H12M-20 39H20" stroke="#50edd2" stroke-width="5" fill="none" opacity="1"/></g></g>
+<path d="M57 175h72" stroke="#50edd2" stroke-width="8" fill="none" opacity="1"/><text x="53" y="273" fill="#f8fcff" font-size="60" font-weight="700">SmartSpend AI</text><text x="56" y="328" fill="#50edd2" font-size="27" font-weight="700">Expense tracking</text>
+</svg>

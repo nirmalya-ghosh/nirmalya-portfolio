@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540" font-family="Arial, sans-serif" stroke-linejoin="round" stroke-linecap="round">
+<title>Urban Threads — Streetwear store</title>
+<defs>
+<radialGradient id="bg" cx="78%" cy="42%" r="65%"><stop stop-color="#ff9995" stop-opacity=".29"/><stop offset="1" stop-color="#3c1536" stop-opacity="0"/></radialGradient>
+<radialGradient id="sphere" cx="30%" cy="23%" r="77%"><stop stop-color="white"/><stop offset=".38" stop-color="#ff9995"/><stop offset="1" stop-color="#3c1536"/></radialGradient>
+<radialGradient id="sun"><stop stop-color="#fffbd0"/><stop offset="1" stop-color="#ff9727"/></radialGradient>
+<pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1.2" fill="#ff9995" opacity=".15"/></pattern>
+</defs>
+<rect width="960" height="540" fill="#3c1536"/><rect width="960" height="540" fill="url(#bg)"/><rect x="510" width="450" height="540" fill="url(#grid)"/>
+<g transform="translate(726 270) rotate(0) scale(1.22)"><path d="M-52 -95Q0 -36 52 -95L131 -51L98 10L66 -10V100H-66V-10L-98 10L-131 -51Z" stroke="#f8fcff" stroke-width="4" fill="#3c1536" opacity="1"/><text x="-43" y="32" fill="#ffda8e" font-size="52" font-weight="700">UT</text></g>
+<path d="M57 175h72" stroke="#ff9995" stroke-width="8" fill="none" opacity="1"/><text x="53" y="273" fill="#f8fcff" font-size="60" font-weight="700">Urban Threads</text><text x="56" y="328" fill="#ff9995" font-size="27" font-weight="700">Streetwear store</text>
+</svg>

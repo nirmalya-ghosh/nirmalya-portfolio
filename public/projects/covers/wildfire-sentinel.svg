@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540" font-family="Arial, sans-serif" stroke-linejoin="round" stroke-linecap="round">
+<title>Wildfire Sentinel — Repository</title>
+<defs>
+<radialGradient id="bg" cx="78%" cy="42%" r="65%"><stop stop-color="#ffc469" stop-opacity=".29"/><stop offset="1" stop-color="#42210f" stop-opacity="0"/></radialGradient>
+<radialGradient id="sphere" cx="30%" cy="23%" r="77%"><stop stop-color="white"/><stop offset=".38" stop-color="#ffc469"/><stop offset="1" stop-color="#42210f"/></radialGradient>
+<radialGradient id="sun"><stop stop-color="#fffbd0"/><stop offset="1" stop-color="#ff9727"/></radialGradient>
+<pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1.2" fill="#ffc469" opacity=".15"/></pattern>
+</defs>
+<rect width="960" height="540" fill="#42210f"/><rect width="960" height="540" fill="url(#bg)"/><rect x="510" width="450" height="540" fill="url(#grid)"/>
+<g transform="translate(726 270) rotate(0) scale(1.22)"><g transform="translate(0 0) rotate(0) scale(1)"><path d="M-41 68Q-97 0 8 -118Q-18 -40 30 -2L59 -46Q103 47 47 83Q0 118 -41 68Z" stroke="#ffc469" stroke-width="4" fill="none" opacity="1"/></g><g transform="translate(0 24) rotate(0) scale(0.65)"><path d="M-41 68Q-97 0 8 -118Q-18 -40 30 -2L59 -46Q103 47 47 83Q0 118 -41 68Z" stroke="#ff9078" stroke-width="4" fill="none" opacity="1"/></g><g transform="translate(0 49) rotate(0) scale(0.34)"><path d="M-41 68Q-97 0 8 -118Q-18 -40 30 -2L59 -46Q103 47 47 83Q0 118 -41 68Z" stroke="#f8fcff" stroke-width="4" fill="none" opacity="1"/></g></g>
+<path d="M57 175h72" stroke="#ffc469" stroke-width="8" fill="none" opacity="1"/><text x="53" y="273" fill="#f8fcff" font-size="46" font-weight="700">Wildfire Sentinel</text><text x="56" y="328" fill="#ffc469" font-size="27" font-weight="700">Repository</text>
+</svg>

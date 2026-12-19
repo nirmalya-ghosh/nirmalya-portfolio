@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540" font-family="Arial, sans-serif" stroke-linejoin="round" stroke-linecap="round">
+<title>Nirmalya Ghosh — GitHub profile</title>
+<defs>
+<radialGradient id="bg" cx="78%" cy="42%" r="65%"><stop stop-color="#ffc469" stop-opacity=".29"/><stop offset="1" stop-color="#42210f" stop-opacity="0"/></radialGradient>
+<radialGradient id="sphere" cx="30%" cy="23%" r="77%"><stop stop-color="white"/><stop offset=".38" stop-color="#ffc469"/><stop offset="1" stop-color="#42210f"/></radialGradient>
+<radialGradient id="sun"><stop stop-color="#fffbd0"/><stop offset="1" stop-color="#ff9727"/></radialGradient>
+<pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1.2" fill="#ffc469" opacity=".15"/></pattern>
+</defs>
+<rect width="960" height="540" fill="#42210f"/><rect width="960" height="540" fill="url(#bg)"/><rect x="510" width="450" height="540" fill="url(#grid)"/>
+<g transform="translate(726 270) rotate(0) scale(1.22)"><circle cx="0" cy="0" r="34" fill="none" opacity="0.55" stroke="#ffc469" stroke-width="2"/><circle cx="0" cy="0" r="68" fill="none" opacity="0.55" stroke="#ffc469" stroke-width="2"/><circle cx="0" cy="0" r="102" fill="none" opacity="0.55" stroke="#ffc469" stroke-width="2"/><circle cx="0" cy="0" r="136" fill="none" opacity="0.55" stroke="#ffc469" stroke-width="2"/><circle cx="0" cy="0" r="90" fill="#42210f" opacity="1" stroke="none" stroke-width="2"/><text x="-64" y="23" fill="#f8fcff" font-size="83" font-weight="700">NG</text><path d="M-50 48H54" stroke="#ff9078" stroke-width="6" fill="none" opacity="1"/></g>
+<path d="M57 175h72" stroke="#ffc469" stroke-width="8" fill="none" opacity="1"/><text x="53" y="273" fill="#f8fcff" font-size="56" font-weight="700">Nirmalya Ghosh</text><text x="56" y="328" fill="#ffc469" font-size="27" font-weight="700">GitHub profile</text>
+</svg>

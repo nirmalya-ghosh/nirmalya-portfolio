@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540" font-family="Arial, sans-serif" stroke-linejoin="round" stroke-linecap="round">
+<title>Campus Connect — Clubs and events</title>
+<defs>
+<radialGradient id="bg" cx="78%" cy="42%" r="65%"><stop stop-color="#87dafa" stop-opacity=".29"/><stop offset="1" stop-color="#122249" stop-opacity="0"/></radialGradient>
+<radialGradient id="sphere" cx="30%" cy="23%" r="77%"><stop stop-color="white"/><stop offset=".38" stop-color="#87dafa"/><stop offset="1" stop-color="#122249"/></radialGradient>
+<radialGradient id="sun"><stop stop-color="#fffbd0"/><stop offset="1" stop-color="#ff9727"/></radialGradient>
+<pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1.2" fill="#87dafa" opacity=".15"/></pattern>
+</defs>
+<rect width="960" height="540" fill="#122249"/><rect width="960" height="540" fill="url(#bg)"/><rect x="510" width="450" height="540" fill="url(#grid)"/>
+<g transform="translate(726 270) rotate(0) scale(1.22)"><rect x="-111" y="-82" width="222" height="176" rx="18" fill="#122249" stroke="#87dafa" stroke-width="3" opacity="1"/><path d="M-110 -31H110M-60 -100v34M60 -100v34" stroke="#f8fcff" stroke-width="8" fill="none" opacity="1"/><circle cx="-68" cy="1" r="8" fill="#87dafa" opacity="1" stroke="none" stroke-width="2"/><circle cx="-68" cy="39" r="8" fill="#87dafa" opacity="1" stroke="none" stroke-width="2"/><circle cx="-26" cy="1" r="8" fill="#87dafa" opacity="1" stroke="none" stroke-width="2"/><circle cx="-26" cy="39" r="8" fill="#87dafa" opacity="1" stroke="none" stroke-width="2"/><circle cx="16" cy="1" r="8" fill="#87dafa" opacity="1" stroke="none" stroke-width="2"/><circle cx="16" cy="39" r="8" fill="#87dafa" opacity="1" stroke="none" stroke-width="2"/><circle cx="58" cy="1" r="8" fill="#87dafa" opacity="1" stroke="none" stroke-width="2"/><circle cx="58" cy="39" r="8" fill="#87dafa" opacity="1" stroke="none" stroke-width="2"/><g transform="translate(63 25) rotate(0) scale(0.67)"><path d="M0 82Q-64 8 -64 -29A64 64 0 1 1 64 -29Q64 8 0 82Z" stroke="#f8fcff" stroke-width="3" fill="#87dafa" opacity="1"/><circle cx="0" cy="-27" r="23" fill="#122249" opacity="1" stroke="none" stroke-width="2"/></g></g>
+<path d="M57 175h72" stroke="#87dafa" stroke-width="8" fill="none" opacity="1"/><text x="53" y="273" fill="#f8fcff" font-size="56" font-weight="700">Campus Connect</text><text x="56" y="328" fill="#87dafa" font-size="27" font-weight="700">Clubs and events</text>
+</svg>

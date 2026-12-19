@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { ProjectCover } from "@/components/ProjectCover";
 import { motion } from "framer-motion";
 import {
   ArrowRight,
@@ -342,18 +343,9 @@ export default function HomePage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {featuredProjects.map((proj, idx) => (
             <RevealBlock key={proj.id} variant="spring-pop" delay={idx * 0.08}>
-            <LiquidCard className="p-6 flex flex-col justify-between gap-4 h-full">
+            <LiquidCard data-project={proj.slug} className="p-6 flex flex-col justify-between gap-4 h-full">
               <div className="space-y-3">
-                {proj.bannerImage && (
-                  <div className="rounded-2xl overflow-hidden aspect-[16/9] bg-black/25 border border-current/10">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={proj.bannerImage}
-                      alt={`${proj.title} banner`}
-                      className="w-full h-full object-cover transition-transform duration-500 hover:scale-105"
-                    />
-                  </div>
-                )}
+                <ProjectCover slug={proj.slug} image={proj.bannerImage} />
                 <div className="flex items-center justify-between">
                   <span className="liquid-pill px-2.5 py-0.5 rounded-full text-[10px] tabular-nums">
                     {proj.category}

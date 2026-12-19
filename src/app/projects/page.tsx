@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ProjectCover } from "@/components/ProjectCover";
 import { SelectedWork } from "@/components/PortfolioShowcase";
 import { caseHref, getCaseStudy } from "@/lib/showcase";
 import React, { useEffect, useMemo, useState } from "react";
@@ -184,6 +185,7 @@ export default function ProjectsPage() {
         {filtered.map((proj) => (
           <LiquidCard
             key={proj.id}
+            data-project={proj.slug}
             cursorHint="Open Case Study"
             onClick={() => setSelectedProject(proj)}
             className={`p-6 flex flex-col justify-between gap-4 cursor-pointer ${
@@ -191,16 +193,7 @@ export default function ProjectsPage() {
             }`}
           >
             <div className="space-y-3">
-              {proj.bannerImage && (
-                <div className="rounded-2xl overflow-hidden aspect-[16/9] bg-black/25 border border-current/10">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={proj.bannerImage}
-                    alt={`${proj.title} banner`}
-                    className="w-full h-full object-cover transition-transform duration-500 hover:scale-105"
-                  />
-                </div>
-              )}
+              <ProjectCover slug={proj.slug} image={proj.bannerImage} />
               <div className="flex items-center justify-between gap-2">
                 <span className="liquid-pill px-2.5 py-0.5 rounded-full text-[10px] tabular-nums">
                   {proj.category}
@@ -336,16 +329,7 @@ export default function ProjectsPage() {
               {selectedCase && <Link href={caseHref(selectedCase.slug)} className="inline-block text-sm font-bold underline underline-offset-4">Open full case study</Link>}
 
 
-              {selectedProject.bannerImage && (
-                <div className="rounded-2xl overflow-hidden aspect-[16/9] bg-black/30 border border-current/10">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={selectedProject.bannerImage}
-                    alt={`${selectedProject.title} banner`}
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-              )}
+              <ProjectCover slug={selectedProject.slug} image={selectedProject.bannerImage} large />
 
               {selectedProject.architecture && (
                 <div className="liquid-glass rounded-2xl p-4">

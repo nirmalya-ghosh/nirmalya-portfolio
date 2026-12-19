@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540" font-family="Arial, sans-serif" stroke-linejoin="round" stroke-linecap="round">
+<title>CramPilot — Adaptive exam planning</title>
+<defs>
+<radialGradient id="bg" cx="78%" cy="42%" r="65%"><stop stop-color="#ff9995" stop-opacity=".29"/><stop offset="1" stop-color="#3c1536" stop-opacity="0"/></radialGradient>
+<radialGradient id="sphere" cx="30%" cy="23%" r="77%"><stop stop-color="white"/><stop offset=".38" stop-color="#ff9995"/><stop offset="1" stop-color="#3c1536"/></radialGradient>
+<radialGradient id="sun"><stop stop-color="#fffbd0"/><stop offset="1" stop-color="#ff9727"/></radialGradient>
+<pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1.2" fill="#ff9995" opacity=".15"/></pattern>
+</defs>
+<rect width="960" height="540" fill="#3c1536"/><rect width="960" height="540" fill="url(#bg)"/><rect x="510" width="450" height="540" fill="url(#grid)"/>
+<g transform="translate(726 270) rotate(0) scale(1.22)"><g transform="translate(-15 36) rotate(0) scale(0.82)"><path d="M0 79Q-52 45 -120 60V-75Q-51 -90 0 -55Q51 -90 120 -75V60Q52 45 0 79Z M0 -55V79" stroke="#ff9995" stroke-width="4" fill="#3c1536" opacity="1"/><path d="M-95 -36l67 10M22 -26l67 -10" stroke="#f8fcff" stroke-width="3" fill="none" opacity="1"/><path d="M-95 -11l67 10M22 -1l67 -10" stroke="#f8fcff" stroke-width="3" fill="none" opacity="1"/><path d="M-95 14l67 10M22 24l67 -10" stroke="#f8fcff" stroke-width="3" fill="none" opacity="1"/></g><path d="M-70 -40L110 -107L63 17L14 -20L-7 5L-11 -28Z M-11 -28L110 -107L14 -20" stroke="#f8fcff" stroke-width="3" fill="#ffda8e" opacity="1"/></g>
+<path d="M57 175h72" stroke="#ff9995" stroke-width="8" fill="none" opacity="1"/><text x="53" y="273" fill="#f8fcff" font-size="68" font-weight="700">CramPilot</text><text x="56" y="328" fill="#ff9995" font-size="27" font-weight="700">Adaptive exam planning</text>
+</svg>

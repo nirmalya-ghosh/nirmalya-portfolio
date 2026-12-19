@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540" font-family="Arial, sans-serif" stroke-linejoin="round" stroke-linecap="round">
+<title>SecureLens — Fraud detection</title>
+<defs>
+<radialGradient id="bg" cx="78%" cy="42%" r="65%"><stop stop-color="#87dafa" stop-opacity=".29"/><stop offset="1" stop-color="#122249" stop-opacity="0"/></radialGradient>
+<radialGradient id="sphere" cx="30%" cy="23%" r="77%"><stop stop-color="white"/><stop offset=".38" stop-color="#87dafa"/><stop offset="1" stop-color="#122249"/></radialGradient>
+<radialGradient id="sun"><stop stop-color="#fffbd0"/><stop offset="1" stop-color="#ff9727"/></radialGradient>
+<pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1.2" fill="#87dafa" opacity=".15"/></pattern>
+</defs>
+<rect width="960" height="540" fill="#122249"/><rect width="960" height="540" fill="url(#bg)"/><rect x="510" width="450" height="540" fill="url(#grid)"/>
+<g transform="translate(726 270) rotate(0) scale(1.22)"><rect x="-74" y="-96" width="148" height="192" rx="10" fill="#122249" stroke="#f8fcff" stroke-width="3" opacity="1"/><path d="M-48 -64h55" stroke="#87dafa" stroke-width="6" fill="none" opacity="1"/><path d="M-48 -27h94" stroke="#87dafa" stroke-width="6" fill="none" opacity="1"/><path d="M-48 0h75" stroke="#87dafa" stroke-width="6" fill="none" opacity="1"/><path d="M-48 27h90" stroke="#87dafa" stroke-width="6" fill="none" opacity="1"/><path d="M-48 54h41" stroke="#87dafa" stroke-width="6" fill="none" opacity="1"/><g transform="translate(42 28) rotate(0) scale(1)"><circle cx="0" cy="0" r="57" fill="#122249" opacity="1" stroke="#87dafa" stroke-width="10"/><path d="M41 43L85 87" stroke="#87dafa" stroke-width="16" fill="none" opacity="1"/><path d="M0 -24V5M0 24v1" stroke="#ff9a69" stroke-width="9" fill="none" opacity="1"/></g></g>
+<path d="M57 175h72" stroke="#87dafa" stroke-width="8" fill="none" opacity="1"/><text x="53" y="273" fill="#f8fcff" font-size="68" font-weight="700">SecureLens</text><text x="56" y="328" fill="#87dafa" font-size="27" font-weight="700">Fraud detection</text>
+</svg>

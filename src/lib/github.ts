@@ -1,4 +1,5 @@
 import { ProjectItem } from "@/types/portfolio";
+import { projectCovers } from "./project-covers";
 import { readStore } from "./storage";
 
 interface GitHubRepoApi {
@@ -172,6 +173,7 @@ export async function getAllMergedProjects(includeHidden = false): Promise<Proje
         override.description ||
         repo.description ||
         `Open-source repository (${repo.full_name}) built with ${repo.language || "modern tooling"}.`,
+      bannerImage: override.bannerImage || projectCovers[repo.name.toLowerCase()],
       architecture: override.architecture,
       category: override.category || inferCategory(repo),
       techStack:
@@ -198,6 +200,10 @@ export async function getAllMergedProjects(includeHidden = false): Promise<Proje
   const dedupedGithub = githubProjects.filter((project) => !customSlugs.has(project.slug.toLowerCase()) &&
     !customRepoUrls.has(project.githubUrl?.toLowerCase().replace(/\/$/, "")));
 
-  const combined = [...store.customProjects, ...dedupedGithub];
+  const custom = store.customProjects.map(project => ({
+    ...project,
+    bannerImage: project.bannerImage || projectCovers[project.slug.toLowerCase()],
+  }));
+  const combined = [...custom, ...dedupedGithub];
   return includeHidden ? combined : combined.filter((p) => !p.hidden);
 }

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540" font-family="Arial, sans-serif" stroke-linejoin="round" stroke-linecap="round">
+<title>SecureLens — Scam and link analysis</title>
+<defs>
+<radialGradient id="bg" cx="78%" cy="42%" r="65%"><stop stop-color="#7af2ab" stop-opacity=".29"/><stop offset="1" stop-color="#073a3a" stop-opacity="0"/></radialGradient>
+<radialGradient id="sphere" cx="30%" cy="23%" r="77%"><stop stop-color="white"/><stop offset=".38" stop-color="#7af2ab"/><stop offset="1" stop-color="#073a3a"/></radialGradient>
+<radialGradient id="sun"><stop stop-color="#fffbd0"/><stop offset="1" stop-color="#ff9727"/></radialGradient>
+<pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1.2" fill="#7af2ab" opacity=".15"/></pattern>
+</defs>
+<rect width="960" height="540" fill="#073a3a"/><rect width="960" height="540" fill="url(#bg)"/><rect x="510" width="450" height="540" fill="url(#grid)"/>
+<g transform="translate(726 270) rotate(0) scale(1.22)"><g transform="translate(0 0) rotate(-37) scale(1)"><g transform="translate(-40 0) rotate(0) scale(1)"><ellipse rx="66" ry="35" stroke="#f8fcff" fill="none" stroke-width="2" opacity=".65"/></g><g transform="translate(40 0) rotate(0) scale(1)"><ellipse rx="66" ry="35" stroke="#f8fcff" fill="none" stroke-width="2" opacity=".65"/></g></g><g transform="translate(29 23) rotate(0) scale(0.86)"><circle cx="0" cy="0" r="57" fill="#073a3a" opacity="1" stroke="#7af2ab" stroke-width="10"/><path d="M41 43L85 87" stroke="#7af2ab" stroke-width="16" fill="none" opacity="1"/><g transform="translate(0 0) rotate(0) scale(1)"><path d="M-31 0L-8 22L35 -24" stroke="#ffcb65" stroke-width="10" fill="none" opacity="1"/></g></g></g>
+<path d="M57 175h72" stroke="#7af2ab" stroke-width="8" fill="none" opacity="1"/><text x="53" y="273" fill="#f8fcff" font-size="68" font-weight="700">SecureLens</text><text x="56" y="328" fill="#7af2ab" font-size="27" font-weight="700">Scam and link analysis</text>
+</svg>

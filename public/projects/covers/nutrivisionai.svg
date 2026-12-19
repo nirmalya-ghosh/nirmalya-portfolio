@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540" font-family="Arial, sans-serif" stroke-linejoin="round" stroke-linecap="round">
+<title>NutriVision AI — Food analysis</title>
+<defs>
+<radialGradient id="bg" cx="78%" cy="42%" r="65%"><stop stop-color="#7af2ab" stop-opacity=".29"/><stop offset="1" stop-color="#073a3a" stop-opacity="0"/></radialGradient>
+<radialGradient id="sphere" cx="30%" cy="23%" r="77%"><stop stop-color="white"/><stop offset=".38" stop-color="#7af2ab"/><stop offset="1" stop-color="#073a3a"/></radialGradient>
+<radialGradient id="sun"><stop stop-color="#fffbd0"/><stop offset="1" stop-color="#ff9727"/></radialGradient>
+<pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1.2" fill="#7af2ab" opacity=".15"/></pattern>
+</defs>
+<rect width="960" height="540" fill="#073a3a"/><rect width="960" height="540" fill="url(#bg)"/><rect x="510" width="450" height="540" fill="url(#grid)"/>
+<g transform="translate(726 270) rotate(0) scale(1.22)"><path d="M0 -38C-114 -97 -115 112 -34 98L0 88L38 98C107 99 123 -94 0 -38Z" stroke="#7af2ab" stroke-width="4" fill="#073a3a" opacity="1"/><path d="M0 -42Q-1 -114 64 -111Q66 -52 0 -42" stroke="#7af2ab" stroke-width="3" fill="#7af2ab" opacity="1"/><path d="M-120 -37V-82H-77M76 -82H120V-37M-120 48V95H-77M76 95H120V48M-123 12H123" stroke="#ffcb65" stroke-width="6" fill="none" opacity="1"/></g>
+<path d="M57 175h72" stroke="#7af2ab" stroke-width="8" fill="none" opacity="1"/><text x="53" y="273" fill="#f8fcff" font-size="56" font-weight="700">NutriVision AI</text><text x="56" y="328" fill="#7af2ab" font-size="27" font-weight="700">Food analysis</text>
+</svg>

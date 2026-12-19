@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540" font-family="Arial, sans-serif" stroke-linejoin="round" stroke-linecap="round">
+<title>Portfolio — Liquid Glass interface</title>
+<defs>
+<radialGradient id="bg" cx="78%" cy="42%" r="65%"><stop stop-color="#95aeff" stop-opacity=".29"/><stop offset="1" stop-color="#18134d" stop-opacity="0"/></radialGradient>
+<radialGradient id="sphere" cx="30%" cy="23%" r="77%"><stop stop-color="white"/><stop offset=".38" stop-color="#95aeff"/><stop offset="1" stop-color="#18134d"/></radialGradient>
+<radialGradient id="sun"><stop stop-color="#fffbd0"/><stop offset="1" stop-color="#ff9727"/></radialGradient>
+<pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1.2" fill="#95aeff" opacity=".15"/></pattern>
+</defs>
+<rect width="960" height="540" fill="#18134d"/><rect width="960" height="540" fill="url(#bg)"/><rect x="510" width="450" height="540" fill="url(#grid)"/>
+<g transform="translate(726 270) rotate(0) scale(1.22)"><g transform="translate(-16 -17) rotate(-9) scale(0.93)"><rect x="-127" y="-85" width="254" height="170" rx="15" fill="#18134d" stroke="#95aeff" stroke-width="3" opacity="1"/><path d="M-127 -52H127" stroke="#95aeff" stroke-width="2" fill="none" opacity="1"/><circle cx="-109" cy="-68" r="4" fill="#ffa9e4" opacity="1" stroke="none" stroke-width="2"/><circle cx="-95" cy="-68" r="4" fill="#f8fcff" opacity="1" stroke="none" stroke-width="2"/><circle cx="-81" cy="-68" r="4" fill="#95aeff" opacity="1" stroke="none" stroke-width="2"/></g><g transform="translate(23 23) rotate(7) scale(1)"><rect x="-105" y="-68" width="210" height="136" rx="16" fill="#18134d" stroke="#f8fcff" stroke-width="3" opacity="1"/><circle cx="-60" cy="-14" r="23" fill="url(#sphere)" opacity="1" stroke="none" stroke-width="2"/><path d="M-20 -20H70M-20 1H39M-80 37H70" stroke="#95aeff" stroke-width="7" fill="none" opacity="1"/></g></g>
+<path d="M57 175h72" stroke="#95aeff" stroke-width="8" fill="none" opacity="1"/><text x="53" y="273" fill="#f8fcff" font-size="68" font-weight="700">Portfolio</text><text x="56" y="328" fill="#95aeff" font-size="27" font-weight="700">Liquid Glass interface</text>
+</svg>

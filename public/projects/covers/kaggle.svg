@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540" font-family="Arial, sans-serif" stroke-linejoin="round" stroke-linecap="round">
+<title>Kaggle — AI agent notebooks</title>
+<defs>
+<radialGradient id="bg" cx="78%" cy="42%" r="65%"><stop stop-color="#d4afff" stop-opacity=".29"/><stop offset="1" stop-color="#331d56" stop-opacity="0"/></radialGradient>
+<radialGradient id="sphere" cx="30%" cy="23%" r="77%"><stop stop-color="white"/><stop offset=".38" stop-color="#d4afff"/><stop offset="1" stop-color="#331d56"/></radialGradient>
+<radialGradient id="sun"><stop stop-color="#fffbd0"/><stop offset="1" stop-color="#ff9727"/></radialGradient>
+<pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1.2" fill="#d4afff" opacity=".15"/></pattern>
+</defs>
+<rect width="960" height="540" fill="#331d56"/><rect width="960" height="540" fill="url(#bg)"/><rect x="510" width="450" height="540" fill="url(#grid)"/>
+<g transform="translate(726 270) rotate(0) scale(1.22)"><g transform="translate(-22 -9) rotate(-12) scale(1)"><rect x="-74" y="-96" width="148" height="192" rx="10" fill="#331d56" stroke="#f8fcff" stroke-width="3" opacity="1"/><path d="M-48 -64h55" stroke="#d4afff" stroke-width="6" fill="none" opacity="1"/><path d="M-48 -27h94" stroke="#d4afff" stroke-width="6" fill="none" opacity="1"/><path d="M-48 0h75" stroke="#d4afff" stroke-width="6" fill="none" opacity="1"/><path d="M-48 27h90" stroke="#d4afff" stroke-width="6" fill="none" opacity="1"/><path d="M-48 54h41" stroke="#d4afff" stroke-width="6" fill="none" opacity="1"/></g><g transform="translate(23 12) rotate(8) scale(1)"><rect x="-77" y="-91" width="154" height="182" rx="12" fill="#331d56" stroke="#f8fcff" stroke-width="3" opacity="1"/><text x="-57" y="15" fill="#d4afff" font-size="61" font-weight="700">[  ]</text><path d="M-46 58H38" stroke="#7af6eb" stroke-width="6" fill="none" opacity="1"/></g></g>
+<path d="M57 175h72" stroke="#d4afff" stroke-width="8" fill="none" opacity="1"/><text x="53" y="273" fill="#f8fcff" font-size="68" font-weight="700">Kaggle</text><text x="56" y="328" fill="#d4afff" font-size="27" font-weight="700">AI agent notebooks</text>
+</svg>
