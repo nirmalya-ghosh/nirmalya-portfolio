@@ -201,7 +201,7 @@ export function InternshipsSection() {
                               src={cert.src}
                               alt={cert.label}
                               className="w-full h-auto object-contain block transition-transform duration-300 group-hover/cert:scale-[1.02]"
-                              loading="eager"
+                              loading="lazy"
                               decoding="async"
                             />
                           </div>
@@ -223,7 +223,7 @@ export function InternshipsSection() {
                           src={item.certificates[0].src}
                           alt={item.certificates[0].label}
                           className="w-full h-auto object-contain block transition-transform duration-300 group-hover/cert:scale-[1.02]"
-                          loading="eager"
+                          loading="lazy"
                           decoding="async"
                         />
                       </div>

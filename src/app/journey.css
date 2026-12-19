@@ -109,7 +109,7 @@
  .story-panel{position:sticky;margin-bottom:18vh}
  .story-panel:last-child{margin-bottom:3rem}
 }
-.journey{overflow-x:clip;padding-inline:.5rem}
+.journey{overflow-x:clip;padding-inline:.5rem;overflow-clip-margin:6px}
 @media(max-width:767px){.journey{padding-left:0}}
 
 .ink.already-signed path {stroke-dashoffset:0;animation:none}

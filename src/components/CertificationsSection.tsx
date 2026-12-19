@@ -116,7 +116,7 @@ function CertificateVisual({
           <img
             src={resolvedImg!}
             alt={`${item.title} certificate`}
-            loading="eager"
+            loading="lazy"
             decoding="async"
             onError={() => setFailedSrc(resolvedImg)}
             className="h-full w-full object-cover transition-transform duration-500 group-hover/cert:scale-105"
