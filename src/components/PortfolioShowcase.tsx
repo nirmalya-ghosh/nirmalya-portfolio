@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useState } from "react";
 import { Activity, ArrowUpRight, Award, Cpu, Radio, ChartNoAxesCombined } from "lucide-react";
 import { caseHref, caseStudies } from "@/lib/showcase";
-import { ProjectWalkthrough } from "./ProjectWalkthrough";
 
 import { EditorialHeading } from "./EditorialHeading";
 import { LiquidCard } from "./LiquidCard";
@@ -132,7 +131,6 @@ export function PortfolioShowcase() {
   return (
     <div id="selected-work" className="scroll-mt-28 space-y-5">
       <FeaturedWork />
-      <ProjectWalkthrough slug="structure-x" compact />
       <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-current/15 liquid-glass p-4">
         <Award aria-hidden="true" className="size-5 shrink-0 text-blue-600 dark:text-sky-400" />
         <Link className="font-semibold underline underline-offset-4" href="/achievements#recognition">NASA Letter of Recognition</Link>
