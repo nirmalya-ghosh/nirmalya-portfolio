@@ -84,6 +84,21 @@ export function Journey() {
 
 const signed = new Set<string>();
 
+// Centerlines for the Allura lettering at 100px in the 620 ? 136 viewBox.
+const penStrokes = [
+  ["M15 91 Q29 119 53 62 L68 30 L44 49 M65 31 Q61 99 86 90 Q110 75 103 27 L117 43",330],
+  ["M108 80 L124 57 Q98 116 148 47 L136 59 L159 58 Q123 112 169 64 L156 90 Q208 33 178 81 Q215 45 198 75 Q193 102 223 68",320],
+  ["M248 62 Q237 48 214 76 Q207 100 246 63 Q225 113 276 57 Q307 18 282 31 Q235 116 281 74",250],
+  ["M291 64 Q286 53 277 77 Q273 103 311 55 Q279 140 267 119 Q262 108 319 76",190],
+  ["M348 62 Q335 47 314 76 Q307 100 346 63 Q326 109 363 70",130],
+  ["M125 53 L133 43",35],
+  ["M442 39 C444 10 365 41 380 78 Q402 101 448 52 L441 59 C418 152 349 129 433 82 L448 80",290],
+  ["M449 78 Q508 22 486 29 Q471 32 451 90 Q497 35 475 77 Q474 100 502 64",200],
+  ["M516 63 C503 45 481 96 503 85 Q516 75 514 61 Q529 75 541 52",135],
+  ["M551 62 Q565 41 533 60 Q526 67 541 75 Q547 84 522 92 L530 82",110],
+  ["M549 78 Q606 22 586 29 Q573 30 550 90 Q595 35 574 77 Q571 101 599 69",210],
+] as const;
+
 export function Ink({name,font,large=false}:{name:string;font:string;large?:boolean}){
   const id=useId().replace(/[^a-z0-9]/gi,"");
   const ref=useRef<SVGSVGElement>(null);
@@ -105,10 +120,17 @@ export function Ink({name,font,large=false}:{name:string;font:string;large?:bool
     observer.observe(svg);
     return ()=>observer.disconnect();
   },[reducedMotion,large]);
+  let elapsed = 0;
   return <svg ref={ref} viewBox="0 0 620 136" role="img" aria-label={name}
     className={"personal-signature ink "+font+(large?" large":"")}>
     <defs><mask id={"ink"+id} maskUnits="userSpaceOnUse" x="0" y="0" width="620" height="136">
-      <path d="M-90 67 Q30 63 105 67 T260 67 T350 67 T540 67 L710 67" stroke="white" fill="none" strokeWidth="143" strokeLinecap="round" pathLength="1" />
+      <g stroke="white" fill="none" strokeWidth="16" strokeLinecap="round" strokeLinejoin="round">
+        {name.trim() === "Nirmalya Ghosh" ? penStrokes.map(([d, duration]) => {
+          const delay = elapsed;
+          elapsed += duration;
+          return <path key={d} d={d} pathLength="1" style={{animationDelay: delay+"ms", animationDuration: duration+"ms", animationTimingFunction:"linear"}} />;
+        }) : <path d="M-90 67 H710" strokeWidth="143" pathLength="1" />}
+      </g>
     </mask></defs>
     <text x="310" y="87" textAnchor="middle" fontSize="100" letterSpacing="-3.5" fill="currentColor" mask={"url(#ink"+id+")"}>{name}</text>
   </svg>

@@ -553,23 +553,41 @@ export default function HomePage() {
         </div>
 
         <ContactMotion />
-        {/* Footer */}
-        <footer className="liquid-glass rounded-3xl px-5 sm:px-8">
-          <div className="border-b border-current/20 py-8 text-center sm:py-12">
-            <p className="text-sm font-medium">Have something in mind?</p>
-            <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Let’s build together.</h2>
-            <a className="liquid-glass-blue my-5 inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm font-semibold" href={"mailto:"+content.contact.email}>Get in Touch <ArrowUpRight size={16}/></a>
-            <Ink name={content.fullName} font={signature.className} large />
+      </section>
+      <footer className="site-footer liquid-glass rounded-3xl px-6 sm:px-10">
+        <div className="grid gap-9 py-10 md:grid-cols-[2fr_1fr_1fr] md:py-14">
+          <div className="min-w-0">
+            <p className="flex items-center gap-2 text-xs font-semibold tracking-widest uppercase">
+              <span className="size-2 rounded-full bg-emerald-500 ring-4 ring-emerald-500/15" /> Open to opportunities
+            </p>
+            <h2 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">Let&rsquo;s build together.</h2>
+            <a className="liquid-glass-blue mt-5 inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm font-semibold" href={"mailto:"+content.contact.email}>Get in touch <ArrowUpRight aria-hidden size={16}/></a>
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-4 py-5 text-xs font-medium">
+          <nav aria-label="Footer navigation">
+            <h3>Explore</h3>
+            <a href="#projects">Featured work</a>
+            <a href="#journey">Engineering journey</a>
+            <a href="#skills">Technical skills</a>
+            <a href="/achievements">Achievements</a>
+          </nav>
+          <nav aria-label="Connect">
+            <h3>Connect</h3>
+            <a href={content.contact.githubUrl}>GitHub <ArrowUpRight aria-hidden size={14}/></a>
+            <a href={content.contact.linkedinUrl}>LinkedIn <ArrowUpRight aria-hidden size={14}/></a>
+            <a href="#contact">Send a message</a>
+            <button type="button" onClick={() => setResumeModalOpen(true)}>View resume <FileText aria-hidden size={14}/></button>
+          </nav>
+        </div>
+        <div className="border-y border-current/15 py-5 sm:py-8">
+          <Ink name={content.fullName} font={signature.className} large />
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-4 py-5 text-xs font-medium">
             <a href="#hero" className="personal-mark block py-3">
               {content.sectionCopy?.footerText && content.sectionCopy.footerText !== "Designed & Built by Nirmalya Ghosh © 2026"
                 ? content.sectionCopy.footerText : "© nirmalya"}
             </a>
-            <div className="flex flex-wrap items-center gap-3 tabular-nums text-[11px]">
-              <a href={content.contact.githubUrl}>GitHub</a>
-              <a href={content.contact.linkedinUrl}>LinkedIn</a>
-              <a href={"mailto:"+content.contact.email}>Email</a>
+            <div className="flex flex-wrap items-center gap-2 tabular-nums text-[11px]">
+
               {renderSectionEdit("Headings & Footer", "Edit Footer")}
               <a href="#hero" className="inline-flex min-h-10 items-center gap-1 font-semibold">
                 Back to top <ArrowUp size={14} aria-hidden />
@@ -587,12 +605,11 @@ export default function HomePage() {
                 className="liquid-pill px-3 py-1 rounded-full flex items-center gap-1.5 hover:bg-white/10"
               >
                 <Lock className="w-3 h-3" />
-                <span>{auth.authenticated ? "Owner Studio" : "Developer Login"}</span>
+                <span>{auth.authenticated ? "Owner Studio" : "Login"}</span>
               </button>
             </div>
           </div>
-        </footer>
-      </section>
+      </footer>
     </div>
   );
 }
