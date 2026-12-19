@@ -129,6 +129,38 @@ export const caseStudies: CaseStudy[] = [
       {title:"Commit",input:"Decision",output:"A conditional DynamoDB transaction protects the remaining balance.",path:"README.md"},
     ],
   },
+  {
+    slug:"astra-x",title:"ASTRA-X",field:"Astronomical object detection",
+    summary:"ASTRA-X searches sequences of astronomical images for moving point sources. Its injection benchmark makes missed detections and false alarms measurable.",
+    problem:"Stationary stars and isolated pixel artifacts can look like moving objects in a single exposure.",
+    role:"I worked on evaluation, the processing pipeline and the integration of astronomical analysis workflows into the website.",
+    team:"Scientific computing · Computer vision",
+    decision:"Compare detections against known injected positions and keep the raw counts so reviewers can recompute precision and recall.",
+    limitation:"Synthetic sources on survey images cannot establish discovery performance on real asteroids.",
+    stack:["Python","PyTorch","FITS","Next.js"],repo:github+"/ASTRA-X",demo:"https://astradect.vercel.app",
+    evidence:[{label:"Raw measurements",href:github+"/ASTRA-X/blob/main/frontend/src/app/benchmarks/results.json"},{label:"Experiment protocol",href:github+"/ASTRA-X/blob/main/docs/benchmarks.md"}],
+    stages:[
+      {title:"Prepare frames",input:"Survey background",output:"Inject sources with known motion into a sequence of frames.",path:"docs/benchmarks.md"},
+      {title:"Detect candidates",input:"Frames",output:"Compare source detectors and score proposed matches.",path:"benchmarks/run.py"},
+      {title:"Score matches",input:"Candidate positions",output:"Record hits, missed sources and false positives for each field.",path:"frontend/src/app/benchmarks/results.json"}
+    ]
+  },
+  {
+    slug:"sentinel-swarm",title:"Sentinel Swarm",field:"Security operations",
+    summary:"An incident review dashboard brings evidence, AI recommendations and human approval into one workflow.",
+    problem:"An analyst needs to understand the evidence behind a proposed containment action before acting.",
+    role:"I worked on the security operations dashboard and fixed the Google sign-in callback flow.",
+    team:"Microsoft Build with AI Hackathon 2026",
+    decision:"Require a reviewer for high-impact decisions and retain a history of actions for later inspection.",
+    limitation:"The demo can use fallback responses. It cannot establish detection accuracy or real-world incident response times.",
+    stack:["TypeScript","FastAPI","Supabase","Azure OpenAI"],repo:github+"/sentinel-swarm",demo:"https://sentinel-swarm-rust.vercel.app/dashboard?demo=1",
+    evidence:[{label:"Demo and limitations",href:github+"/sentinel-swarm#readme"},{label:"Audit API",href:github+"/sentinel-swarm/blob/main/src/app/api/audit/route.ts"}],
+    stages:[
+      {title:"Review alerts",input:"Incidents",output:"List incidents for the analyst to review.",path:"src/app/api/incidents/route.ts"},
+      {title:"Inspect evidence",input:"Selected incident",output:"Compare proposed actions with the available evidence.",path:"src/app/incidents/[id]/page.tsx"},
+      {title:"Review history",input:"Decision",output:"Inspect recorded actions in the audit view.",path:"src/app/audit/page.tsx"}
+    ]
+  },
 ];
 
 const aliases: Record<string, string> = {

@@ -1,3 +1,4 @@
+import {checks} from "@/lib/validation";
 import { EngineeringFlow } from "@/components/EngineeringFlow";
 import { StructureArchitecture } from "@/components/StructureArchitecture";
 import { ProjectCover } from "@/components/ProjectCover";
@@ -21,7 +22,11 @@ export default async function CaseStudyPage({ params }: RouteProps) {
   if (!study) notFound();
   const index = caseStudies.indexOf(study);
   const next = caseStudies[(index + 1) % caseStudies.length];
+  const [result,check,nextTest]=checks[study.slug];
+  const flowOnly=["aws_glitch","astra-x","sentinel-swarm"].includes(study.slug);
   const headlines: Record<string, string> = {
+    "astra-x":"Can we separate motion from background clutter?",
+    "sentinel-swarm":"What should an analyst verify before acting?",
     "structure-x": "Which signals drive a bridge’s risk score?",
     vitalis: "A contactless check-in for teams on shift",
     aws_glitch: "How do two reviewers share one budget safely?",
@@ -39,11 +44,11 @@ export default async function CaseStudyPage({ params }: RouteProps) {
         <div className="space-y-4 p-3 pt-5 sm:p-5">
           <p className="text-xs font-bold uppercase tracking-widest">{study.field}</p>
           <h1 className="max-w-3xl text-balance text-2xl font-bold tracking-tight sm:text-4xl">
-            <span className="sr-only">{study.title} ? </span>{headlines[study.slug]}
+            <span className="sr-only">{study.title} · </span>{headlines[study.slug]}
           </h1>
           <p className="max-w-2xl leading-relaxed">{study.summary}</p>
           <div className="flex flex-wrap items-center gap-2 text-sm font-semibold">
-            <a className="rounded-full bg-blue-700 px-5 py-3 text-white" href={study.slug==="aws_glitch"?"#request-flow":"#walkthrough"}>{study.slug === "aadhaarinsight-pro" ? "Explore results" : "Try the walkthrough"}</a>
+            <a className="rounded-full bg-blue-700 px-5 py-3 text-white" href={flowOnly?"#request-flow":"#walkthrough"}>{study.slug === "aadhaarinsight-pro" ? "Explore results" : "Try the walkthrough"}</a>
             {study.demo && <a className="liquid-pill inline-flex items-center gap-2 rounded-full px-4 py-3" href={study.demo}>{study.slug === "pransetu" ? "Operator sign-in" : "Live project"} <ArrowUpRight size={16} /></a>}
             <a className="inline-flex items-center gap-2 px-3 py-3" href={study.repo}><Code2 size={17} /> Source code</a>
           </div>
@@ -75,7 +80,7 @@ export default async function CaseStudyPage({ params }: RouteProps) {
           <p className="text-sm leading-relaxed"><strong>Data flow.</strong> The camera preview is real. The simulator generates readings independently of the video. The scan request sends numerical values, a user identifier and session metadata without video frames.</p>
         </section>
       )}
-      {study.slug !== "aws_glitch" && <ProjectWalkthrough slug={study.slug} />}
+      {!flowOnly && <ProjectWalkthrough slug={study.slug} />}
       <EngineeringFlow slug={study.slug} />
       <section className="grid gap-3 md:grid-cols-3">
         {[["The problem",study.problem],["Design decision",study.decision],["Limitations",study.limitation]].map(([title,body]) =>
@@ -87,7 +92,7 @@ export default async function CaseStudyPage({ params }: RouteProps) {
         <StructureArchitecture repo={study.repo} evidence={study.evidence} />
       ) : (
         <section id="architecture" className="liquid-glass scroll-mt-28 space-y-5 rounded-3xl p-5 sm:p-6">
-          <h2 className="text-2xl font-bold tracking-tight">{study.slug === "vitalis" ? "How Vitalis processes a check-in" : study.slug === "pransetu" ? "The journey of one SOS" : study.slug === "aws_glitch" ? "Inside a reimbursement request" : "From raw records to a forecast"}</h2>
+          <h2 className="text-2xl font-bold tracking-tight">{study.slug === "vitalis" ? "How Vitalis processes a check-in" : study.slug === "pransetu" ? "The journey of one SOS" : study.slug === "aws_glitch" ? "Inside a reimbursement request" : flowOnly ? "How the workflow fits together" : "From raw records to a forecast"}</h2>
           <ol className="grid gap-3 md:grid-cols-3">
             {study.stages.map((stage,i) => (
               <li key={stage.title}>
@@ -105,6 +110,12 @@ export default async function CaseStudyPage({ params }: RouteProps) {
           </div>
         </section>
       )}
+      <section className="liquid-glass rounded-3xl p-6 space-y-3">
+        <h2 className="text-xs uppercase font-semibold tracking-widest">Validation and next steps</h2>
+        <h3 className="font-bold text-2xl">{result}</h3><p>{check}</p>
+        <p><strong>Next test. </strong>{nextTest}</p>
+        <a className="inline-block font-semibold underline underline-offset-4" href={study.evidence[0].href}>{study.evidence[0].label} ↗</a>
+      </section>
       <Link href={"/projects/"+next.slug} className="liquid-glass flex items-center justify-between rounded-3xl p-5">
         <div><p className="text-xs font-bold uppercase tracking-widest">Next case study</p><p className="mt-1 text-xl font-bold">{next.title}</p></div><ArrowRight />
       </Link>

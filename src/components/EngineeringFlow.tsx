@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { usePortfolio } from "./PortfolioProvider";
 
 const paths = {
+  "astra-x":["Frames","Source injection","Detection","Matching"],
+  "sentinel-swarm":["Alert","Evidence","Human review","Audit history"],
   "structure-x": ["Sensor data","Features","Autoencoder · LSTM · XGBoost","Risk fusion","Dashboard"],
   pransetu: ["Citizen SOS","Local storage","Network sync","Command centre"],
   aws_glitch: ["User","API Gateway","Lambda","DynamoDB"]
