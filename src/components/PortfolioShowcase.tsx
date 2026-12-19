@@ -7,11 +7,99 @@ import { Activity, ArrowUpRight, Award, Cpu, Radio, ChartNoAxesCombined } from "
 import { caseHref, caseStudies } from "@/lib/showcase";
 import { ProjectWalkthrough } from "./ProjectWalkthrough";
 
-const roles = {
-  "AI/ML": { slugs: ["structure-x", "vitalis", "aadhaarinsight-pro"], label: "See the FPGA research", href: "/research#fpga-review" },
-  "Software Engineering": { slugs: ["pransetu", "structure-x", "vitalis"], label: "See a merged architecture PR", href: "/research#contributions" },
-  "Cybersecurity": { slugs: ["pransetu", "structure-x", "vitalis"], label: "See NASA recognition", href: "/research#security-research" },
+import { EditorialHeading } from "./EditorialHeading";
+import { LiquidCard } from "./LiquidCard";
+import { usePortfolio } from "./PortfolioProvider";
+import { GithubIcon } from "./BrandIcons";
+
+const categories = ["All Projects", "AI & ML", "Software Engineering", "Cloud & DevOps", "Cybersecurity", "Data Science"] as const;
+type Category = typeof categories[number];
+type Work = {
+  slug: string;
+  name: string;
+  focus: string;
+  field: string;
+  categories: Category[];
+  repo?: string;
+  badge?: string;
 };
+
+const work: Work[] = [
+  { slug: "pransetu", name: "PRANSETU", focus: "Emergency Response Intelligence", field: "Offline-first systems", categories: ["Software Engineering"], badge: "Featured" },
+  { slug: "structure-x", name: "StructureX", focus: "Infrastructure Risk Intelligence", field: "Explainable machine learning", categories: ["AI & ML", "Data Science"], badge: "Echelon 2026 Winner" },
+  { slug: "vitalis", name: "Vitalis", focus: "Contactless Workforce Wellness", field: "Computer vision & full-stack", categories: ["AI & ML", "Software Engineering"], badge: "Featured" },
+  { slug: "astra-x", name: "ASTRA-X", focus: "Astronomical Object Detection", field: "Scientific computing", categories: ["AI & ML", "Data Science"], repo: "ASTRA-X" },
+  { slug: "sentinel-swarm", name: "Sentinel Swarm", focus: "Autonomous Security Operations", field: "Agentic AI", categories: ["AI & ML", "Cybersecurity"], repo: "sentinel-swarm" },
+  { slug: "aws_glitch", name: "AWS GLITCH", focus: "Serverless Financial Infrastructure", field: "Cloud engineering", categories: ["Cloud & DevOps", "Software Engineering"], repo: "AWS_GLITCH" },
+  { slug: "aadhaarinsight-pro", name: "AadhaarInsight Pro", focus: "Digital Identity Analytics & Forecasting", field: "UIDAI Data Hackathon 2026", categories: ["Data Science"] },
+];
+
+function FeaturedWork() {
+  const [category, setCategory] = useState<Category>("All Projects");
+  const { projects, auth, editMode } = usePortfolio();
+  return (
+    <section id="projects" aria-labelledby="selected-work-title" className="scroll-mt-28 space-y-5">
+      <div>
+        <h2 id="selected-work-title" className="text-3xl font-extrabold tracking-tight sm:text-4xl">
+          <EditorialHeading text="Featured Work" />
+        </h2>
+        <p className="mt-2 text-sm leading-relaxed sm:text-base">Seven projects spanning artificial intelligence, real-time systems, cloud infrastructure and data science.</p>
+      </div>
+      <div role="group" aria-label="Filter featured work" className="flex flex-wrap gap-2">
+        {categories.map(label => (
+          <button key={label} type="button" aria-pressed={category === label} onClick={() => setCategory(label)}
+            className={`min-h-11 rounded-full px-4 text-sm font-semibold ${category === label ? "bg-blue-700 text-white" : "liquid-pill"}`}>{label}</button>
+        ))}
+      </div>
+      <div aria-live="polite" className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {work.map(({slug, name, focus, field, categories, repo, badge}, index) => {
+          if (category !== "All Projects" && !categories.includes(category)) return null;
+          const study = caseStudies.find(item => item.slug === slug);
+          const project = projects.find(item => item.slug === slug || item.githubUrl === study?.repo);
+          const source = study?.repo ?? project?.githubUrl ?? `https://github.com/nirmalya-ghosh/${repo}`;
+          const analytics = slug === "aadhaarinsight-pro";
+          const wide = analytics || category === "Cloud & DevOps" || category === "Cybersecurity";
+          return (
+            <LiquidCard key={slug} data-project={slug} className={`grid min-w-0 gap-4 p-4 sm:p-5 ${wide ? "col-span-full items-center md:grid-cols-[2fr_3fr] md:gap-8" : "grid-rows-[auto_1fr]"}`}>
+              <Link href={study ? caseHref(slug) : source} aria-label={`Open ${name} ${study ? "case study" : "repository"}`} className="block rounded-2xl">
+                <ProjectCover slug={slug} image={project?.bannerImage} />
+              </Link>
+              <div className="flex min-w-0 flex-col gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
+                  <span className="tabular-nums opacity-75">0{index+1}</span>
+                  {badge && <span className="liquid-pill inline-flex items-center gap-1 rounded-full px-3 py-1">{slug === "structure-x" && <Award size={14} />}{badge}</span>}
+                </div>
+                <h3 className="text-xl font-bold tracking-tight">{name}</h3>
+                <p className="text-sm font-semibold">{focus}</p>
+                <p className="text-sm opacity-80">{field}</p>
+                {wide && !analytics && <p className="mt-2 text-sm leading-relaxed">{slug === "aws_glitch"
+                  ? "A serverless club ledger tracks reimbursement requests, checks receipts and records approval decisions."
+                  : "A security operations dashboard brings incident investigation and multiple AI agents into one workspace."}</p>}
+                {analytics && <dl className="my-2 grid grid-cols-3 gap-2 border-y border-current/15 py-3">
+                  {[["5M+", "Aggregate records"], ["36", "Regions"], ["0.53", "Forecast R?"]].map(([value,label]) => (
+                    <div key={label} className="flex flex-col-reverse justify-end gap-1">
+                      <dt className="text-xs">{label}</dt><dd className="text-xl font-bold tabular-nums sm:text-2xl">{value}</dd>
+                    </div>
+                  ))}
+                </dl>}
+                <div className="mt-auto flex flex-wrap items-center gap-4 pt-3 text-sm font-semibold">
+                  <a href={source} className="inline-flex items-center gap-1.5 hover:underline"><GithubIcon className="size-4" />Repo</a>
+                  {study && <Link className="inline-flex items-center gap-1 hover:underline" href={caseHref(slug)}>Case Study <ArrowUpRight size={16} /></Link>}
+                </div>
+              </div>
+            </LiquidCard>
+          );
+        })}
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Link href="/projects" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-blue-700 px-5 text-sm font-semibold text-white">View All GitHub Projects <ArrowUpRight size={16} /></Link>
+        {auth.authenticated && editMode && <Link href="/projects" className="text-sm font-semibold underline">Manage projects</Link>}
+        <div className="flex gap-4 text-sm font-semibold"><a href="/resume/download">Download r?sum?</a><a href="#contact">Contact</a></div>
+      </div>
+    </section>
+  );
+}
+
 const visuals = [Activity, Cpu, Radio, ChartNoAxesCombined];
 
 export function SelectedWork({ slugs }: { slugs: readonly string[] }) {
@@ -40,29 +128,9 @@ export function SelectedWork({ slugs }: { slugs: readonly string[] }) {
 }
 
 export function PortfolioShowcase() {
-  const [role, setRole] = useState<keyof typeof roles>("AI/ML");
-  const active = roles[role];
   return (
     <div id="selected-work" className="scroll-mt-28 space-y-5">
-      <section aria-labelledby="selected-work-title" className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 id="selected-work-title" className="text-2xl font-extrabold tracking-tight sm:text-3xl">Selected work</h2>
-          <div className="flex flex-wrap gap-2 text-sm">
-            <a href="/resume/download" className="liquid-pill rounded-full px-4 py-2 font-semibold">Download résumé</a>
-            <a href="#contact" className="liquid-pill rounded-full px-4 py-2 font-semibold">Contact</a>
-          </div>
-        </div>
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Explore portfolio by role">
-          {(Object.keys(roles) as (keyof typeof roles)[]).map((name) => (
-            <button type="button" key={name} aria-pressed={role === name} onClick={() => setRole(name)}
-              className={`min-h-11 rounded-full px-4 text-sm font-semibold ${role === name ? "bg-blue-700 text-white" : "liquid-pill"}`}>{name}</button>
-          ))}
-        </div>
-        <div aria-live="polite">
-          <Link className="mb-3 inline-flex items-center gap-2 text-sm font-semibold underline underline-offset-4" href={active.href}>{active.label} <ArrowUpRight aria-hidden="true" className="size-4" /></Link>
-          <SelectedWork slugs={active.slugs} />
-        </div>
-      </section>
+      <FeaturedWork />
       <ProjectWalkthrough slug="structure-x" compact />
       <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-current/15 liquid-glass p-4">
         <Award aria-hidden="true" className="size-5 shrink-0 text-blue-600 dark:text-sky-400" />

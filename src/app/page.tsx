@@ -2,7 +2,6 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { ProjectCover } from "@/components/ProjectCover";
 import { motion } from "framer-motion";
 import {
   ArrowRight,
@@ -18,22 +17,18 @@ import {
   Mail,
   Pencil,
   Phone,
-  Plus,
   Shield,
   ShieldCheck,
   Sparkles,
-  Trash2,
   Trophy,
 } from "lucide-react";
 import { usePortfolio } from "@/components/PortfolioProvider";
 import { LiquidCard } from "@/components/LiquidCard";
 import { RevealBlock } from "@/components/ScrollReveal";
 import { CodingStatsBoxes } from "@/components/CodingStatsBoxes";
-import { ProjectEditorModal } from "@/components/ProjectEditorModal";
 import { GithubIcon, LeetCodeIcon, LinkedinIcon } from "@/components/BrandIcons";
 import { getSkillProficiency, SkillIconBadge } from "@/components/SkillIcons";
 import { PortfolioShowcase } from "@/components/PortfolioShowcase";
-import { caseHref, getCaseStudy } from "@/lib/showcase";
 import { BuildProcessSection } from "@/components/BuildProcessSection";
 import { ContactMessageForm } from "@/components/ContactMessageForm";
 import { EditorialHeading } from "@/components/EditorialHeading";
@@ -41,9 +36,8 @@ import { LiveIstClock } from "@/components/LiveIstClock";
 import { CertificationsSection } from "@/components/CertificationsSection";
 import { InternshipsSection } from "@/components/InternshipsSection";
 import { HeroPortraitShowcase } from "@/components/HeroPortraitShowcase";
-import { ProjectItem } from "@/types/portfolio";
 
-const SECTIONS = ["hero", "selected-work", "proof", "projects", "internships", "certifications", "process", "skills", "contact"] as const;
+const SECTIONS = ["hero", "selected-work", "proof", "internships", "certifications", "process", "skills", "contact"] as const;
 const SKILL_TABS = ["All", "AI & Data", "DSA & Core", "Full-Stack", "Security & DevOps"] as const;
 
 const SANDBOX_SAMPLES = [
@@ -73,7 +67,6 @@ const SANDBOX_SAMPLES = [
 export default function HomePage() {
   const {
     content,
-    projects,
     leetcode,
     notify,
     setResumeModalOpen,
@@ -81,12 +74,9 @@ export default function HomePage() {
     setAuthModalOpen,
     auth,
     editMode,
-    setProjects,
   } = usePortfolio();
 
   const [activeSection, setActiveSection] = useState(0);
-  const [editingFeatured, setEditingFeatured] = useState<Partial<ProjectItem> | null>(null);
-  const [isNewFeatured, setIsNewFeatured] = useState(false);
   const [skillTab, setSkillTab] = useState<(typeof SKILL_TABS)[number]>("All");
   const [sandboxIdx, setSandboxIdx] = useState(0);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -142,10 +132,6 @@ export default function HomePage() {
       ? content.skills
       : content.skills.filter((s) => s.category === skillTab);
 
-  const priority = (slug: string) => slug === "structure-x" ? 0 : slug === "pransetu" ? 1 : 2;
-  const featuredProjects = projects.filter((p) => p.featured)
-    .sort((a, b) => priority(a.slug) - priority(b.slug))
-    .slice(0, 2);
   const lcPct = Math.round((leetcode.totalSolved / Math.max(1, leetcode.totalQuestions)) * 100);
 
   return (
@@ -295,146 +281,6 @@ export default function HomePage() {
         <RevealBlock variant="blur-focus">
           <CodingStatsBoxes />
         </RevealBlock>
-      </section>
-
-      {/* 3. FEATURED PROJECTS */}
-      <section id="projects" className="space-y-6">
-        <RevealBlock variant="clip-up">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="text-xs tabular-nums uppercase tracking-[0.2em] text-blue-400">
-              {content.sectionCopy?.featuredEyebrow || "Selected Work"}
-            </p>
-            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight mt-1">
-              <EditorialHeading text={content.sectionCopy?.featuredHeading || "Featured"} />
-            </h2>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {auth.authenticated && editMode && (
-              <button
-                type="button"
-                onClick={() => {
-                  setIsNewFeatured(true);
-                  setEditingFeatured({
-                    title: "",
-                    tagline: "",
-                    description: "",
-                    category: "AI/ML",
-                    techStack: ["Python", "Next.js"],
-                    githubUrl: content.contact.githubUrl,
-                    featured: true,
-                  });
-                }}
-                className="px-4 py-2 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center gap-1.5 transition"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Add Featured</span>
-              </button>
-            )}
-            <Link
-              href="/projects"
-              className="liquid-glass-blue glass-shimmer px-4 py-2 rounded-full text-xs font-semibold flex items-center gap-1.5"
-            >
-              <span>View All {projects.length} GitHub Projects</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
-        </div>
-        </RevealBlock>
-
-        {/* Featured Projects Grid */}
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-          {featuredProjects.map((proj, idx) => (
-            <RevealBlock key={proj.id} variant="spring-pop" delay={idx * 0.08}>
-            <LiquidCard data-project={proj.slug} className="p-6 flex flex-col justify-between gap-4 h-full">
-              <div className="space-y-3">
-                <ProjectCover slug={proj.slug} image={proj.bannerImage} />
-                <div className="flex items-center justify-between">
-                  <span className="liquid-pill px-2.5 py-0.5 rounded-full text-[10px] tabular-nums">
-                    {proj.category}
-                  </span>
-                  <span className="text-[11px] tabular-nums opacity-60">{proj.source}</span>
-                </div>
-                <h3 className="text-lg font-bold">{proj.title}</h3>
-                <p className="text-xs opacity-75 leading-relaxed line-clamp-3">{proj.tagline}</p>
-              </div>
-              <div className="space-y-3">
-                <div className="flex flex-wrap gap-1.5">
-                  {proj.techStack.slice(0, 4).map((t) => (
-                    <span
-                      key={t}
-                      className="liquid-pill px-2 py-0.5 rounded-full text-[10px] tabular-nums"
-                    >
-                      {t}
-                    </span>
-                  ))}
-                </div>
-                <div className="flex items-center justify-between pt-1">
-                  <div className="flex items-center gap-3">
-                    <a
-                      href={proj.githubUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-xs font-medium flex items-center gap-1 hover:text-blue-400 transition"
-                    >
-                      <GithubIcon className="w-3.5 h-3.5" />
-                      <span>Repo</span>
-                    </a>
-                    <Link
-                      href={caseHref(getCaseStudy(proj.slug)?.slug ?? "")}
-                      className="text-xs font-medium text-blue-400 flex items-center gap-1 hover:underline"
-                    >
-                      <span>{getCaseStudy(proj.slug) ? "Case Study" : "All Projects"}</span>
-                      <ArrowRight className="w-3 h-3" />
-                    </Link>
-                  </div>
-
-                  {auth.authenticated && editMode && (
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsNewFeatured(false);
-                          setEditingFeatured(proj);
-                        }}
-                        className="p-1.5 rounded-full bg-blue-500/20 text-blue-400 hover:bg-blue-500/30"
-                        title="Edit Featured Project"
-                      >
-                        <Pencil className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          const res = await fetch(
-                            `/api/projects?id=${encodeURIComponent(proj.id)}`,
-                            { method: "DELETE" }
-                          );
-                          const data = await res.json();
-                          if (res.ok && Array.isArray(data.projects)) {
-                            setProjects(data.projects);
-                            notify("Project removed / hidden", "info");
-                          }
-                        }}
-                        className="p-1.5 rounded-full bg-rose-500/20 text-rose-400 hover:bg-rose-500/30"
-                        title="Delete / Hide Project"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </LiquidCard>
-            </RevealBlock>
-          ))}
-        </div>
-
-        <ProjectEditorModal
-          project={editingFeatured}
-          isNew={isNewFeatured}
-          onClose={() => setEditingFeatured(null)}
-          onChange={setEditingFeatured}
-        />
       </section>
 
       {/* 3.4 MY INTERNSHIPS */}
