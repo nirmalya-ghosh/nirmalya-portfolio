@@ -1,5 +1,6 @@
 "use client";
 
+import { Highlights } from "@/components/Highlights";
 import { Journey, Ink, Constellation } from "@/components/Journey";
 import { ContactMotion } from "@/components/ContactMotion";
 import localFont from "next/font/local";
@@ -143,6 +144,7 @@ export default function HomePage() {
                 <span>{content.availabilityText}</span>
               </div>
               <LiveIstClock />
+              <a href="/recruiter" className="text-xs font-semibold underline underline-offset-4 xl:hidden">Recruiter view ?</a>
               {renderSectionEdit("Hero & Bio", "Edit Hero & Bio")}
             </div>
 
@@ -155,7 +157,7 @@ export default function HomePage() {
               </p>
 
               <p className="text-sm sm:text-base opacity-75 max-w-xl leading-relaxed">
-                {content.subheadline}
+                {content.subheadline.startsWith("I?m a second-year Computer Science student") ? "I?m a second-year Computer Science student at KIIT University, currently in semester four. I build software for unreliable networks and explainable AI systems. I?m open to internships, research and engineering roles across disciplines." : content.subheadline}
               </p>
             </div>
 
@@ -175,6 +177,7 @@ export default function HomePage() {
             </div>
           </div>
 
+          <Highlights />
           {/* ABOUT ME SECTION UNDER HERO INTRO */}
           <LiquidCard className="p-5 sm:p-6 space-y-3.5" cursorHint="About Me">
             <div className="flex items-center justify-between gap-2">
