@@ -117,6 +117,23 @@ function emailLocation(headers: Headers, position: unknown) {
   return { ...network, position: { latitude, longitude, accuracy } };
 }
 
+async function claimSessionEmail(data: Entry) {
+  // Uses a non-"visit-" prefix so lock rows never appear in history, counts, or Owner Insights.
+  const mailLockId = ["visitmail", data.visitor, data.session].join("-");
+  const res = await rows("select=id&on_conflict=id", {
+    method: "POST",
+    headers: { Prefer: "resolution=ignore-duplicates,return=representation" },
+    body: JSON.stringify({ id: mailLockId, data: {}, updated_at: data.at }),
+  });
+  const inserted = (await res.json()) as { id: string }[];
+  return inserted.length > 0 ? mailLockId : null;
+}
+
+async function releaseSessionEmail(mailLockId: string) {
+  const params = new URLSearchParams({ id: `eq.${mailLockId}` });
+  await rows(params.toString(), { method: "DELETE" }).catch(() => {});
+}
+
 async function notify(entry: Entry, location?: ReturnType<typeof emailLocation>) {
   const prefix = "visit-" + entry.visitor + "-";
   const visits = await count("id=like." + prefix + "*-start");
@@ -182,11 +199,15 @@ export async function POST(req: Request) {
     headers: { Prefer: "resolution=ignore-duplicates,return=representation" },
     body: JSON.stringify({ id, data: { ...data, bucket }, updated_at: data.at }),
   });
-  if ((await result.json()).length && recent < 20) {
+  // Only send one consolidated summary email per session; all other events are stored silently.
+  if ((await result.json()).length && data.kind === "summary" && recent < 20) {
     after(async () => {
+      let lockId: string | null = null;
       try {
-        await notify(data, location);
+        lockId = await claimSessionEmail(data);
+        if (lockId) await notify(data, location);
       } catch {
+        if (lockId) await releaseSessionEmail(lockId);
         console.error("Portfolio analytics notification failed");
       }
     });

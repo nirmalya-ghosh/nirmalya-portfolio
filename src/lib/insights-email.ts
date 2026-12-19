@@ -62,15 +62,13 @@ export function insightsEmail(entry: Entry, history: Entry[], visits: number, lo
   const active = sections.reduce((sum, [, seconds]) => sum + seconds, 0);
   const depth = Math.max(entry.depth, ...history.map((event) => event.depth));
   const clicks = history.flatMap((event) => event.clicks);
+  const paths: string[] = [];
+  for (const event of history) {
+    if (event.path && paths[paths.length - 1] !== event.path) paths.push(event.path);
+  }
+  if (!paths.length && entry.path) paths.push(entry.path);
   const visitor = entry.visitor.slice(0, 8);
-  const title =
-    entry.kind === "start"
-      ? visits > 1
-        ? "Returning visitor"
-        : "New visit"
-      : position
-        ? "Device location shared"
-        : entry.clicks[0] || "Visit update";
+  const title = visits > 1 ? "Returning visitor summary" : "New visit summary";
   const stamp = ist(entry.at);
   const country = /^[A-Z]{2}$/.test(entry.country)
     ? new Intl.DisplayNames(["en"], { type: "region" }).of(entry.country) || entry.country
@@ -83,7 +81,7 @@ export function insightsEmail(entry: Entry, history: Entry[], visits: number, lo
     ["Device location", coordinates],
     ["Accuracy", position ? "± " + Math.ceil(position.accuracy) + " m" : ""],
     ["Device", entry.device + " · " + entry.browser],
-    ["Page", entry.path],
+    ["Pages visited", paths.join(" → ")],
     ["Source", entry.source || "Direct"],
     ["Campaign", entry.campaign],
   ].filter(([, value]) => value);
@@ -96,7 +94,7 @@ export function insightsEmail(entry: Entry, history: Entry[], visits: number, lo
     country,
     entry.device,
     entry.browser,
-    entry.path,
+    paths.length > 1 ? paths.length + " pages" : paths[0],
     active ? time(active) + " active" : "",
   ]
     .filter(Boolean)
@@ -107,7 +105,7 @@ export function insightsEmail(entry: Entry, history: Entry[], visits: number, lo
     ...metrics.concat(details).map(([label, value]) => label + " — " + value),
     map,
     ...sections.map(([name, seconds]) => sectionName(name) + " — " + time(seconds)),
-    clicks.join(" → "),
+    clicks.slice(-20).join(" → "),
   ].join("\n");
 
   const html = `<!doctype html><html lang="en"><head>
@@ -146,8 +144,8 @@ export function insightsEmail(entry: Entry, history: Entry[], visits: number, lo
     ${
       clicks.length
         ? `<tr><td style="${divider}">
-      <h2 style="${heading}">Recent actions</h2>
-      <div style="font-size:14px;line-height:22px;color:#09696c">${escapeHtml(clicks.slice(-10).join(" → "))}</div>
+      <h2 style="${heading}">Actions taken</h2>
+      <div style="font-size:14px;line-height:22px;color:#09696c">${escapeHtml(clicks.slice(-20).join(" → "))}</div>
     </td></tr>`
         : ""
     }
