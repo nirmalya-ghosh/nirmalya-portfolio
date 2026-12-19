@@ -191,15 +191,15 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
           setThemeState("light");
           document.documentElement.setAttribute("data-theme", "light");
         }
-  
+
       } catch {
         document.documentElement.setAttribute("data-theme", "light");
       }
+      void refreshAll();
       updateMotion();
       updateDevice();
     });
     window.addEventListener("resize", updateDevice, { passive: true });
-    refreshAll();
     return () => { cancelAnimationFrame(frame); window.removeEventListener("resize", updateDevice); motionQuery.removeEventListener("change",updateMotion); };
   }, [refreshAll]);
 
