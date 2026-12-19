@@ -13,6 +13,7 @@ export function ProjectCover({ slug, eager = false, image, large = false }: Cove
   if (!src) return null;
   return (
     <Image
+      data-banner={eager || undefined}
       src={src}
       alt=""
       width={960}

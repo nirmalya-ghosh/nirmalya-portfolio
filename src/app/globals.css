@@ -739,3 +739,9 @@ samp,
   #projects [data-project]:hover {box-shadow:0 14px 36px #0a397326,inset 0 1px 1px #ffffff88}
 }
 :focus-visible {outline:3px solid light-dark(#064aba,#7dd3fc);outline-offset:4px}
+
+@media(prefers-reduced-motion:no-preference) {
+  main article header img[data-banner] {view-transition-name:project-banner}
+  ::view-transition-group(project-banner){animation-duration:.46s;animation-timing-function:cubic-bezier(.2,.75,.2,1)}
+  ::view-transition-image-pair(project-banner){overflow:clip;border-radius:1rem}
+}
