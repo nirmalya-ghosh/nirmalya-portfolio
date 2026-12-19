@@ -40,7 +40,6 @@ export const projectCovers: Readonly<Record<string, string | undefined>> = {
   "smartspend-ai": "/projects/covers/smartspend-ai.svg",
   "structure-x": "/structure-x-bridge.png",
   "structurex": "/structure-x-bridge.png",
-  "structurex_echelon_2026_teamdecoders": "/projects/covers/structurex_echelon_2026_teamdecoders.svg",
   "studysync": "/projects/covers/studysync.svg",
   "synaptix": "/projects/covers/synaptix.svg",
   "terra": "/projects/covers/terra.svg",

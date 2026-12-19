@@ -187,7 +187,7 @@ export async function getAllMergedProjects(includeHidden = false): Promise<Proje
             : ["GitHub"]),
       githubUrl: override.githubUrl || repo.html_url,
       liveUrl: override.liveUrl ?? (repo.homepage || undefined),
-      featured: override.featured ?? (slug === "pransetu" || (repo.stargazers_count > 0 && !["helioscope", "structurex_echelon_2026_teamdecoders"].includes(slug))),
+      featured: override.featured ?? (slug === "pransetu" || (repo.stargazers_count > 0 && slug !== "helioscope")),
       hidden: override.hidden ?? false,
       source: "github",
       stars: repo.stargazers_count,
@@ -207,6 +207,9 @@ export async function getAllMergedProjects(includeHidden = false): Promise<Proje
     ...project,
     bannerImage: project.bannerImage || projectCovers[project.slug.toLowerCase()],
   }));
-  const combined = [...custom, ...dedupedGithub];
+  // Exclude the retired submission from cached GitHub results as well.
+  const combined = [...custom, ...dedupedGithub].filter(
+    project => project.slug.toLowerCase() !== "structurex_echelon_2026_teamdecoders"
+  );
   return includeHidden ? combined : combined.filter((p) => !p.hidden);
 }

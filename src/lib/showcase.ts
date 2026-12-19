@@ -36,7 +36,7 @@ export const caseStudies: CaseStudy[] = [
     stack: ["Python", "FastAPI", "PyTorch", "XGBoost", "SHAP", "Plotly"],
     repo: `${github}/StructureX`, demo: "https://structurex.vercel.app/",
     evidence: [
-      { label: "Echelon submission repository", href: `${github}/StructureX_echelon_2026_TeamDecoders` },
+      { label: "Original Echelon submission", href: `${github}/StructureX/tree/echelon-2026-submission` },
       { label: "Analysis test script", href: `${github}/StructureX/blob/main/StructureX/scripts/test_analyze.py` },
       { label: "Sample telemetry generator", href: `${github}/StructureX/blob/main/StructureX/scripts/generate_sample_csv.py` },
     ],
