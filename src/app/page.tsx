@@ -1,8 +1,10 @@
 "use client";
 
+import localFont from "next/font/local";
 import React, { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import {
+  ArrowUp,
   ArrowUpRight,
   Brain,
   Check,
@@ -33,6 +35,12 @@ import { LiveIstClock } from "@/components/LiveIstClock";
 import { CertificationsSection } from "@/components/CertificationsSection";
 import { InternshipsSection } from "@/components/InternshipsSection";
 import { HeroPortraitShowcase } from "@/components/HeroPortraitShowcase";
+
+const signature = localFont({
+  src: "./fonts/allura-latin-400-normal.woff2",
+  weight: "400",
+  display: "swap",
+});
 
 const heroAction = "inline-flex min-h-12 items-center justify-center gap-2 whitespace-nowrap rounded-full px-3 @[480px]:px-4 font-sans text-sm font-semibold leading-5 tracking-[-0.01em] transition-colors hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-4";
 
@@ -219,6 +227,9 @@ export default function HomePage() {
                 </p>
               ))}
             </div>
+            <p className={`${signature.className} personal-signature text-[clamp(2.25rem,5vw,3.25rem)]`}>
+              {content.fullName}
+            </p>
           </LiquidCard>
         </motion.div>
 
@@ -613,28 +624,37 @@ export default function HomePage() {
         </div>
 
         {/* Footer */}
-        <footer className="liquid-glass rounded-3xl px-6 py-4 flex flex-wrap items-center justify-between gap-3 text-xs opacity-80">
-          <span>
-            {content.sectionCopy?.footerText || `Designed & Built by ${content.fullName} © 2026`}
-          </span>
-          <div className="flex items-center gap-3 tabular-nums text-[11px]">
-            {renderSectionEdit("Headings & Footer", "Edit Footer")}
-            <span className="hidden sm:inline">↑↓ Sections · ⌘K Palette · Ctrl+` Terminal</span>
-            <button
-              type="button"
-              onClick={() => window.dispatchEvent(new Event("ng:open-cookie-consent"))}
-              className="liquid-pill px-3 py-1 rounded-full hover:bg-white/10"
-            >
-              Cookies
-            </button>
-            <button
-              type="button"
-              onClick={() => setAuthModalOpen(true)}
-              className="liquid-pill px-3 py-1 rounded-full flex items-center gap-1.5 hover:bg-white/10"
-            >
-              <Lock className="w-3 h-3" />
-              <span>{auth.authenticated ? "Owner Studio" : "Developer Login"}</span>
-            </button>
+        <footer className="liquid-glass rounded-3xl px-5 sm:px-8">
+          <div className="border-b border-current/20 py-8 text-center sm:py-12">
+            <p className={`${signature.className} personal-signature text-[clamp(2.75rem,12vw,9.5rem)]`}>
+              {content.fullName}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-4 py-5 text-xs font-medium">
+            <span>
+              {content.sectionCopy?.footerText || `Designed & Built by ${content.fullName} © 2026`}
+            </span>
+            <div className="flex flex-wrap items-center gap-3 tabular-nums text-[11px]">
+              {renderSectionEdit("Headings & Footer", "Edit Footer")}
+              <a href="#hero" className="inline-flex min-h-10 items-center gap-1 font-semibold">
+                Back to top <ArrowUp size={14} aria-hidden />
+              </a>
+              <button
+                type="button"
+                onClick={() => window.dispatchEvent(new Event("ng:open-cookie-consent"))}
+                className="liquid-pill px-3 py-1 rounded-full hover:bg-white/10"
+              >
+                Cookies
+              </button>
+              <button
+                type="button"
+                onClick={() => setAuthModalOpen(true)}
+                className="liquid-pill px-3 py-1 rounded-full flex items-center gap-1.5 hover:bg-white/10"
+              >
+                <Lock className="w-3 h-3" />
+                <span>{auth.authenticated ? "Owner Studio" : "Developer Login"}</span>
+              </button>
+            </div>
           </div>
         </footer>
       </section>
