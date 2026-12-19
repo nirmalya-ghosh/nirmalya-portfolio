@@ -23,11 +23,14 @@
 .journey li[data-active] .liquid-glass {border-color:light-dark(#fff,#73dfff);box-shadow:0 8px 32px #0066ff26,inset 0 0 0 1px #ffffff75}
 .journey-entry:hover{transform:translateY(-4px)}
 .gold-icon {color:light-dark(#845000,#fcd34d)}
-.ink {width:min(100%,320px);overflow:visible}
+.signature-replay {display:block;width:min(100%,320px);border-radius:1rem}
+.signature-replay.centered {width:100%;margin:auto}
+.signature-replay:focus-visible {outline:2px solid currentColor;outline-offset:4px}
+.ink {display:block;width:100%;overflow:visible}
 .ink.large {width:min(100%,920px);margin:auto}
-.ink path {stroke-dasharray:1;stroke-dashoffset:1}
+.ink path {stroke-dasharray:1 2;stroke-dashoffset:1;opacity:0}
 .ink.written path {animation:write-signature 1.8s cubic-bezier(.37,.05,.46,.96) forwards}
-@keyframes write-signature{to{stroke-dashoffset:0}}
+@keyframes write-signature{from{opacity:0;stroke-dashoffset:1} 4%{opacity:1} to{opacity:1;stroke-dashoffset:0}}
 .network-node{background:light-dark(#e2efff,#192a45);border:1px solid #ffffff66;transition:box-shadow .25s,background .25s}
 .network-node[data-related=true]{box-shadow:0 0 13px #007aff77;border-color:light-dark(#1463ac,#38bdf8)}
 .network-node[aria-pressed=true]{background:#164bc4;color:white}
@@ -51,11 +54,11 @@
   .journey li::after{margin-top:-6px}
   .journey-date,.journey li:nth-child(even) .journey-date{display:block;text-align:left;margin-top:.5rem}
 }
-.reduced-motion .ink path{stroke-dashoffset:0;animation:none}
+.reduced-motion .ink path{opacity:1;stroke-dashoffset:0;animation:none}
 .reduced-motion .journey-entry,.reduced-motion .spotlight::after{transition:none;transform:none}
 .reduced-motion .spotlight::after{display:none}
 @media(prefers-reduced-motion:reduce){
-  .ink path{stroke-dashoffset:0!important;animation:none!important}
+  .ink path{opacity:1;stroke-dashoffset:0!important;animation:none!important}
   .network-lit,.credential-link::before,.activity-week{animation:none!important}
 }
 .magnetic-link{transition:translate .18s ease-out}
@@ -112,7 +115,7 @@
 .journey{overflow-x:clip;padding-inline:.5rem;overflow-clip-margin:6px}
 @media(max-width:767px){.journey{padding-left:0}}
 
-.ink.already-signed path {stroke-dashoffset:0;animation:none}
+.ink.already-signed path {opacity:1;stroke-dashoffset:0;animation:none}
 .process-rail li:not(:last-child)::before {transition:background .4s,opacity .4s}
 [data-theme=dark] .journey .liquid-glass {background-color:#0b183d75}
 @media (max-width:767px) {
@@ -129,6 +132,3 @@
   .site-footer > div:first-child > div {grid-column:1/-1}
 }
 @media (max-width:400px){.site-footer nav :is(a,button){font-size:.8rem}}
-@media (prefers-reduced-motion:no-preference){
-  .ink.written path {animation-fill-mode:both}
-}
