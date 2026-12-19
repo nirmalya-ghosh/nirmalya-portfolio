@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { Activity, ArrowUpRight, Award, Cpu, Radio, ChartNoAxesCombined } from "lucide-react";
@@ -29,21 +30,17 @@ function ProjectPreview({ slug }: { slug: string }) {
       </div>
     );
   }
+  if (slug === "structure-x") {
+    return (
+      <Image src="/structure-x-bridge.png" width={1672} height={941} alt=""
+        sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+        className="mb-3 h-auto w-full rounded-xl" />
+    );
+  }
   return (
     <svg aria-hidden="true" viewBox="0 0 240 48" preserveAspectRatio="none" className="mb-3 h-12 w-full rounded-xl bg-blue-500/10 text-blue-700 dark:text-sky-300">
-      {slug === "structure-x" ? (
-        <>
-          <path d="M0 12H240M0 24H240M0 36H240M40 0V48M80 0V48M120 0V48M160 0V48M200 0V48" stroke="currentColor" opacity=".2" />
-          <path d="M14 39L76 36L111 24L149 28L216 10" fill="none" stroke="currentColor" strokeWidth="2" />
-          <circle cx="149" cy="28" r="7" stroke="currentColor" fill="none" opacity=".4" /><circle cx="149" cy="28" r="3" fill="currentColor" />
-          <circle cx="216" cy="10" r="4" fill="currentColor" />
-        </>
-      ) : (
-        <>
-          <path d="M0 24H240" stroke="currentColor" opacity=".2" />
-          <path d="M0 25Q8 31 16 24T30 23L37 10L44 36L50 24Q69 14 87 24T112 23L120 11L127 36L135 24Q151 16 167 24T190 23L197 10L204 35L212 24Q226 16 240 24" fill="none" stroke="currentColor" strokeWidth="2" />
-        </>
-      )}
+      <path d="M0 24H240" stroke="currentColor" opacity=".2" />
+      <path d="M0 25Q8 31 16 24T30 23L37 10L44 36L50 24Q69 14 87 24T112 23L120 11L127 36L135 24Q151 16 167 24T190 23L197 10L204 35L212 24Q226 16 240 24" fill="none" stroke="currentColor" strokeWidth="2" />
     </svg>
   );
 }

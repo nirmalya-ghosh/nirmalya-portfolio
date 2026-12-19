@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArchitectureExplorer, ProjectWalkthrough } from "@/components/ProjectWalkthrough";
@@ -20,7 +21,15 @@ export default async function CaseStudyPage({ params }: RouteProps) {
       <header className="space-y-4">
         <Link href="/projects" className="text-sm font-semibold underline underline-offset-4">All projects</Link>
         <p className="text-sm font-semibold">{study.field}</p>
-        <h1 className="text-4xl font-extrabold tracking-tight sm:text-6xl">{study.title}</h1>
+        {study.slug === "structure-x" ? (
+          <h1>
+            <Image src="/structure-x-bridge.png" width={1672} height={941}
+              alt="Structure-X ? AI for Infrastructure Risk" loading="eager"
+              sizes="(min-width: 896px) 896px, 100vw" className="h-auto w-full rounded-3xl" />
+          </h1>
+        ) : (
+          <h1 className="text-4xl font-extrabold tracking-tight sm:text-6xl">{study.title}</h1>
+        )}
         <p className="max-w-2xl text-lg">{study.summary}</p>
         <div className="flex flex-wrap gap-2">
           <a className="liquid-pill rounded-full px-4 py-2 text-sm font-semibold" href={study.repo}>View repository</a>
