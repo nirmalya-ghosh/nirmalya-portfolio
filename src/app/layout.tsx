@@ -54,7 +54,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" data-theme="light" className={`${inter.variable} ${instrumentSerif.variable} antialiased`}>
+    <html lang="en" data-scroll-behavior="smooth" data-theme="light" className={`${inter.variable} ${instrumentSerif.variable} antialiased`}>
       <body className="min-h-screen flex flex-col selection:bg-blue-500/30">
         <PortfolioProvider>
           <LiquidGlassFilter />

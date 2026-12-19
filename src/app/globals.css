@@ -95,7 +95,6 @@
 }
 
 html {
-  scroll-behavior: smooth;
   overflow-x: clip;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
@@ -721,3 +720,9 @@ samp,
 .personal-mark:hover {
   color: light-dark(#0049c0, #80caff);
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not(:has(.reduced-motion)) { scroll-behavior: smooth; }
+}
+
+:where(main [id]) { scroll-margin-top: 5rem; }

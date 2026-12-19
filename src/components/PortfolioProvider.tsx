@@ -1,10 +1,8 @@
 "use client";
 
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { AlertCircle, CheckCircle2, Info } from "lucide-react";
-import Lenis from "lenis";
 import {
   CertificationAchievement,
   LeetCodeStats,
@@ -73,7 +71,6 @@ interface PortfolioContextValue {
 const PortfolioContext = createContext<PortfolioContextValue | null>(null);
 
 export function PortfolioProvider({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname();
   const [theme, setThemeState] = useState<ThemeMode>("light");
   const [deviceType, setDeviceType] = useState<"mobile" | "tablet" | "desktop">("desktop");
   const [isTouchDevice, setIsTouchDevice] = useState(false);
@@ -102,7 +99,6 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [lastKeyPulse, setLastKeyPulse] = useState(0);
   const [lastClick, setLastClick] = useState<{ x: number; y: number; time: number } | null>(null);
-  const lenisRef = React.useRef<Lenis | null>(null);
 
   const notify = useCallback((text: string, tone: "info" | "success" | "error" = "info") => {
     const id = Date.now() + Math.floor(Math.random() * 1000);
@@ -231,35 +227,6 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
       // ignore
     }
   }, [notify]);
-
-  // Smooth inertia scroll via Lenis
-  useEffect(() => {
-    if (reducedMotion) return;
-    const lenis = new Lenis({
-      duration: 1.1,
-      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-      smoothWheel: true,
-    });
-    lenisRef.current = lenis;
-
-    let rafId = 0;
-    const raf = (time: number) => {
-      lenis.raf(time);
-      rafId = requestAnimationFrame(raf);
-    };
-    rafId = requestAnimationFrame(raf);
-
-    return () => {
-      cancelAnimationFrame(rafId);
-      lenis.destroy();
-      lenisRef.current = null;
-    };
-  }, [reducedMotion]);
-
-  useEffect(() => {
-    lenisRef.current?.scrollTo(0, { immediate: true });
-    window.scrollTo(0, 0);
-  }, [pathname]);
 
   // Require fresh Google + Biometric verification whenever leaving/reloading a verified or pending session
   useEffect(() => {
