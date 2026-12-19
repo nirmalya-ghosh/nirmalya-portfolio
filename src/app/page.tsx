@@ -124,6 +124,7 @@ export default function HomePage() {
               <span>{content.availabilityText}</span>
             </div>
             <LiveIstClock compact />
+            <a href="/recruiter" className="text-xs font-semibold underline underline-offset-4 xl:hidden">Recruiter view ?</a>
             {renderSectionEdit("Hero & Bio", "Edit Hero & Bio")}
           </div>
           <HeroPortraitShowcase mobilePoster />
@@ -565,6 +566,7 @@ export default function HomePage() {
           </div>
           <nav aria-label="Footer navigation">
             <h3>Explore</h3>
+            <a href="/recruiter">Recruiter view</a>
             <a href="#projects">Featured work</a>
             <a href="#journey">Engineering journey</a>
             <a href="#skills">Technical skills</a>

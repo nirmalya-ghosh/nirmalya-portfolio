@@ -56,6 +56,7 @@ export function NavbarDock() {
             {content.brandMark === "NG" ? "© nirmalya" : content.brandMark}
           </Link>
 
+          <Link href="/recruiter" className="shrink-0 text-xs font-semibold px-2 py-2 hidden xl:block">Recruiter view ?</Link>
           {/* Desktop & Tablet Route Links */}
           <div className="hidden md:flex items-center gap-1 mx-1">
             {NAV_ITEMS.map((item) => {
