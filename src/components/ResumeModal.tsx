@@ -5,9 +5,21 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Download, ExternalLink, X } from "lucide-react";
 import { usePortfolio } from "./PortfolioProvider";
 
+import { useEffect, useState } from "react";
+
 export function ResumeModal() {
   const { resumeModalOpen, setResumeModalOpen, content } = usePortfolio();
 
+  const [modified,setModified]=useState("");
+  useEffect(()=>{
+    if(!resumeModalOpen)return;
+    const abort=new AbortController();
+    fetch("/resume/download",{method:"HEAD",signal:abort.signal}).then(res=>{
+      const date=res.headers.get("last-modified");
+      setModified(date?new Date(date).toLocaleDateString("en-GB",{dateStyle:"medium"}):"");
+    }).catch(()=>{});
+    return ()=>abort.abort();
+  },[resumeModalOpen,content.contact.resumeUrl]);
   return (
     <AnimatePresence>
       {resumeModalOpen && (
@@ -25,15 +37,15 @@ export function ResumeModal() {
             onClick={(e) => e.stopPropagation()}
             className="liquid-glass-strong rounded-3xl w-full max-w-4xl h-[82vh] flex flex-col overflow-hidden"
           >
-            <div className="px-5 py-3.5 border-b border-current/10 flex items-center justify-between">
+            <div className="px-4 py-3 border-b border-current/10 flex flex-wrap gap-2 items-center justify-between">
               <div>
                 <h3 className="text-sm font-bold">{content.fullName} — Resume</h3>
-                <p className="text-[11px] opacity-65">B.Tech CSE (&apos;29) · KIIT Bhubaneswar</p>
+                <p className="text-[11px] opacity-65">B.Tech CSE (&apos;29) · KIIT Bhubaneswar{modified && " · PDF updated "+modified}</p>
               </div>
               <div className="flex items-center gap-2">
                 <a
                   data-resume-download="true"
-                  href={content.contact.resumeUrl}
+                  href="/resume/download"
                   target="_blank"
                   rel="noreferrer"
                   className="px-3 py-1.5 rounded-full bg-blue-600 text-white text-xs font-medium flex items-center gap-1.5"

@@ -91,8 +91,9 @@ export default function HomePage() {
     return ()=>window.removeEventListener("keydown",jump);
   },[]);
 
-  const copyValue = (label: string, val: string) => {
-    navigator.clipboard?.writeText(val);
+  const copyValue = async (label: string, val: string) => {
+    try { await navigator.clipboard.writeText(val); }
+    catch { notify("Copy unavailable. Select the text to copy it manually.", "error"); return; }
     setCopiedKey(label);
     notify(`${label} copied!`, "success");
     setTimeout(() => setCopiedKey(null), 1800);
