@@ -43,7 +43,9 @@ export default async function CaseStudyPage({ params }: RouteProps) {
         {[
           ["The problem", study.problem], ["What I built", study.role], ["The design decision", study.decision], ["Limitations", study.limitation],
         ].map(([title, body]) => (
-          <section key={title} className="rounded-2xl border border-current/15 bg-[var(--glass-bg-strong)] p-4 sm:p-5">
+          <section key={title} className={study.slug === "structure-x"
+            ? "liquid-glass rounded-3xl p-5 sm:p-6"
+            : "rounded-2xl border border-current/15 bg-[var(--glass-bg-strong)] p-4 sm:p-5"}>
             <h2 className="text-lg font-bold">{title}</h2><p className="mt-2 text-sm leading-relaxed">{body}</p>
             {title === "What I built" && <p className="mt-3 text-xs font-semibold">{study.team}</p>}
           </section>
