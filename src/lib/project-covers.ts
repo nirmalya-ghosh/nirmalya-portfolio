@@ -27,7 +27,7 @@ export const projectCovers: Readonly<Record<string, string | undefined>> = {
   "nutrivisionai": "/projects/covers/nutrivisionai.svg",
   "obsidian-security-multiplex": "/projects/covers/obsidian-security-multiplex.svg",
   "oibsip_webdeveploment_taskno-2_nirmalyaghosh": "/projects/covers/oibsip_webdeveploment_taskno-2_nirmalyaghosh.svg",
-  "pransetu": "/projects/covers/pransetu.svg",
+  "pransetu": "/pransetu-flood-response.png",
   "predictive-modeling-ml-project": "/projects/covers/predictive-modeling-ml-project.svg",
   "projects": "/projects/covers/projects.svg",
   "quantityflow": "/projects/covers/quantityflow.svg",

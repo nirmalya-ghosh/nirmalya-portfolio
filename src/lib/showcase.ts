@@ -76,12 +76,12 @@ export const caseStudies: CaseStudy[] = [
     team: "Team Decoders · Smart India Hackathon 2026 project",
     decision: "Use a stable SOS identifier and explicit delivery states so retries can reference the same record and the app can communicate progress.",
     limitation: "Local storage or a nearby relay does not guarantee receipt. Server delivery needs a reachable gateway. The walkthrough is a simulation of the documented flow.",
-    stack: ["Kotlin", "Android", "React", "FastAPI", "Supabase"],
-    repo: `${github}/PRANSETU-sih-26`, demo: "https://pransetu-v1.vercel.app/",
+    stack: ["Kotlin", "Jetpack Compose", "Room", "Supabase", "TypeScript"],
+    repo: `${github}/PRANSETU`, demo: "https://pransetu-command.vercel.app/",
     evidence: [
-      { label: "Merged architecture PR", href: `${github}/PRANSETU-sih-26/pull/1` },
-      { label: "Android CI workflow", href: `${github}/PRANSETU-sih-26/actions/workflows/android-build.yml` },
-      { label: "SOS protocol", href: `${github}/PRANSETU-sih-26/blob/main/docs/sos-protocol.md` },
+      { label: "Merged architecture PR", href: `${github}/PRANSETU/pull/1` },
+      { label: "Android CI workflow", href: `${github}/PRANSETU/actions/workflows/android-build.yml` },
+      { label: "SOS protocol", href: `${github}/PRANSETU/blob/main/docs/sos-protocol.md` },
     ],
     stages: [
       { title: "Save locally", input: "A citizen’s SOS request", output: "Persistent local record with a stable ID", path: `${android}/data/repository/RoomSosRepository.kt` },

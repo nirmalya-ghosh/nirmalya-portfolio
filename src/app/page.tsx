@@ -142,7 +142,10 @@ export default function HomePage() {
       ? content.skills
       : content.skills.filter((s) => s.category === skillTab);
 
-  const featuredProjects = projects.filter((p) => p.featured).slice(0, 3);
+  const priority = (slug: string) => slug === "structure-x" ? 0 : slug === "pransetu" ? 1 : 2;
+  const featuredProjects = projects.filter((p) => p.featured)
+    .sort((a, b) => priority(a.slug) - priority(b.slug))
+    .slice(0, 2);
   const lcPct = Math.round((leetcode.totalSolved / Math.max(1, leetcode.totalQuestions)) * 100);
 
   return (
@@ -340,7 +343,7 @@ export default function HomePage() {
         </RevealBlock>
 
         {/* Featured Projects Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           {featuredProjects.map((proj, idx) => (
             <RevealBlock key={proj.id} variant="spring-pop" delay={idx * 0.08}>
             <LiquidCard data-project={proj.slug} className="p-6 flex flex-col justify-between gap-4 h-full">

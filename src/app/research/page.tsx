@@ -55,7 +55,7 @@ export default function ResearchPage() {
       <section id="contributions" aria-labelledby="contributions-title" className="scroll-mt-28 space-y-3">
         <h2 id="contributions-title" className="text-2xl font-bold">Public repository contributions</h2>
         <p className="max-w-2xl leading-relaxed">My merged PR set out PRANSETU’s offline SOS states, localization contract, and testing strategy before the Android implementation.</p>
-        <a className="text-sm font-semibold underline underline-offset-4" href="https://github.com/nirmalya-ghosh/PRANSETU-sih-26/pull/1">View the merged architecture PR</a>
+        <a className="text-sm font-semibold underline underline-offset-4" href="https://github.com/nirmalya-ghosh/PRANSETU/pull/1">View the merged architecture PR</a>
       </section>
       <section id="technical-notes" aria-labelledby="notes-title" className="scroll-mt-28 space-y-4">
         <h2 id="notes-title" className="text-2xl font-bold">Technical notes</h2>

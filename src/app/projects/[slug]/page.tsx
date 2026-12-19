@@ -42,7 +42,7 @@ export default async function CaseStudyPage({ params }: RouteProps) {
           <p className="max-w-2xl leading-relaxed">{study.summary}</p>
           <div className="flex flex-wrap items-center gap-2 text-sm font-semibold">
             <a className="rounded-full bg-blue-700 px-5 py-3 text-white" href="#walkthrough">{study.slug === "aadhaarinsight-pro" ? "Explore results" : "Try the walkthrough"}</a>
-            {study.demo && <a className="liquid-pill inline-flex items-center gap-2 rounded-full px-4 py-3" href={study.demo}>Live project <ArrowUpRight size={16} /></a>}
+            {study.demo && <a className="liquid-pill inline-flex items-center gap-2 rounded-full px-4 py-3" href={study.demo}>{study.slug === "pransetu" ? "Operator sign-in" : "Live project"} <ArrowUpRight size={16} /></a>}
             <a className="inline-flex items-center gap-2 px-3 py-3" href={study.repo}><Code2 size={17} /> Source code</a>
           </div>
         </div>

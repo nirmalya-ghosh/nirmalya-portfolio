@@ -1,5 +1,6 @@
 import { ProjectItem } from "@/types/portfolio";
 import { projectCovers } from "./project-covers";
+import { getCaseStudy } from "./showcase";
 import { readStore } from "./storage";
 
 interface GitHubRepoApi {
@@ -156,6 +157,8 @@ export async function getAllMergedProjects(includeHidden = false): Promise<Proje
   const githubProjects: ProjectItem[] = repos.map((repo) => {
     const key = `gh-${repo.id}`;
     const override = store.githubOverrides[key] || store.githubOverrides[repo.name] || {};
+    const slug = repo.name.toLowerCase();
+    const emergency = slug === "pransetu" ? getCaseStudy(slug) : undefined;
     const inferredTags = [
       ...(repo.language ? [repo.language] : []),
       ...(repo.topics || []).slice(0, 5),
@@ -163,14 +166,14 @@ export async function getAllMergedProjects(includeHidden = false): Promise<Proje
 
     return {
       id: key,
-      slug: repo.name.toLowerCase(),
+      slug,
       title: override.title || formatRepoTitle(repo.name),
       tagline:
-        override.tagline ||
+        override.tagline || emergency?.summary ||
         repo.description ||
         `${repo.language || "Software"} repository from github.com/${username}`,
       description:
-        override.description ||
+        override.description || emergency?.summary ||
         repo.description ||
         `Open-source repository (${repo.full_name}) built with ${repo.language || "modern tooling"}.`,
       bannerImage: override.bannerImage || projectCovers[repo.name.toLowerCase()],
@@ -179,12 +182,12 @@ export async function getAllMergedProjects(includeHidden = false): Promise<Proje
       techStack:
         override.techStack && override.techStack.length > 0
           ? override.techStack
-          : inferredTags.length > 0
+          : emergency?.stack ?? (inferredTags.length > 0
             ? inferredTags
-            : ["GitHub"],
+            : ["GitHub"]),
       githubUrl: override.githubUrl || repo.html_url,
       liveUrl: override.liveUrl ?? (repo.homepage || undefined),
-      featured: override.featured ?? repo.stargazers_count > 0,
+      featured: override.featured ?? (slug === "pransetu" || (repo.stargazers_count > 0 && !["helioscope", "structurex_echelon_2026_teamdecoders"].includes(slug))),
       hidden: override.hidden ?? false,
       source: "github",
       stars: repo.stargazers_count,
