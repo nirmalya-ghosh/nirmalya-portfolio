@@ -12,7 +12,7 @@ import { TerminalOverlay } from "@/components/TerminalOverlay";
 import { OwnerAuthModal } from "@/components/OwnerAuthModal";
 import { AssistantDrawer } from "@/components/AssistantDrawer";
 import { ResumeModal } from "@/components/ResumeModal";
-import { OwnerInlineBar } from "@/components/OwnerInlineBar";
+import { OwnerTools } from "@/components/OwnerTools";
 import { VisitTracker } from "@/components/VisitTracker";
 import { CookieConsent } from "@/components/CookieConsent";
 import { LiquidGlassFilter } from "@/components/LiquidGlassFilter";
@@ -65,12 +65,13 @@ export default function RootLayout({
       <body className="min-h-screen flex flex-col selection:bg-blue-500/30">
         <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(person)}} />
         <PortfolioProvider>
+          <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[150] focus:bg-blue-800 focus:text-white focus:p-3">Skip to content</a>
           <LiquidGlassFilter />
           <InteractiveBackground />
           <MagneticCursor />
           <ClickBurstOverlay />
           <NavbarDock />
-          <main className="portfolio-main min-w-0 flex-1 pb-32 md:pb-28 max-w-6xl w-full mx-auto">
+          <main id="main" tabIndex={-1} className="portfolio-main min-w-0 flex-1 pb-32 md:pb-28 max-w-6xl w-full mx-auto">
             {children}
           </main>
           <CommandPalette />
@@ -78,7 +79,7 @@ export default function RootLayout({
           <OwnerAuthModal />
           <AssistantDrawer />
           <ResumeModal />
-          <OwnerInlineBar />
+          <OwnerTools />
           <CookieConsent />
           <VisitTracker />
         </PortfolioProvider>
