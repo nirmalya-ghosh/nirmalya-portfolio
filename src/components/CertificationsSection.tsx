@@ -220,8 +220,6 @@ export function CertificationsSection() {
   const [inlinePdfPreview, setInlinePdfPreview] = useState(false);
 
   // Owner Add/Edit Modal State
-  const [paused, setPaused] = useState(false);
-  const {reducedMotion}=usePortfolio();
   const [editing, setEditing] = useState<Partial<CertificationAchievement> | null>(null);
   const [isNew, setIsNew] = useState(false);
   const [uploadingImg, setUploadingImg] = useState(false);
@@ -392,7 +390,7 @@ export function CertificationsSection() {
     : { viewUrl: null, embedUrl: null, isGoogleDrive: false };
 
   return (
-    <section id="certifications" className={paused || modalOpen ? "space-y-6 cert-paused" : "space-y-6"}>
+    <section id="certifications" className={modalOpen ? "space-y-6 cert-paused" : "space-y-6"}>
       <RevealBlock variant="clip-up">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="space-y-1">
@@ -472,11 +470,9 @@ export function CertificationsSection() {
           ) : (
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-end gap-2">
-                {!reducedMotion && <button type="button" className="liquid-pill rounded-full px-4 py-2 text-xs font-semibold" onClick={()=>setPaused(!paused)}>{paused?"Play gallery":"Pause gallery"}</button>}
                 {([-1,1] as const).map(dir=><button type="button" key={dir} className="liquid-pill rounded-full p-2" aria-label={dir===1?"Next certificate":"Previous certificate"} onClick={()=>{
                   const tracks=document.querySelectorAll<HTMLElement>("#certifications .cert-marquee-track");
                   if(!tracks[0])return;
-                  setPaused(true);
                   tracks.forEach((track,i)=>{
                     const anim=track.getAnimations()[0];
                     if(!anim){track.parentElement?.scrollBy({left:dir*240});return;}

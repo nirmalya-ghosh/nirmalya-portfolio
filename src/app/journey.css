@@ -40,7 +40,7 @@
 .spotlight:hover,.spotlight:focus-within {border-color:#edb738;box-shadow:0 8px 26px #e8ac3440}
 .spotlight::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 38%,#ffedb74d,transparent 62%);transform:translateX(-120%);pointer-events:none}
 .spotlight:hover::after,.spotlight:focus-within::after{transition:transform .85s;transform:translateX(120%)}
-.cert-marquee-row:is(:hover,:focus-within) .cert-marquee-track,.cert-paused .cert-marquee-track{animation-play-state:paused}
+.cert-marquee-row:has(button:focus-visible) .cert-marquee-track,.cert-paused .cert-marquee-track{animation-play-state:paused}
 .cert-marquee-row button:hover{transform:perspective(900px) rotateY(-5deg) translateY(-3px)}
 .credential-link::before{content:"";width:7px;height:7px;border-radius:50%;background:#10b981;animation:beacon 2s 2}
 @keyframes beacon{50%{box-shadow:0 0 0 5px #10b98140}}
