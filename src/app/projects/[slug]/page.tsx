@@ -15,7 +15,10 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: RouteProps) {
   const study = getCaseStudy((await params).slug);
   if (!study) notFound();
-  return { title: `${study.title} Case Study · Nirmalya Ghosh`, description: study.summary };
+  const title=study.title+" · Nirmalya Ghosh";
+  const images=["/share/"+study.slug];
+  return {title,description:study.summary,alternates:{canonical:"/projects/"+study.slug},
+    openGraph:{title,description:study.summary,images},twitter:{card:"summary_large_image",title,images}};
 }
 export default async function CaseStudyPage({ params }: RouteProps) {
   const study = getCaseStudy((await params).slug);

@@ -36,14 +36,21 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
+const origin="https://nirmalya-portfolio.vercel.app";
+const person={"@context":"https://schema.org","@type":"Person",name:"Nirmalya Ghosh",url:origin,
+  image:origin+"/nirmalya-cutout.png",affiliation:{"@type":"CollegeOrUniversity",name:"KIIT University"},
+  sameAs:["https://github.com/nirmalya-ghosh","https://www.linkedin.com/in/nirmalya-ghosh-422569377/","https://leetcode.com/u/nirmalya2127/"]};
 export const metadata: Metadata = {
+  metadataBase:new URL(origin),
+  twitter:{card:"summary_large_image",images:["/share/profile"]},
   title: "Nirmalya Ghosh — Cybersecurity, AI/ML & Software Engineering",
   description:
     "Second-year B.Tech CSE student at KIIT, semester 4. Open to internships, research and engineering opportunities.",
   openGraph: {
     title: "Nirmalya Ghosh — Cybersecurity, AI/ML & Software Engineering",
     description:
-      "Apple Liquid Glass interactive 3D portfolio featuring live GitHub projects, LeetCode Knight stats, and LinkedIn certifications.",
+      "Explore PRANSETU, StructureX and Vitalis, technical notes and verified credentials.",
+    images:["/share/profile"],
     type: "website",
   },
 };
@@ -56,6 +63,7 @@ export default function RootLayout({
   return (
     <html lang="en" data-scroll-behavior="smooth" data-theme="light" className={`${inter.variable} ${instrumentSerif.variable} antialiased`}>
       <body className="min-h-screen flex flex-col selection:bg-blue-500/30">
+        <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(person)}} />
         <PortfolioProvider>
           <LiquidGlassFilter />
           <InteractiveBackground />
