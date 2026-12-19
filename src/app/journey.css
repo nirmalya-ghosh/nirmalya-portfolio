@@ -132,3 +132,15 @@
   .site-footer > div:first-child > div {grid-column:1/-1}
 }
 @media (max-width:400px){.site-footer nav :is(a,button){font-size:.8rem}}
+
+.ink .ink-tail {opacity:.52;stroke:none}
+@media(prefers-reduced-motion:no-preference){
+  .ink.written .ink-tail { animation:sign-tail .52s 3.08s cubic-bezier(.16,.76,.22,1) both }
+  @keyframes sign-tail {
+    from {clip-path:inset(0 100% 0 0);opacity:0}
+    65% {opacity:.72}
+    to {clip-path:inset(0);opacity:.52}
+  }
+  .ink-tail {transform-box:fill-box}
+  .reduced-motion .ink.written .ink-tail {animation:none}
+}

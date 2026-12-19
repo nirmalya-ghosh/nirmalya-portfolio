@@ -150,6 +150,7 @@ export function Ink({name,font,large=false}:{name:string;font:string;large?:bool
         }) : <path d="M-90 67 H710" strokeWidth="143" pathLength="1" />}
       </g>
     </mask></defs>
+    {large && name.trim()==="Nirmalya Ghosh" && <path className="ink-tail" fill="currentColor" stroke="none" d="M446 108 Q506 92 601 98 Q509 96 451 110 Q442 112 446 108"/>}
     <text x="310" y="87" textAnchor="middle" fontSize="100" letterSpacing="-3.5" fill="currentColor" mask={"url(#ink"+id+")"}>{name}</text>
   </svg>
   </button>
