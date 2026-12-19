@@ -708,3 +708,16 @@ samp,
   color: light-dark(#102c55, #fff);
   text-wrap: balance;
 }
+
+.personal-mark {
+  white-space: nowrap;
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  transition: color 180ms ease;
+}
+
+.personal-mark::first-letter,
+.personal-mark:hover {
+  color: light-dark(#0049c0, #80caff);
+}

@@ -631,9 +631,10 @@ export default function HomePage() {
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-4 py-5 text-xs font-medium">
-            <span>
-              {content.sectionCopy?.footerText || `Designed & Built by ${content.fullName} © 2026`}
-            </span>
+            <a href="#hero" className="personal-mark block py-3">
+              {content.sectionCopy?.footerText && content.sectionCopy.footerText !== "Designed & Built by Nirmalya Ghosh © 2026"
+                ? content.sectionCopy.footerText : "© nirmalya"}
+            </a>
             <div className="flex flex-wrap items-center gap-3 tabular-nums text-[11px]">
               {renderSectionEdit("Headings & Footer", "Edit Footer")}
               <a href="#hero" className="inline-flex min-h-10 items-center gap-1 font-semibold">

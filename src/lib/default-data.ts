@@ -45,7 +45,7 @@ export const FALLBACK_LEETCODE_STATS: LeetCodeStats = {
 
 export const DEFAULT_PORTFOLIO_STORE: PortfolioStore = {
   content: {
-    brandMark: "NG",
+    brandMark: "© nirmalya",
     fullName: "Nirmalya Ghosh",
     eyebrow: "2nd-Year B.Tech CSE Student at KIIT ('29)",
     headline: "Software Builder & AI/ML Engineer",
@@ -243,7 +243,7 @@ export const DEFAULT_PORTFOLIO_STORE: PortfolioStore = {
       contactHeading: "Get In Touch",
       contactDescription:
         "Ready for internships and collaborations in AI/ML, full-stack software engineering, and security-aware systems.",
-      footerText: "Designed & Built by Nirmalya Ghosh © 2026",
+      footerText: "© nirmalya",
     },
   },
   customProjects: [structureProject],

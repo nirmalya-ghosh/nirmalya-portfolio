@@ -51,9 +51,9 @@ export function NavbarDock() {
         >
           <Link
             href="/"
-            className="px-3 py-1.5 rounded-full font-bold text-sm tracking-tight liquid-active-droplet shrink-0"
+            className="personal-mark shrink-0 px-1.5 py-2 sm:px-3"
           >
-            {content.brandMark}
+            {content.brandMark === "NG" ? "© nirmalya" : content.brandMark}
           </Link>
 
           {/* Desktop & Tablet Route Links */}

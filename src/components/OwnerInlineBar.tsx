@@ -88,7 +88,7 @@ export function OwnerInlineBar() {
     contactHeading: "Get In Touch",
     contactDescription:
       "Ready for internships and collaborations in AI/ML, full-stack software engineering, and security-aware systems.",
-    footerText: "Designed & Built by Nirmalya Ghosh © 2026",
+    footerText: "© nirmalya",
   };
 
   const updateSectionCopy = (key: keyof typeof sectionCopy, value: string) => {
