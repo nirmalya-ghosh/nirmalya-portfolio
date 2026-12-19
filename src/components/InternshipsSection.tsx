@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import React, { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -126,6 +127,7 @@ export function InternshipsSection() {
                 {/* Left Column: Role, Impact Bullets & Action Links */}
                 <div className="lg:col-span-7 space-y-3.5 min-w-0">
                   <div className="space-y-1">
+                    {idx===0?<span aria-hidden className="mb-3 inline-grid size-10 place-items-center rounded-xl bg-blue-800 text-white font-bold">OI</span>:<Image alt="HackerRank" src="/issuers/hackerrank.svg" width={40} height={40} className="mb-3 bg-white p-2 rounded-xl"/>}
                     <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-blue-500 tabular-nums">
                       {item.period}
                     </p>

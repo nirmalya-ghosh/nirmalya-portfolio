@@ -1,7 +1,7 @@
 "use client";
 
 import { Journal } from "@/components/Journal";
-import { Highlights } from "@/components/Highlights";
+import { Highlights, Count } from "@/components/Highlights";
 import { Journey, Ink, Constellation } from "@/components/Journey";
 import { ContactMotion } from "@/components/ContactMotion";
 import localFont from "next/font/local";
@@ -51,6 +51,7 @@ const SKILL_TABS = ["All", "AI & Data", "DSA & Core", "Full-Stack", "Security & 
 export default function HomePage() {
   const {
     content,
+    certifications,
     notify,
     setResumeModalOpen,
     setAuthModalOpen,
@@ -149,7 +150,7 @@ export default function HomePage() {
               </p>
 
               <p className="text-sm sm:text-base opacity-75 max-w-xl leading-relaxed">
-                {content.subheadline.startsWith("I’m a second-year Computer Science student") ? "I’m a second-year Computer Science student at KIIT University, currently in semester four. I build software for unreliable networks and explainable AI systems. I’m open to internships, research and engineering roles across disciplines." : content.subheadline}
+                {content.subheadline}
               </p>
             </div>
 
@@ -406,7 +407,10 @@ export default function HomePage() {
         </RevealBlock>
       </section>
 
-      <CertificationsSection />
+      <div className="space-y-4">
+        <p className="text-sm font-semibold"><Count value={certifications.length}/> entries in the credential gallery</p>
+        <CertificationsSection />
+      </div>
       <Journal />
       <BuildProcessSection />
 

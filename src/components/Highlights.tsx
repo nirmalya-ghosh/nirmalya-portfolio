@@ -2,7 +2,7 @@
 import {useEffect,useRef} from "react";
 import {usePortfolio} from "./PortfolioProvider";
 
-function Count({value}:{value:number}){
+export function Count({value}:{value:number}){
   const ref=useRef<HTMLSpanElement>(null);
   const {reducedMotion}=usePortfolio();
   useEffect(()=>{
@@ -33,7 +33,7 @@ export function Highlights(){
       ["Echelon 2026","Winner","/projects/structure-x"],
       ["NASA","Recognition","/achievements#recognition"],
       ["LeetCode",<span key="lc">{leetcode.badgeName}{leetcode.source==="live" && <> · <Count value={leetcode.totalSolved}/> solved</>}</span>,content.contact.leetcodeUrl],
-      ["GitHub",githubStats?.source==="live"?<span key="gh"><Count value={githubStats.repoCount}/> repos</span>:"Repositories",content.contact.githubUrl],
+      ["GitHub",githubStats?.source==="live" && githubStats.repoCount>0?<span key="gh"><Count value={githubStats.repoCount}/> repos</span>:"Repositories",content.contact.githubUrl],
     ].map(([title,detail,url])=><a key={String(title)} href={String(url)} className="hover:underline underline-offset-4">
       <span className="opacity-75">{title} ↗</span><strong className="block mt-1">{detail}</strong>
     </a>)}

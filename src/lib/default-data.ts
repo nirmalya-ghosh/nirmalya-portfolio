@@ -50,7 +50,7 @@ export const DEFAULT_PORTFOLIO_STORE: PortfolioStore = {
     eyebrow: "KIIT University · B.Tech CSE · Year 2 · Semester 4",
     headline: "Cybersecurity, AI/ML & Software Engineering",
     subheadline:
-      "I’m a second-year Computer Science student in my fourth semester at KIIT University. I’m open to internships, research and engineering roles across disciplines.",
+      "I’m a second-year Computer Science student at KIIT University, currently in semester four. I build software for unreliable networks and explainable AI systems. I’m open to internships, research and engineering roles across disciplines.",
     availabilityText: "Open to opportunities",
     aboutLead: "Curious by nature, driven by logic, and always exploring what's possible.",
     aboutParagraphs: [

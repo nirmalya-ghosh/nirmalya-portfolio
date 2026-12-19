@@ -25,7 +25,7 @@ type Work = {
 };
 
 const work: Work[] = [
-  { slug: "pransetu", name: "PRANSETU", focus: "Emergency Response Intelligence", field: "Offline-first systems", categories: ["Flagships", "Software Engineering"], badge: "Featured" },
+  { slug: "pransetu", name: "PRANSETU", focus: "Emergency Response Intelligence", field: "Offline-first systems", categories: ["Flagships", "Software Engineering", "Cloud & DevOps"], badge: "Featured" },
   { slug: "structure-x", name: "StructureX", focus: "Infrastructure Risk Intelligence", field: "Explainable machine learning", categories: ["Flagships", "AI & ML", "Data Science"], badge: "Echelon 2026 Winner" },
   { slug: "vitalis", name: "Vitalis", focus: "Contactless Workforce Wellness", field: "Computer vision & full-stack", categories: ["Flagships", "AI & ML", "Software Engineering"], badge: "Featured" },
   { slug: "astra-x", name: "ASTRA-X", focus: "Astronomical Object Detection", field: "Scientific computing", categories: ["AI & ML", "Data Science"], repo: "ASTRA-X" },
@@ -62,6 +62,14 @@ function FeaturedWork({onInterest}:FilterProps) {
     transition.finished.finally(()=>card.style.removeProperty("view-transition-name"));
   };
   const [category, setCategory] = useState<Category>("Flagships");
+  const priority:Partial<Record<Category,string[]>>={
+    "AI & ML":["structure-x","astra-x","vitalis","sentinel-swarm"],
+    "Cloud & DevOps":["aws_glitch","pransetu"],
+    "Data Science":["aadhaarinsight-pro","structure-x","astra-x"]
+  };
+  const order=priority[category];
+  const visible=work.filter(item=>category==="All Projects"||item.categories.includes(category));
+  if(order)visible.sort((a,b)=>order.indexOf(a.slug)-order.indexOf(b.slug));
   const { projects, auth, editMode } = usePortfolio();
   return (
     <section id="projects" aria-labelledby="selected-work-title" className="scroll-mt-28 space-y-5">
@@ -82,14 +90,15 @@ function FeaturedWork({onInterest}:FilterProps) {
             className={`min-h-11 rounded-full px-4 text-sm font-semibold ${category === label ? "bg-blue-700 text-white" : "liquid-pill"}`}>{label}</button>
         ))}
       </div>
-      <div aria-live="polite" className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {work.map(({slug, name, focus, field, categories, repo, badge}, index) => {
-          if (category !== "All Projects" && !categories.includes(category)) return null;
+      {category==="Cybersecurity" && <Link className="inline-block text-sm font-semibold underline" href="/research#security-research">Responsible disclosure and NASA recognition ↗</Link>}
+      <div aria-live="polite" className={visible.length===2 || visible.length===4 || category==="Data Science" ? "grid gap-5 sm:grid-cols-2" : "grid gap-5 sm:grid-cols-2 lg:grid-cols-3"}>
+        {visible.map(({slug, name, focus, field, repo, badge}, index) => {
+
           const study = caseStudies.find(item => item.slug === slug);
           const project = projects.find(item => item.slug === slug || item.githubUrl === study?.repo);
           const source = study?.repo ?? project?.githubUrl ?? `https://github.com/nirmalya-ghosh/${repo}`;
           const analytics = slug === "aadhaarinsight-pro";
-          const wide = analytics || category === "Cloud & DevOps" || category === "Cybersecurity";
+          const wide = analytics || visible.length===1;
           return (
             <LiquidCard key={slug} data-project={slug} className={`grid min-w-0 gap-4 p-4 sm:p-5 ${wide ? "col-span-full items-center md:grid-cols-[2fr_3fr] md:gap-8" : "grid-rows-[auto_1fr]"}`}>
               <Link onNavigate={study ? navigate(slug):undefined} href={study ? caseHref(slug) : source} aria-label={`Open ${name} ${study ? "case study" : "repository"}`} className="block rounded-2xl">
@@ -103,6 +112,7 @@ function FeaturedWork({onInterest}:FilterProps) {
                 <h3 className="text-xl font-bold tracking-tight">{name}</h3>
                 <p className="text-sm font-semibold">{focus}</p>
                 <p className="text-sm opacity-80">{field}</p>
+                {slug==="astra-x" && <Link href="/writing#sky" className="text-sm underline">60/62 injected detections recovered ↗</Link>}
                 {wide && !analytics && <p className="mt-2 text-sm leading-relaxed">{slug === "aws_glitch"
                   ? "A serverless club ledger tracks reimbursement requests, checks receipts and records approval decisions."
                   : "A security operations dashboard brings incident investigation and multiple AI agents into one workspace."}</p>}

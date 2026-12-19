@@ -67,7 +67,7 @@ function mergeWithDefaults(parsed: Partial<PortfolioStore> | null | undefined): 
       ...(parsed.content || {}),
       headline: previous?.headline && previous.headline !== "Software Builder & AI/ML Engineer" ? previous.headline : defaults.headline,
       availabilityText: previous?.availabilityText && !previous.availabilityText.startsWith("Open for Internships") ? previous.availabilityText : defaults.availabilityText,
-      subheadline: previous?.subheadline && !previous.subheadline.startsWith("I turn algorithms, data") ? previous.subheadline : defaults.subheadline,
+      subheadline: previous?.subheadline && !previous.subheadline.startsWith("I turn algorithms, data") && previous.subheadline!=="I’m a second-year Computer Science student in my fourth semester at KIIT University. I’m open to internships, research and engineering roles across disciplines." ? previous.subheadline : defaults.subheadline,
       eyebrow:
         parsed.content?.eyebrow?.startsWith("2nd-Year") ||
         !parsed.content?.eyebrow ||
