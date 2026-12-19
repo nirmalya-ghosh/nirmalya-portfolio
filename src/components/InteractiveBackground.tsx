@@ -134,12 +134,14 @@ export function InteractiveBackground() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const { theme, reducedMotion, lastKeyPulse, lastClick } = usePortfolio();
   const themeRef = useRef(theme);
+  const redrawStatic = useRef<(() => void) | null>(null);
   const pulseRef = useRef(0);
   const mouseRef = useRef({ u: 0.5, v: 0.5, tu: 0.5, tv: 0.5 });
   const clickRef = useRef<{ u: number; v: number; start: number } | null>(null);
 
   useEffect(() => {
     themeRef.current = theme;
+    redrawStatic.current?.();
   }, [theme]);
 
   useEffect(() => {
@@ -222,6 +224,7 @@ export function InteractiveBackground() {
       canvas.width = Math.floor(window.innerWidth * dpr);
       canvas.height = Math.floor(window.innerHeight * dpr);
       gl.viewport(0, 0, canvas.width, canvas.height);
+      redrawStatic.current?.();
     };
 
     const updatePointer = (clientX: number, clientY: number) => {
@@ -275,9 +278,16 @@ export function InteractiveBackground() {
       }
     };
 
+    if (reducedMotion) {
+      redrawStatic.current = () => {
+        cancelAnimationFrame(rafId);
+        rafId = requestAnimationFrame(render);
+      };
+    }
     rafId = requestAnimationFrame(render);
 
     return () => {
+      redrawStatic.current = null;
       cancelAnimationFrame(rafId);
       window.removeEventListener("resize", resize);
       window.removeEventListener("pointermove", onPointerMove);
