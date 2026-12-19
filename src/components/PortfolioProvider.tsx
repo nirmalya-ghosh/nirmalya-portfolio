@@ -173,61 +173,64 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
 
   // Initialize theme + reduced motion + data
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem("ng-theme-v2") as ThemeMode | null;
-      if (saved === "light" || saved === "dark") {
-        setThemeState(saved);
-        document.documentElement.setAttribute("data-theme", saved);
-      } else {
-        setThemeState("light");
-        document.documentElement.setAttribute("data-theme", "light");
-      }
-
-      setIsTouchDevice(window.matchMedia("(pointer: coarse)").matches);
-    } catch {
-      document.documentElement.setAttribute("data-theme", "light");
-    }
-
     const motionQuery=window.matchMedia("(prefers-reduced-motion: reduce)");
     const updateMotion=()=>setReducedMotion(motionQuery.matches);
-    updateMotion();
     motionQuery.addEventListener("change", updateMotion);
     const updateDevice = () => {
       const w = window.innerWidth;
       setDeviceType(w < 640 ? "mobile" : w < 1024 ? "tablet" : "desktop");
       setIsTouchDevice(window.matchMedia("(pointer: coarse)").matches);
     };
-    updateDevice();
+    const frame=requestAnimationFrame(()=>{
+      try {
+        const saved = localStorage.getItem("ng-theme-v2") as ThemeMode | null;
+        if (saved === "light" || saved === "dark") {
+          setThemeState(saved);
+          document.documentElement.setAttribute("data-theme", saved);
+        } else {
+          setThemeState("light");
+          document.documentElement.setAttribute("data-theme", "light");
+        }
+  
+      } catch {
+        document.documentElement.setAttribute("data-theme", "light");
+      }
+      updateMotion();
+      updateDevice();
+    });
     window.addEventListener("resize", updateDevice, { passive: true });
     refreshAll();
-    return () => { window.removeEventListener("resize", updateDevice); motionQuery.removeEventListener("change",updateMotion); };
+    return () => { cancelAnimationFrame(frame); window.removeEventListener("resize", updateDevice); motionQuery.removeEventListener("change",updateMotion); };
   }, [refreshAll]);
 
   useEffect(() => {
-    try {
-      const params = new URLSearchParams(window.location.search);
-      const authError = params.get("authError");
-      const passkeyStep = params.get("passkeyStep");
-      if (passkeyStep === "enroll") {
-        setAuthModalOpen(true);
-        notify("Register a passkey to unlock Owner Studio.", "info");
-        window.history.replaceState({}, "", window.location.pathname);
-      } else if (passkeyStep === "verify") {
-        setAuthModalOpen(true);
-        notify("Verify your passkey to unlock Owner Studio.", "info");
-        window.history.replaceState({}, "", window.location.pathname);
-      } else if (authError) {
-        const msg =
-          authError === "unauthorized_email"
-            ? "Access denied: Only nirmalyaghosh2127@gmail.com is authorized."
-            : `Google Sign-In failed (${authError}).`;
-        notify(msg, "error");
-        setAuthModalOpen(true);
-        window.history.replaceState({}, "", window.location.pathname);
+    const frame=requestAnimationFrame(()=>{
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const authError = params.get("authError");
+        const passkeyStep = params.get("passkeyStep");
+        if (passkeyStep === "enroll") {
+          setAuthModalOpen(true);
+          notify("Register a passkey to unlock Owner Studio.", "info");
+          window.history.replaceState({}, "", window.location.pathname);
+        } else if (passkeyStep === "verify") {
+          setAuthModalOpen(true);
+          notify("Verify your passkey to unlock Owner Studio.", "info");
+          window.history.replaceState({}, "", window.location.pathname);
+        } else if (authError) {
+          const msg =
+            authError === "unauthorized_email"
+              ? "Access denied: Only nirmalyaghosh2127@gmail.com is authorized."
+              : `Google Sign-In failed (${authError}).`;
+          notify(msg, "error");
+          setAuthModalOpen(true);
+          window.history.replaceState({}, "", window.location.pathname);
+        }
+      } catch {
+        // ignore
       }
-    } catch {
-      // ignore
-    }
+    });
+    return ()=>cancelAnimationFrame(frame);
   }, [notify]);
 
   // Require fresh Google + Biometric verification whenever leaving/reloading a verified or pending session
