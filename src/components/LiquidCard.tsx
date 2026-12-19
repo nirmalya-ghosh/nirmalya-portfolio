@@ -32,8 +32,8 @@ export function LiquidCard({
       el.style.setProperty("--my", `${y}px`);
 
       if (tilt && !reducedMotion) {
-        const rx = ((y - rect.height / 2) / (rect.height / 2)) * -4.5;
-        const ry = ((x - rect.width / 2) / (rect.width / 2)) * 4.5;
+        const rx = ((y - rect.height / 2) / (rect.height / 2)) * -2.5;
+        const ry = ((x - rect.width / 2) / (rect.width / 2)) * 2.5;
         setTransform(`perspective(1000px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`);
       }
     }

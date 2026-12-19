@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { motion } from "framer-motion";
+import { motion, useScroll } from "framer-motion";
 import {
   Award,
   Command,
@@ -27,6 +27,18 @@ const NAV_ITEMS = [
 
 export function NavbarDock() {
   const pathname = usePathname();
+  const {scrollYProgress}=useScroll();
+  const [section,setSection]=React.useState("");
+  React.useEffect(()=>{
+    if(pathname!=="/")return;
+    const anchors=Array.from(document.querySelectorAll<HTMLElement>("main section[id]"));
+    const update=()=>setSection(anchors.filter(el=>el.getBoundingClientRect().top<innerHeight*.34).at(-1)?.id??"");
+    update();
+    window.addEventListener("scroll",update,{passive:true});
+    return ()=>window.removeEventListener("scroll",update);
+  },[pathname]);
+  const activeRoute=pathname!=="/"?pathname:section==="projects"?"/projects":
+    ["awards","certifications"].includes(section)?"/achievements":"/";
   const {
     content,
     theme,
@@ -43,6 +55,7 @@ export function NavbarDock() {
 
   return (
     <>
+      <motion.div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-[90] h-0.5 origin-left bg-gradient-to-r from-blue-600 to-cyan-400" style={{scaleX:scrollYProgress}}/>
       {/* TOP DYNAMIC DOCK (Full on Tablet/Desktop, Compact Utility Bar on Mobile) */}
       <header className="portfolio-header fixed left-0 right-0 z-50 flex justify-center pointer-events-none">
         <nav
@@ -60,7 +73,7 @@ export function NavbarDock() {
           {/* Desktop & Tablet Route Links */}
           <div className="hidden md:flex items-center gap-1 mx-1">
             {NAV_ITEMS.map((item) => {
-              const active = pathname === item.href || (item.href !== "/" && pathname.startsWith(`${item.href}/`));
+              const active = activeRoute === item.href || (item.href !== "/" && pathname.startsWith(`${item.href}/`));
               const Icon = item.icon;
               return (
                 <Link
@@ -181,7 +194,7 @@ export function NavbarDock() {
         className="portfolio-mobile-dock md:hidden fixed z-50 liquid-glass-dock nav-glass rounded-full px-1.5 py-1 grid grid-cols-[repeat(3,minmax(0,1fr))_auto] items-stretch gap-0.5 shadow-2xl overflow-hidden"
       >
         {NAV_ITEMS.map((item) => {
-          const active = pathname === item.href || (item.href !== "/" && pathname.startsWith(`${item.href}/`));
+          const active = activeRoute === item.href || (item.href !== "/" && pathname.startsWith(`${item.href}/`));
           const Icon = item.icon;
           return (
             <Link

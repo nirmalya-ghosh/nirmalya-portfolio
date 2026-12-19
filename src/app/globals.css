@@ -726,3 +726,16 @@ samp,
 }
 
 :where(main [id]) { scroll-margin-top: 5rem; }
+
+@media (prefers-reduced-motion:no-preference) {
+  .portrait-orbits { animation: settle-orbit .85s ease-out both }
+  @keyframes settle-orbit {from {opacity:0;scale:.94} to{opacity:1;scale:1}}
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  #projects [data-project] > a:first-child { overflow:clip }
+  #projects [data-project] :is(img,svg) {transition:scale .38s ease,translate .3s ease}
+  #projects [data-project]:hover img {scale:1.03}
+  #projects [data-project] a:hover .lucide-arrow-up-right {translate:2px -2px}
+  #projects [data-project]:hover {box-shadow:0 14px 36px #0a397326,inset 0 1px 1px #ffffff88}
+}
+:focus-visible {outline:3px solid light-dark(#064aba,#7dd3fc);outline-offset:4px}

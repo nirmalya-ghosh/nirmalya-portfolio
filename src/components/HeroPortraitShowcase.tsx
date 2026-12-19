@@ -10,7 +10,7 @@ export function HeroPortraitShowcase({
 }: {
   mobilePoster?: boolean;
 }) {
-  const { content } = usePortfolio();
+  const { content, reducedMotion } = usePortfolio();
   const frameRef = useRef<HTMLDivElement>(null);
 
   const mouseX = useMotionValue(0);
@@ -23,6 +23,7 @@ export function HeroPortraitShowcase({
   const rotateY = useTransform(smoothX, [-0.5, 0.5], [-8, 8]);
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if(reducedMotion||e.pointerType==="touch")return;
     const rect = frameRef.current?.getBoundingClientRect();
     if (!rect) return;
     const x = (e.clientX - rect.left) / rect.width - 0.5;
@@ -46,8 +47,8 @@ export function HeroPortraitShowcase({
         ref={frameRef}
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
-        initial={{ opacity: 0, scale: 0.94, y: 14 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
+        initial={reducedMotion?false:{ opacity: 0, scale: 0.96, y: 10, filter:"blur(5px)" }}
+        animate={{ opacity: 1, scale: 1, y: 0, filter:"blur(0px)" }}
         transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
         style={{
           perspective: 1100,
@@ -68,15 +69,15 @@ export function HeroPortraitShowcase({
         {/* Subtle Rotating Orbital Rings Behind Cutout */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 flex items-center justify-center"
+          className="portrait-orbits pointer-events-none absolute inset-0 flex items-center justify-center"
         >
           <motion.div
-            animate={{ rotate: 360 }}
+            animate={reducedMotion?{}:{ rotate: 360 }}
             transition={{ duration: 36, repeat: Infinity, ease: "linear" }}
             className="w-[min(78%,260px)] aspect-square shrink-0 sm:w-[min(85%,320px)] rounded-full border border-dashed border-blue-400/40"
           />
           <motion.div
-            animate={{ rotate: -360 }}
+            animate={reducedMotion?{}:{ rotate: -360 }}
             transition={{ duration: 52, repeat: Infinity, ease: "linear" }}
             className="absolute w-[min(92%,310px)] aspect-square sm:w-[min(96%,375px)] rounded-full border border-sky-400/25"
           />
@@ -84,7 +85,7 @@ export function HeroPortraitShowcase({
 
         {/* Freeform Transparent Cutout Portrait (No Box, Soft Bottom Fade) */}
         <motion.div
-          animate={{ y: [0, -5, 0] }}
+          animate={reducedMotion?{}:{ y: [0, -4, 0] }}
           transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
           className="relative z-10 w-full flex justify-center pt-5 sm:pt-6"
           style={{
