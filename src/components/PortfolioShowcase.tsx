@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { ProjectCover } from "./ProjectCover";
 import Link from "next/link";
 import { useState } from "react";
 import { Activity, ArrowUpRight, Award, Cpu, Radio, ChartNoAxesCombined } from "lucide-react";
@@ -14,53 +14,22 @@ const roles = {
 };
 const visuals = [Activity, Cpu, Radio, ChartNoAxesCombined];
 
-function ProjectPreview({ slug }: { slug: string }) {
-  if (slug === "pransetu") {
-    return (
-      <div aria-hidden="true" className="mb-3 grid grid-cols-2 gap-2 rounded-xl bg-blue-500/10 p-2 text-[10px]">
-        <span className="rounded-lg border border-current/15 px-2 py-2">Citizen<br /><strong>SOS queued</strong></span>
-        <span className="rounded-lg border border-current/15 px-2 py-2">Operations centre<br /><strong>Awaiting sync</strong></span>
-      </div>
-    );
-  }
-  if (slug === "aadhaarinsight-pro") {
-    return (
-      <div aria-hidden="true" className="mb-3 flex items-center justify-between gap-2 rounded-xl bg-blue-500/10 p-3 text-xs">
-        <span>Forecast evaluation</span><strong className="text-lg tabular-nums">0.53 R²</strong>
-      </div>
-    );
-  }
-  if (slug === "structure-x") {
-    return (
-      <Image src="/structure-x-bridge.png" width={1672} height={941} alt=""
-        sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-        className="mb-3 h-auto w-full rounded-xl" />
-    );
-  }
-  return (
-    <svg aria-hidden="true" viewBox="0 0 240 48" preserveAspectRatio="none" className="mb-3 h-12 w-full rounded-xl bg-blue-500/10 text-blue-700 dark:text-sky-300">
-      <path d="M0 24H240" stroke="currentColor" opacity=".2" />
-      <path d="M0 25Q8 31 16 24T30 23L37 10L44 36L50 24Q69 14 87 24T112 23L120 11L127 36L135 24Q151 16 167 24T190 23L197 10L204 35L212 24Q226 16 240 24" fill="none" stroke="currentColor" strokeWidth="2" />
-    </svg>
-  );
-}
-
 export function SelectedWork({ slugs }: { slugs: readonly string[] }) {
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    <div className={`grid gap-4 sm:grid-cols-2 ${slugs.length === 3 ? "lg:grid-cols-3" : ""}`}>
       {slugs.map((slug) => {
         const index = caseStudies.findIndex((study) => study.slug === slug);
         const study = caseStudies[index];
         const Icon = visuals[index];
         return (
           <Link key={slug} href={caseHref(slug)}
-            className="group min-w-0 rounded-2xl border border-current/15 bg-[var(--glass-bg-strong)] p-4 transition-colors hover:border-blue-500 focus-visible:outline-2 focus-visible:outline-blue-600">
+            className="group min-w-0 rounded-2xl border border-current/15 liquid-glass p-4 transition-colors hover:border-blue-500 focus-visible:outline-2 focus-visible:outline-blue-600">
             <div className="mb-3 flex items-center justify-between gap-3">
               <Icon aria-hidden="true" className="size-5 text-blue-600 dark:text-sky-400" />
               <ArrowUpRight aria-hidden="true" className="size-4" />
             </div>
-            <ProjectPreview slug={slug} />
-            <p className="text-xs font-medium opacity-75">{study.field}</p>
+            <ProjectCover slug={slug} />
+            <p className="mt-4 text-xs font-medium opacity-75">{study.field}</p>
             <h3 className="mt-1 text-lg font-bold">{study.title}</h3>
             <p className="mt-1 text-sm leading-relaxed">{study.summary}</p>
           </Link>
@@ -95,7 +64,7 @@ export function PortfolioShowcase() {
         </div>
       </section>
       <ProjectWalkthrough slug="structure-x" compact />
-      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-current/15 bg-[var(--glass-bg-strong)] p-4">
+      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-current/15 liquid-glass p-4">
         <Award aria-hidden="true" className="size-5 shrink-0 text-blue-600 dark:text-sky-400" />
         <Link className="font-semibold underline underline-offset-4" href="/achievements#recognition">NASA Letter of Recognition</Link>
         <Link className="text-sm font-semibold underline underline-offset-4" href="/research">Research and technical notes</Link>

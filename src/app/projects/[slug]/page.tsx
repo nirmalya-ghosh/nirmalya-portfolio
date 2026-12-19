@@ -1,8 +1,9 @@
 import { StructureArchitecture } from "@/components/StructureArchitecture";
-import Image from "next/image";
+import { ProjectCover } from "@/components/ProjectCover";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Code2 } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArchitectureExplorer, ProjectWalkthrough } from "@/components/ProjectWalkthrough";
+import { ProjectWalkthrough } from "@/components/ProjectWalkthrough";
 import { caseStudies, getCaseStudy } from "@/lib/showcase";
 
 type RouteProps = { params: Promise<{ slug: string }> };
@@ -17,51 +18,78 @@ export async function generateMetadata({ params }: RouteProps) {
 export default async function CaseStudyPage({ params }: RouteProps) {
   const study = getCaseStudy((await params).slug);
   if (!study) notFound();
+  const index = caseStudies.indexOf(study);
+  const next = caseStudies[(index + 1) % caseStudies.length];
+  const headlines: Record<string, string> = {
+    "structure-x": "Which signals drive a bridge?s risk score?",
+    vitalis: "When should a wellness check withhold a reading?",
+    pransetu: "What happens to an SOS when the network drops?",
+    "aadhaarinsight-pro": "How well can enrollment trends predict demand?",
+  };
   return (
-    <article className="mx-auto max-w-4xl space-y-8">
-      <header className="space-y-4">
-        <Link href="/projects" className="text-sm font-semibold underline underline-offset-4">All projects</Link>
-        <p className="text-sm font-semibold">{study.field}</p>
-        {study.slug === "structure-x" ? (
-          <h1>
-            <Image src="/structure-x-bridge.png" width={1672} height={941}
-              alt="Structure-X ? AI for Infrastructure Risk" loading="eager"
-              sizes="(min-width: 896px) 896px, 100vw" className="h-auto w-full rounded-3xl" />
+    <article className="mx-auto max-w-4xl space-y-6">
+      <nav className="flex items-center justify-between text-sm font-semibold">
+        <Link href="/projects" className="inline-flex items-center gap-2"><ArrowLeft size={16} /> All projects</Link>
+        <span className="text-xs uppercase tracking-widest">Case study 0{index+1} / 0{caseStudies.length}</span>
+      </nav>
+      <header className="liquid-glass rounded-3xl p-2 sm:p-3">
+        <ProjectCover slug={study.slug} eager />
+        <div className="space-y-4 p-3 pt-5 sm:p-5">
+          <p className="text-xs font-bold uppercase tracking-widest">{study.field}</p>
+          <h1 className="max-w-3xl text-balance text-2xl font-bold tracking-tight sm:text-4xl">
+            <span className="sr-only">{study.title} ? </span>{headlines[study.slug]}
           </h1>
-        ) : (
-          <h1 className="text-4xl font-extrabold tracking-tight sm:text-6xl">{study.title}</h1>
-        )}
-        <p className="max-w-2xl text-lg">{study.summary}</p>
-        <div className="flex flex-wrap gap-2">
-          <a className="liquid-pill rounded-full px-4 py-2 text-sm font-semibold" href={study.repo}>View repository</a>
-          {study.demo && <a className="rounded-full bg-blue-700 px-4 py-2 text-sm font-semibold text-white" href={study.demo}>Open live project</a>}
+          <p className="max-w-2xl leading-relaxed">{study.summary}</p>
+          <div className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+            <a className="rounded-full bg-blue-700 px-5 py-3 text-white" href="#walkthrough">{study.slug === "aadhaarinsight-pro" ? "Explore results" : "Try the walkthrough"}</a>
+            {study.demo && <a className="liquid-pill inline-flex items-center gap-2 rounded-full px-4 py-3" href={study.demo}>Live project <ArrowUpRight size={16} /></a>}
+            <a className="inline-flex items-center gap-2 px-3 py-3" href={study.repo}><Code2 size={17} /> Source code</a>
+          </div>
         </div>
-        <ul className="flex flex-wrap gap-2 text-xs">{study.stack.map((item) => <li className="liquid-pill rounded-full px-3 py-1" key={item}>{item}</li>)}</ul>
       </header>
+      <section className="liquid-glass grid gap-5 rounded-3xl p-5 sm:grid-cols-[1.4fr_1fr] sm:p-6">
+        <div>
+          <h2 className="text-xs font-bold uppercase tracking-widest">My contribution</h2>
+          <p className="mt-2 leading-relaxed">{study.role}</p>
+          <p className="mt-3 text-sm font-semibold">{study.team}</p>
+        </div>
+        <div className="border-t border-current/15 pt-4 sm:border-l sm:border-t-0 sm:pl-5 sm:pt-0">
+          <h2 className="text-xs font-bold uppercase tracking-widest">Technology</h2>
+          <ul className="mt-3 flex flex-wrap gap-2 text-xs">{study.stack.map(item => <li key={item} className="liquid-pill rounded-full px-3 py-1.5">{item}</li>)}</ul>
+        </div>
+      </section>
       <ProjectWalkthrough slug={study.slug} />
-      <div className="grid gap-4 sm:grid-cols-2">
-        {[
-          ["The problem", study.problem], ["What I built", study.role], ["The design decision", study.decision], ["Limitations", study.limitation],
-        ].map(([title, body]) => (
-          <section key={title} className={study.slug === "structure-x"
-            ? "liquid-glass rounded-3xl p-5 sm:p-6"
-            : "rounded-2xl border border-current/15 bg-[var(--glass-bg-strong)] p-4 sm:p-5"}>
-            <h2 className="text-lg font-bold">{title}</h2><p className="mt-2 text-sm leading-relaxed">{body}</p>
-            {title === "What I built" && <p className="mt-3 text-xs font-semibold">{study.team}</p>}
-          </section>
-        ))}
-      </div>
+      <section className="grid gap-3 md:grid-cols-3">
+        {[["The problem",study.problem],["Design decision",study.decision],["Limitations",study.limitation]].map(([title,body]) =>
+          <div key={title} className="liquid-glass rounded-3xl p-5">
+            <h2 className="font-bold">{title}</h2><p className="mt-2 text-sm leading-relaxed">{body}</p>
+          </div>)}
+      </section>
       {study.slug === "structure-x" ? (
         <StructureArchitecture repo={study.repo} evidence={study.evidence} />
       ) : (
-        <>
-          <ArchitectureExplorer slug={study.slug} />
-          <section className="space-y-3">
-            <h2 className="text-2xl font-bold">Project evidence</h2>
-            <ul className="space-y-2">{study.evidence.map(({ href, label }) => <li key={href}><a className="text-sm font-semibold underline underline-offset-4" href={href}>{label}</a></li>)}</ul>
-          </section>
-        </>
+        <section id="architecture" className="liquid-glass scroll-mt-28 space-y-5 rounded-3xl p-5 sm:p-6">
+          <h2 className="text-2xl font-bold tracking-tight">{study.slug === "vitalis" ? "From camera to check-in history" : study.slug === "pransetu" ? "The journey of one SOS" : "From raw records to a forecast"}</h2>
+          <ol className="grid gap-3 md:grid-cols-3">
+            {study.stages.map((stage,i) => (
+              <li key={stage.title}>
+                <a className="block h-full rounded-2xl border border-white/50 bg-white/15 p-4 hover:border-current" href={study.repo+"/blob/main/"+stage.path}>
+                  <span className="flex items-center justify-between text-xs font-semibold">0{i+1}<ArrowUpRight size={16} /></span>
+                  <h3 className="mt-4 font-bold">{stage.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed">{stage.output}</p>
+                </a>
+              </li>
+            ))}
+          </ol>
+          <h2 className="border-t border-current/15 pt-4 text-lg font-bold">Project evidence</h2>
+          <div className="flex flex-wrap gap-3">
+            {study.evidence.map(({href,label}) => <a key={href} href={href} className="liquid-pill inline-flex items-center gap-2 rounded-2xl p-3 text-sm font-semibold">{label}<ArrowUpRight className="shrink-0" size={16} /></a>)}
+          </div>
+        </section>
       )}
+      <Link href={"/projects/"+next.slug} className="liquid-glass flex items-center justify-between rounded-3xl p-5">
+        <div><p className="text-xs font-bold uppercase tracking-widest">Next case study</p><p className="mt-1 text-xl font-bold">{next.title}</p></div><ArrowRight />
+      </Link>
     </article>
   );
 }

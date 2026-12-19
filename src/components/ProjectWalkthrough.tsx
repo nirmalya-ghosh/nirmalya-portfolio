@@ -4,7 +4,7 @@ import Image from "next/image";
 import { InfrastructureDashboard } from "./InfrastructureDashboard";
 import { useEffect, useState } from "react";
 import { Activity, Radio } from "lucide-react";
-import { getCaseStudy } from "@/lib/showcase";
+
 
 const pulseExamples = [
   { name: "Normal", status: "Clear periodic signal", frequency: 1.2, noise: 0.08, amplitude: 1 },
@@ -29,7 +29,7 @@ export function ProjectWalkthrough({ slug, compact = false }: { slug: string; co
 }
 
 function GeneralWalkthrough({ slug, compact }: { slug: string; compact: boolean }) {
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useState(slug === "aadhaarinsight-pro" ? 2 : 0);
   const [playing, setPlaying] = useState(false);
   useEffect(() => {
     if (!playing) return;
@@ -50,9 +50,9 @@ function GeneralWalkthrough({ slug, compact }: { slug: string; compact: boolean 
     return `${x},${(45 - 25 * (amplitude + noise)).toFixed(2)}`;
   }).join(" ");
   const title = slug === "vitalis"
-    ? "Explore signal quality" : slug === "pransetu" ? "Replay the offline SOS flow" : "Explore the reported results";
+    ? "Vitalis signal quality lab" : slug === "pransetu" ? "Replay the offline SOS flow" : "Explore the reported results";
   return (
-    <section id={compact ? "try-structure-x" : "walkthrough"} className="scroll-mt-28 rounded-3xl border border-current/15 bg-[var(--glass-bg-strong)] p-4 sm:p-6 space-y-4">
+    <section id={compact ? "try-structure-x" : "walkthrough"} className="scroll-mt-28 liquid-glass rounded-3xl p-4 sm:p-6 space-y-4">
       <div className="flex items-center gap-3">
         <Activity aria-hidden="true" className="size-5 shrink-0 text-blue-600 dark:text-sky-400" />
         <h2 className="text-xl sm:text-2xl font-bold">{title}</h2>
@@ -65,7 +65,7 @@ function GeneralWalkthrough({ slug, compact }: { slug: string; compact: boolean 
           </button>
         ))}
       </div>
-      {!compact && (
+      {!compact && slug === "pransetu" && (
         <div className="flex flex-wrap items-center gap-3">
           <button type="button" onClick={() => {
             if (playing) setPlaying(false);
@@ -83,12 +83,31 @@ function GeneralWalkthrough({ slug, compact }: { slug: string; compact: boolean 
       <div aria-live="polite" className="space-y-3">
         {slug === "vitalis" ? (
           <>
-            <p className="text-sm font-semibold">{signal.status}</p>
+            <div className="grid gap-3 sm:grid-cols-3">
+              {[
+                ["Capture", ["Steady", "Dim lighting", "Movement"][step]],
+                ["Trace", ["Periodic", "Weak", "Distorted"][step]],
+                ["Display", step ? "Withheld" : "72 cycles/min"],
+              ].map(([label,value]) => (
+                <div key={label} className="rounded-xl border border-white/50 bg-white/15 p-3">
+                  <p className="text-xs font-semibold uppercase tracking-wider">{label}</p>
+                  <p className="mt-1 font-bold">{value}</p>
+                </div>
+              ))}
+            </div>
             <svg role="img" aria-label={`Synthetic pulse trace under ${signal.name.toLowerCase()} conditions`}
-              viewBox="0 0 480 90" className="w-full rounded-xl border border-current/15 text-blue-600 dark:text-sky-400">
+              viewBox="0 0 480 90" className="w-full rounded-xl border border-white/50 bg-white/20 text-[light-dark(#07534c,#99f6e4)]">
+              {Array.from({length: 7}, (_,i) => <path key={i} d={`M${i*80} 0v90`} stroke="currentColor" opacity=".15" />)}
               <path d="M0 45H480" stroke="currentColor" opacity=".2" />
               <polyline points={points} fill="none" stroke="currentColor" strokeWidth="2" />
             </svg>
+            <div className="flex justify-between text-xs">{[0,1,2,3,4,5,6].map(t => <span key={t}>{t}s</span>)}</div>
+            <p className="font-semibold">{signal.status}</p>
+            <p className="text-sm leading-relaxed">{[
+              "The simulated wave repeats 1.2 times per second. The interface can display its frequency.",
+              "The wave is faint relative to the noise. The interface prompts the user to move into even lighting and try again.",
+              "Movement obscures the repeating pattern. The interface asks the user to steady the camera before retrying.",
+            ][step]}</p>
             <p className="text-xs opacity-80">Synthetic waveform. No camera access or biometric data is used.</p>
           </>
         ) : slug === "pransetu" ? (
@@ -121,33 +140,6 @@ function GeneralWalkthrough({ slug, compact }: { slug: string; compact: boolean 
           </>
         )}
       </div>
-    </section>
-  );
-}
-
-export function ArchitectureExplorer({ slug }: { slug: string }) {
-  const [selected, setSelected] = useState(0);
-  const item = getCaseStudy(slug);
-  if (!item) return null;
-  const stage = item.stages[selected];
-  return (
-    <section className="space-y-4">
-      <h2 className="text-2xl font-bold">System architecture</h2>
-      <ol className="grid gap-2 sm:grid-cols-3" aria-label="Architecture stages">
-        {item.stages.map((part, index) => (
-          <li key={part.title}>
-            <button type="button" aria-pressed={index === selected} onClick={() => setSelected(index)}
-              className={`min-h-12 w-full rounded-xl px-3 text-sm font-semibold ${index === selected ? "bg-blue-700 text-white" : "liquid-pill"}`}>
-              {index + 1}. {part.title}
-            </button>
-          </li>
-        ))}
-      </ol>
-      <dl aria-live="polite" className="grid gap-3 rounded-2xl border border-current/15 bg-[var(--glass-bg-strong)] p-4 text-sm sm:grid-cols-2">
-        <div><dt className="font-semibold">Input</dt><dd>{stage.input}</dd></div>
-        <div><dt className="font-semibold">Output</dt><dd>{stage.output}</dd></div>
-        <div className="sm:col-span-2"><a className="font-semibold underline underline-offset-4" href={`${item.repo}/blob/main/${stage.path}`}>See how this works on GitHub</a></div>
-      </dl>
     </section>
   );
 }
