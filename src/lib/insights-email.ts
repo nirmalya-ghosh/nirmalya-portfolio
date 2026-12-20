@@ -1,4 +1,11 @@
-import { duration, ist, ranked, type Entry } from "./insights";
+import {
+  buildSessionSummary,
+  countryName,
+  duration,
+  ist,
+  type EmailLocation,
+  type Entry,
+} from "./insights";
 
 const table = 'role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"';
 const heading = "font-size:16px;font-weight:700;color:#132742;margin:0 0 12px";
@@ -39,12 +46,6 @@ function sectionRow(name: string, seconds: number, longest: number) {
   </tr>`;
 }
 
-type EmailLocation = {
-  ip: string;
-  city: string;
-  position?: Pick<GeolocationCoordinates, "latitude" | "longitude" | "accuracy">;
-};
-
 export function insightsEmail(entry: Entry, history: Entry[], visits: number, location?: EmailLocation) {
   const position = location?.position;
   const coordinates = position
@@ -53,48 +54,47 @@ export function insightsEmail(entry: Entry, history: Entry[], visits: number, lo
   const map = coordinates
     ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(coordinates)
     : "";
-  const totals: Record<string, number> = {};
-  for (const event of history) {
-    for (const [key, seconds] of Object.entries(event.times)) {
-      totals[key] = (totals[key] || 0) + seconds;
-    }
-  }
-  const sections = ranked(totals).filter(([, seconds]) => seconds > 0);
-  const active = sections.reduce((sum, [, seconds]) => sum + seconds, 0);
-  const depth = Math.max(entry.depth, ...history.map((event) => event.depth));
-  const clicks = history.flatMap((event) => event.clicks);
-  const paths: string[] = [];
-  for (const event of history) {
-    if (event.path && paths[paths.length - 1] !== event.path) paths.push(event.path);
-  }
-  if (!paths.length && entry.path) paths.push(entry.path);
+  const summary = buildSessionSummary(entry, history, visits, location);
+  const sections = summary.sectionTotals;
+  const active = summary.activeSeconds;
+  const depth = summary.depth;
+  const clicks = summary.clicks;
+  const paths = summary.paths;
   const visitor = entry.visitor.slice(0, 8);
   const title = visits > 1 ? "Returning visitor summary" : "New visit summary";
   const stamp = ist(entry.at);
-  const country = /^[A-Z]{2}$/.test(entry.country)
-    ? new Intl.DisplayNames(["en"], { type: "region" }).of(entry.country) || entry.country
-    : entry.country;
+  const country = countryName(entry.country);
+  const deviceLabel = [entry.device, entry.os, [entry.browser, entry.browserVersion].filter(Boolean).join(" ")]
+    .filter(Boolean)
+    .join(" · ");
+  const sourceLabel = [summary.first.source || entry.source || "Direct", summary.first.medium || entry.medium]
+    .filter(Boolean)
+    .join(" / ");
   const details = [
     ["Visitor ID", visitor],
+    ["Interest score", summary.score + "/100 (" + summary.tier + ")"],
     ["Country (IP)", country],
-    ["Approx. city", location?.city || ""],
+    ["Region / State", location?.region || entry.region || ""],
+    ["Approx. city", location?.city || entry.city || ""],
     ["Public IP", location?.ip || ""],
     ["Device location", coordinates],
     ["Accuracy", position ? "± " + Math.ceil(position.accuracy) + " m" : ""],
-    ["Device", entry.device + " · " + entry.browser],
+    ["Device", deviceLabel],
+    ["Max scroll", depth + "%"],
     ["Pages visited", paths.join(" → ")],
-    ["Source", entry.source || "Direct"],
-    ["Campaign", entry.campaign],
+    ["Projects viewed", summary.projectSlugs.join(", ")],
+    ["Source", sourceLabel],
+    ["Campaign", summary.first.campaign || entry.campaign],
   ].filter(([, value]) => value);
   const metrics = [
     ["Visits", String(visits)],
     ["Active time", time(active)],
-    ["Max scroll", depth + "%"],
+    ["Interest", summary.score + "/100"],
   ];
   const preview = [
     country,
+    summary.score + "/100",
     entry.device,
-    entry.browser,
     paths.length > 1 ? paths.length + " pages" : paths[0],
     active ? time(active) + " active" : "",
   ]

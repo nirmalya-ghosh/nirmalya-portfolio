@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
-import { sections, type VisitEvent } from "@/lib/insights";
+import { sections, type TechMeta, type VisitEvent } from "@/lib/insights";
 import { usePortfolio } from "./PortfolioProvider";
 
 const key = "ng_visit_v1";
@@ -13,6 +13,9 @@ type StoredVisit = {
   session: string;
   last: number;
   mailed?: boolean;
+  source?: string;
+  medium?: string;
+  campaign?: string;
 };
 
 function visibleSection(path: string) {
@@ -39,6 +42,68 @@ function readStored(): StoredVisit | null {
   }
 }
 
+function detectSource(): { source: string; medium: string; campaign: string } {
+  const params = new URLSearchParams(location.search);
+  const utmSource = params.get("utm_source")?.trim() || "";
+  const utmMedium = params.get("utm_medium")?.trim() || "";
+  const utmCampaign = params.get("utm_campaign")?.trim() || "";
+  if (utmSource) {
+    return { source: utmSource, medium: utmMedium || "campaign", campaign: utmCampaign };
+  }
+  if (!document.referrer) return { source: "Direct", medium: "direct", campaign: utmCampaign };
+  try {
+    const host = new URL(document.referrer).hostname.replace(/^www\./, "").toLowerCase();
+    if (host.includes("google.")) return { source: "google", medium: "organic", campaign: utmCampaign };
+    if (host.includes("bing.")) return { source: "bing", medium: "organic", campaign: utmCampaign };
+    if (host.includes("linkedin.")) return { source: "linkedin", medium: "referral", campaign: utmCampaign };
+    if (host.includes("github.")) return { source: "github", medium: "referral", campaign: utmCampaign };
+    if (host.includes("leetcode.")) return { source: "leetcode", medium: "referral", campaign: utmCampaign };
+    if (host.includes("unstop.")) return { source: "unstop", medium: "referral", campaign: utmCampaign };
+    if (host.includes("chatgpt.") || host.includes("openai."))
+      return { source: "chatgpt", medium: "ai_referral", campaign: utmCampaign };
+    if (host.includes("gemini.google"))
+      return { source: "gemini", medium: "ai_referral", campaign: utmCampaign };
+    if (host.includes("perplexity."))
+      return { source: "perplexity", medium: "ai_referral", campaign: utmCampaign };
+    if (host.includes("instagram.")) return { source: "instagram", medium: "social", campaign: utmCampaign };
+    if (host.includes("whatsapp.")) return { source: "whatsapp", medium: "social", campaign: utmCampaign };
+    if (host.includes("t.me") || host.includes("telegram."))
+      return { source: "telegram", medium: "social", campaign: utmCampaign };
+    return { source: host, medium: "referral", campaign: utmCampaign };
+  } catch {
+    return { source: "Direct", medium: "direct", campaign: utmCampaign };
+  }
+}
+
+function collectTech(): TechMeta {
+  const nav = navigator as Navigator & {
+    connection?: { effectiveType?: string };
+  };
+  const isStandalone =
+    window.matchMedia?.("(display-mode: standalone)").matches ||
+    (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  let tz = "";
+  try {
+    tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+  } catch {
+    tz = "";
+  }
+  return {
+    screen: `${window.screen.width}x${window.screen.height}`,
+    viewport: `${window.innerWidth}x${window.innerHeight}`,
+    orientation: window.innerHeight >= window.innerWidth ? "portrait" : "landscape",
+    dpr: Math.min(4, Math.round((window.devicePixelRatio || 1) * 100) / 100),
+    colorScheme: window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light",
+    reducedMotion: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "yes" : "no",
+    touch: navigator.maxTouchPoints > 0 ? "yes" : "no",
+    connection: nav.connection?.effectiveType || "",
+    cookiesEnabled: navigator.cookieEnabled ? "yes" : "no",
+    pwa: isStandalone ? "standalone" : "browser",
+    language: navigator.language || "",
+    timezone: tz,
+  };
+}
+
 export function VisitTracker() {
   const path = usePathname();
   const { auth, resumeModalOpen, assistantOpen } = usePortfolio();
@@ -58,6 +123,8 @@ export function VisitTracker() {
     let lastFlush = 0;
     let enabled = false;
     let mailedSession = "";
+    let contactOpened = false;
+    let techSent = false;
     let sharedPosition: GeolocationCoordinates | undefined;
 
     function markMailed(sessionId: string) {
@@ -74,11 +141,14 @@ export function VisitTracker() {
 
     function send(kind: VisitEvent["kind"], position?: GeolocationCoordinates) {
       if (!current) return;
+      const includeTech = !techSent && (kind === "start" || kind === "summary");
+      if (includeTech) techSent = true;
       const body = JSON.stringify({
         ...current,
         kind,
         event: crypto.randomUUID(),
         networkDetails: true,
+        tech: includeTech ? collectTech() : undefined,
         position: position && {
           latitude: position.latitude,
           longitude: position.longitude,
@@ -118,25 +188,41 @@ export function VisitTracker() {
         const visitor = prior?.visitor || crypto.randomUUID();
         const session = fresh ? crypto.randomUUID() : prior.session;
         const mailed = fresh ? false : Boolean(prior?.mailed);
-        localStorage.setItem(key, JSON.stringify({ visitor, session, last: now, mailed }));
+        const detected = fresh ? detectSource() : {
+          source: prior?.source || "Direct",
+          medium: prior?.medium || "",
+          campaign: prior?.campaign || "",
+        };
+        localStorage.setItem(
+          key,
+          JSON.stringify({
+            visitor,
+            session,
+            last: now,
+            mailed,
+            source: detected.source,
+            medium: detected.medium,
+            campaign: detected.campaign,
+          }),
+        );
         if (mailed) mailedSession = session;
         if (current?.session === session) return;
-        const params = new URLSearchParams(location.search);
         current = {
           visitor,
           session,
           event: "",
           kind: "page",
           path: pathRef.current,
-          source:
-            params.get("utm_source") ||
-            (document.referrer ? new URL(document.referrer).hostname : "Direct"),
-          campaign: params.get("utm_campaign") || "",
+          source: detected.source,
+          medium: detected.medium,
+          campaign: detected.campaign,
           times: {},
           clicks: [],
           depth: 0,
         };
         sharedPosition = undefined;
+        contactOpened = false;
+        techSent = false;
         if (!mailed && mailedSession !== session) mailedSession = "";
         send(fresh ? "start" : "page");
       } catch {
@@ -233,19 +319,37 @@ export function VisitTracker() {
     function click(event: MouseEvent) {
       const link = event.target instanceof Element && event.target.closest("a");
       if (!link) return;
+      const label = (link.textContent || "").toLowerCase();
       if (link.hasAttribute("download") || link.hasAttribute("data-resume-download"))
         record.current("Download");
       else if (link.protocol === "mailto:") record.current("Email");
       else if (link.protocol === "tel:") record.current("Phone");
       else if (link.hostname !== location.hostname) {
-        const domain = link.hostname.replace(/^www\./, "");
-        const site = new Map([
-          ["github.com", "GitHub"],
-          ["linkedin.com", "LinkedIn"],
-          ["leetcode.com", "LeetCode"],
-        ]);
-        record.current(site.get(domain) || "External link");
+        const domain = link.hostname.replace(/^www\./, "").toLowerCase();
+        if (domain.includes("github.com")) record.current("GitHub");
+        else if (domain.includes("linkedin.com")) record.current("LinkedIn");
+        else if (domain.includes("leetcode.com")) record.current("LeetCode");
+        else if (domain.includes("instagram.com")) record.current("Instagram");
+        else if (label.includes("demo") || label.includes("live") || link.hasAttribute("data-live-demo"))
+          record.current("Live demo");
+        else record.current("External link");
       } else if (link.pathname.startsWith("/projects/")) record.current("Case study");
+    }
+
+    function onCopy() {
+      const text = window.getSelection()?.toString() || "";
+      if (text.toLowerCase().includes("nirmalyaghosh2127@gmail.com")) {
+        record.current("Copy email");
+      }
+    }
+
+    function onFocusIn(event: FocusEvent) {
+      if (contactOpened) return;
+      const target = event.target;
+      if (target instanceof Element && target.closest("#contact form")) {
+        contactOpened = true;
+        record.current("Contact opened");
+      }
     }
 
     function sent() {
@@ -278,6 +382,8 @@ export function VisitTracker() {
     document.addEventListener("visibilitychange", visibility);
     window.addEventListener("pagehide", pageHide);
     document.addEventListener("click", click, true);
+    document.addEventListener("copy", onCopy);
+    document.addEventListener("focusin", onFocusIn);
     window.addEventListener("ng:share-location", shareLocation);
     window.addEventListener("ng:contact-sent", sent);
     window.addEventListener("ng:consent-updated", consent);
@@ -294,6 +400,8 @@ export function VisitTracker() {
       document.removeEventListener("visibilitychange", visibility);
       window.removeEventListener("pagehide", pageHide);
       document.removeEventListener("click", click, true);
+      document.removeEventListener("copy", onCopy);
+      document.removeEventListener("focusin", onFocusIn);
       window.removeEventListener("ng:contact-sent", sent);
       window.removeEventListener("ng:consent-updated", consent);
       window.removeEventListener("storage", sync);
