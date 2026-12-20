@@ -247,7 +247,7 @@ export function buildSessionSummary(
   const browserLabel = [entry.browser, entry.browserVersion].filter(Boolean).join(" ");
   const yesNo = (flag: boolean) => (flag ? "Yes" : "No");
 
-  // Matches Sessions!A:AV (48 columns) in Google Sheets exactly.
+  // Matches Sessions!A:AW (49 columns) in Google Sheets exactly.
   const sheetRow: (string | number)[] = [
     entry.session,
     entry.visitor.slice(0, 8),
@@ -279,7 +279,7 @@ export function buildSessionSummary(
     paths[0] || entry.path,
     paths[paths.length - 1] || entry.path,
     paths.join(" → "),
-    paths.length,
+    ordered.filter(e=>e.kind==="start"||e.kind==="page").length,
     activeSeconds,
     sessionDuration,
     depth,

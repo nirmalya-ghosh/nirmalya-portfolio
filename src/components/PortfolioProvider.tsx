@@ -19,6 +19,7 @@ interface AuthState {
   email: string | null;
   method: string | null;
   googleConfigured: boolean;
+  eligibility?:string;
   ownerDeviceExcluded?: boolean;
 }
 
@@ -136,32 +137,31 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
     setReducedMotion((prev) => !prev);
   }, []);
 
+  const authEpoch=React.useRef(0)
   const refreshAuth = useCallback(async () => {
+    const epoch=++authEpoch.current
     try {
       const res = await fetch("/api/auth/session", { cache: "no-store" });
       if (res.ok) {
         const data = (await res.json()) as AuthState;
+        if(epoch!==authEpoch.current)return
         setAuth(data);
         if (!data.authenticated) {
           setEditMode(false);
         } else {
-          // Retroactively clean up any stray pre-login visit rows from this browser.
           try {
-            const rawVisit = localStorage.getItem("ng_visit_v1");
-            if (rawVisit) {
-              const parsed = JSON.parse(rawVisit) as { visitor?: string };
-              if (parsed.visitor) {
-                void fetch("/api/auth/owner-devices", {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ visitorId: parsed.visitor }),
-                });
-                localStorage.removeItem("ng_visit_v1");
-              }
+          const raw=localStorage.getItem("ng_visit_v1")
+          if(raw){
+           const {visitor,session,last}=JSON.parse(raw)
+           if(visitor&&session&&Date.now()-last<1800000 && last<=Date.now()){
+            for(const ms of [0,1000,4000]){
+             if(ms)await new Promise(r=>setTimeout(r,ms))
+             const result=await fetch("/api/auth/owner-devices",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({visitorId:visitor,session})}).then(r=>r.ok?r.json():null).catch(()=>null)
+             if(result?.ok){if(localStorage.getItem("ng_visit_v1")===raw)localStorage.removeItem("ng_visit_v1");break}
             }
-          } catch {
-            // ignore storage errors
+           }
           }
+          }catch{/* Keep the original identifier for retry. */}
         }
       }
     } catch {
@@ -169,6 +169,15 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  useEffect(()=>{
+ const sync=()=>{setAuth(a=>({...a,eligibility:undefined}));void refreshAuth()}
+ const storage=(e:StorageEvent)=>{if(!e.key||["ng_auth_change","ng_cookie_consent"].includes(e.key))sync()}
+ window.addEventListener("storage",storage)
+ window.addEventListener("ng:consent-updated",sync)
+ window.addEventListener("pageshow",sync)
+ return ()=>{window.removeEventListener("storage",storage);window.removeEventListener("ng:consent-updated",sync);window.removeEventListener("pageshow",sync)}
+ },[refreshAuth])
+ useEffect(()=>{if(auth.authenticated||auth.pendingStep){try{localStorage.setItem("ng_auth_change",String(Date.now()))}catch{}}},[auth.authenticated,auth.pendingStep])
   const refreshAll = useCallback(async () => {
     try {
       const res = await fetch("/api/portfolio", { cache: "no-store" });
@@ -188,6 +197,7 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
 
   const logoutOwner = useCallback(async () => {
     await fetch("/api/auth/session", { method: "DELETE" });
+    try{localStorage.setItem("ng_auth_change",String(Date.now()))}catch{}
     setEditMode(false);
     await refreshAuth();
     notify("Signed out of Developer Edit Mode", "info");

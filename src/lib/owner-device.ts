@@ -31,10 +31,7 @@ export function hashOwnerNetwork(ip: string, os: string, browser: string): strin
   const secret = process.env.AUTH_SECRET?.trim();
   const cleanIp = ip.trim();
   if (!secret || !cleanIp || cleanIp === "local" || cleanIp === "Unavailable") return undefined;
-  return crypto
-    .createHmac("sha256", secret)
-    .update(`owner-ip:${cleanIp}|${os}|${browser}`)
-    .digest("hex");
+  return crypto.createHmac("sha256", secret).update(`owner-ip:${cleanIp}|${os}|${browser}`).digest("hex");
 }
 
 export function parseSimpleUA(ua: string) {
@@ -112,12 +109,14 @@ export async function registerOwnerDevice(input: {
   const ipSig = hashOwnerNetwork(input.ip, os, browser);
 
   let registeredAt = now;
+  let savedLabel = "";
   try {
     const existingRes = await storeFetch(`id=eq.${encodeURIComponent(rowId)}&select=data`);
     if (existingRes) {
       const existingRows = (await existingRes.json()) as { data: Partial<StoredOwnerDevice> }[];
       if (existingRows[0]?.data?.registeredAt) {
         registeredAt = existingRows[0].data.registeredAt;
+        savedLabel = existingRows[0].data.label || "";
       }
     }
   } catch {
@@ -126,7 +125,7 @@ export async function registerOwnerDevice(input: {
 
   const record: StoredOwnerDevice = {
     id,
-    label: `${os} · ${browser}`,
+    label: savedLabel || `${os} · ${browser}`,
     os,
     browser,
     registeredAt,
@@ -135,13 +134,14 @@ export async function registerOwnerDevice(input: {
   };
 
   try {
-    await storeFetch("on_conflict=id", {
+    const persisted = await storeFetch("on_conflict=id", {
       method: "POST",
       headers: { Prefer: "resolution=merge-duplicates" },
       body: JSON.stringify({ id: rowId, data: record, updated_at: now }),
     });
+    if (!persisted && process.env.VERCEL) throw Error();
   } catch {
-    console.error("Failed to persist owner device record");
+    throw Error("Failed to register owner browser");
   }
 
   return record;
@@ -152,9 +152,12 @@ export async function isOwnerDeviceExcluded(rawCookie?: string): Promise<boolean
   if (!token) return false;
   try {
     const rowId = `${DEVICE_ROW_PREFIX}${token.deviceId}`;
-    const res = await storeFetch(`id=eq.${encodeURIComponent(rowId)}&select=id`);
+    const res = await storeFetch(`id=eq.${encodeURIComponent(rowId)}&select=data,updated_at`);
     if (!res) return true; // Signed cookie still honored when local/no Supabase
-    const rows = (await res.json()) as { id: string }[];
+    const rows = (await res.json()) as { data: StoredOwnerDevice; updated_at: string }[];
+    const row = rows[0];
+    if (row && Date.now() - Date.parse(row.data.lastSeenAt) > 300000)
+      await modifyDevice(rowId, row.updated_at, { ...row.data, lastSeenAt: new Date().toISOString() });
     return rows.length > 0;
   } catch {
     // Fail safe: don't accidentally track the owner during a transient storage hiccup.
@@ -164,9 +167,7 @@ export async function isOwnerDeviceExcluded(rawCookie?: string): Promise<boolean
 
 export async function listOwnerDevices() {
   try {
-    const res = await storeFetch(
-      `id=like.${DEVICE_ROW_PREFIX}*&select=data&order=updated_at.desc&limit=50`,
-    );
+    const res = await storeFetch(`id=like.${DEVICE_ROW_PREFIX}*&select=data&order=updated_at.desc&limit=50`);
     if (!res) return [];
     const rows = (await res.json()) as { data: StoredOwnerDevice }[];
     const now = Date.now();
@@ -201,25 +202,27 @@ export async function checkLikelyOwner(ip: string, os: string, browser: string):
     const now = Date.now();
     return rows.some(
       ({ data }) =>
-        Boolean(data.ipSig && data.ipSigExpiresAt && data.ipSigExpiresAt > now) &&
-        data.ipSig === sig,
+        Boolean(data.ipSig && data.ipSigExpiresAt && data.ipSigExpiresAt > now) && data.ipSig === sig,
     );
   } catch {
     return false;
   }
 }
 
-export async function purgeVisitorEvents(visitorId: string): Promise<boolean> {
-  if (!UUID_RE.test(visitorId)) return false;
-  try {
-    const visitParams = new URLSearchParams({ id: `like.visit-${visitorId}-*` });
-    const lockParams = new URLSearchParams({ id: `like.visitmail-${visitorId}-*` });
-    await Promise.all([
-      storeFetch(visitParams.toString(), { method: "DELETE" }),
-      storeFetch(lockParams.toString(), { method: "DELETE" }),
-    ]);
-    return true;
-  } catch {
-    return false;
-  }
+async function modifyDevice(id: string, updated: string, data: StoredOwnerDevice) {
+  const r = await storeFetch(
+    new URLSearchParams({ id: "eq." + id, updated_at: "eq." + updated }).toString(),
+    {
+      method: "PATCH",
+      headers: { Prefer: "return=representation" },
+      body: JSON.stringify({ data, updated_at: new Date().toISOString() }),
+    },
+  );
+  return !!r && (await r.json()).length === 1;
+}
+export async function renameDevice(deviceId: string, label: string) {
+  const id = DEVICE_ROW_PREFIX + deviceId;
+  const res = await storeFetch("id=eq." + id + "&select=data,updated_at");
+  const row = res && (await res.json())[0];
+  return !!row && modifyDevice(id, row.updated_at, { ...row.data, label });
 }

@@ -17,7 +17,7 @@ const CONSENT_KEY = "ng_cookie_consent";
 export function CookieConsent() {
   const [visible, setVisible] = useState(false);
   const [showPrefs, setShowPrefs] = useState(false);
-  const [shareLocation, setShareLocation] = useState(false);
+
   const [analytics, setAnalytics] = useState(false);
   const [preferences, setPreferences] = useState(true);
 
@@ -28,7 +28,7 @@ export function CookieConsent() {
         if (saved) {
           const parsed = JSON.parse(saved) as Partial<ConsentState>;
           setAnalytics(parsed.analytics === true);
-          if (typeof parsed.analytics !== "boolean" || (parsed.analytics && !parsed.networkDetails))
+          if ((parsed.analytics && !document.cookie.includes("ng_analytics=yes")) || typeof parsed.analytics !== "boolean" || (parsed.analytics && !parsed.networkDetails))
             setVisible(true);
           if (typeof parsed.preferences === "boolean") setPreferences(parsed.preferences);
         } else {
@@ -64,12 +64,12 @@ export function CookieConsent() {
       if (!allowPrefs) {
         localStorage.removeItem("ng-theme-v2");
       }
+      document.cookie = `ng_analytics=${analytics?"yes":"no"}; max-age=31536000; path=/; SameSite=Lax${secureFlag}`;
+      if(!analytics)localStorage.removeItem("ng_visit_v1");
       window.dispatchEvent(new CustomEvent("ng:consent-updated", { detail: payload }));
-      if (analytics && shareLocation) window.dispatchEvent(new Event("ng:share-location"));
     } catch {
       // ignore storage restrictions
     }
-    setShareLocation(false);
     setAnalytics(analytics);
     setPreferences(allowPrefs);
     setVisible(false);
@@ -110,23 +110,9 @@ export function CookieConsent() {
             Essential cookies secure owner sign-in. Preferences remember your theme. Optional analytics
             record repeat visits by browser ID, device, country, source, pages, clicks and time by
             section, plus anonymized heatmaps and session replays via Microsoft Clarity. The owner
-            receives visit summaries, your public IP and approximate city by email. You can change
+            receives summaries with approximate city by email and in a private spreadsheet. You can change
             your choices in the footer.
           </p>
-          <label className="flex items-start gap-2 text-xs leading-relaxed cursor-pointer">
-            <input
-              type="checkbox"
-              className="mt-1"
-              checked={shareLocation}
-              onChange={(e) => {
-                setShareLocation(e.target.checked);
-                if (e.target.checked) setAnalytics(true);
-              }}
-            />
-            Share my device location once with analytics (optional). With browser permission, my
-            coordinates and accuracy will be emailed to the owner.
-          </label>
-
           {showPrefs && (
             <div className="space-y-2 pt-1 border-t border-current/10 text-xs">
               <div className="flex items-center justify-between py-1">
@@ -151,7 +137,6 @@ export function CookieConsent() {
                   checked={analytics}
                   onChange={(e) => {
                     setAnalytics(e.target.checked);
-                    if (!e.target.checked) setShareLocation(false);
                   }}
                 />
               </label>

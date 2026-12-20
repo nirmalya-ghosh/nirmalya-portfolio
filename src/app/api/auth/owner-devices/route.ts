@@ -1,9 +1,13 @@
+import { db } from "@/lib/analytics-db";
+import { ownerOrigin } from "@/lib/auth";
 import { NextRequest, NextResponse } from "next/server";
 import { authCookie, getOwnerSession } from "@/lib/auth";
 import {
   listOwnerDevices,
   OWNER_DEVICE_COOKIE,
-  purgeVisitorEvents,
+  renameDevice,
+  registerOwnerDevice,
+  buildOwnerDeviceCookie,
   readOwnerDeviceToken,
   revokeOwnerDevice,
 } from "@/lib/owner-device";
@@ -18,7 +22,7 @@ export async function GET(req: NextRequest) {
   const devices = await listOwnerDevices();
   return NextResponse.json(
     {
-      currentDeviceId: current?.deviceId || null,
+      currentDeviceId: devices.find(d=>d.id===current?.deviceId)?.id||null,
       devices,
     },
     { headers: { "Cache-Control": "no-store" } },
@@ -30,17 +34,35 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   try {
-    const body = (await req.json()) as { visitorId?: unknown };
-    if (typeof body.visitorId !== "string" || !UUID_RE.test(body.visitorId)) {
-      return NextResponse.json({ error: "Invalid visitor ID" }, { status: 400 });
+    if (req.headers.get("origin") !== ownerOrigin().origin) return new Response(null, { status: 403 });
+    const { action, deviceId, label, visitorId, session, operation } = await req.json();
+    if (action === "register") {
+      const current = readOwnerDeviceToken(req.cookies.get(OWNER_DEVICE_COOKIE)?.value);
+      const device = await registerOwnerDevice({
+        existingDeviceId: current?.deviceId,
+        ua: req.headers.get("user-agent") || "",
+        ip: req.headers.get("x-vercel-forwarded-for") || "",
+      });
+      const res = NextResponse.json({ ok: true });
+      res.cookies.set(buildOwnerDeviceCookie(device.id));
+      return res;
     }
-    const purged = await purgeVisitorEvents(body.visitorId);
-    return NextResponse.json({ ok: purged });
+    if (action === "rename" && UUID_RE.test(deviceId) && typeof label === "string" && label.trim())
+      return NextResponse.json({ ok: await renameDevice(deviceId, label.trim().slice(0, 48)) });
+    if (!UUID_RE.test(visitorId) || !UUID_RE.test(session)) return new Response(null, { status: 400 });
+    const manual = action === "restore" || action === "exclude";
+    if (manual && !UUID_RE.test(operation)) return new Response(null, { status: 400 });
+    await db("rpc/ng_exclude", {
+      v: visitorId,
+      candidate: session,
+      op: manual ? operation : "login:" + session,
+      flag: action !== "restore",
+    });
+    return NextResponse.json({ ok: true });
   } catch {
-    return NextResponse.json({ error: "Invalid request" }, { status: 400 });
+    return NextResponse.json({ ok: false }, { status: 503 });
   }
 }
-
 export async function DELETE(req: NextRequest) {
   if (!(await getOwnerSession())) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

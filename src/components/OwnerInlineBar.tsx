@@ -32,14 +32,15 @@ export function OwnerInlineBar() {
 
   useEffect(() => {
     if (!studioOpen || tab !== "Inbox" || !auth.authenticated) return;
-    setLoadingInbox(true);
+    const timer=setTimeout(()=>{setLoadingInbox(true);
     fetch("/api/contact", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : { messages: [] }))
       .then((d: { messages?: ContactMessage[] }) => {
         setInboxMessages(Array.isArray(d.messages) ? d.messages : []);
       })
       .catch(() => setInboxMessages([]))
-      .finally(() => setLoadingInbox(false));
+      .finally(() => setLoadingInbox(false));},0);
+    return ()=>clearTimeout(timer);
   }, [studioOpen, tab, auth.authenticated]);
 
   const exitAndLockStudio = async () => {

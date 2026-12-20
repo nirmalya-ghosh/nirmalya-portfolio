@@ -55,6 +55,7 @@ export function ContactMessageForm() {
     setErrors(validate(form));
   };
 
+  const submission=React.useRef({form:"",id:""});
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setTouched({ name: true, email: true, message: true });
@@ -66,11 +67,12 @@ export function ContactMessageForm() {
       return;
     }
 
+    if(submission.current.form!==JSON.stringify(form))submission.current={form:JSON.stringify(form),id:crypto.randomUUID()}
     setSending(true);
     try {
       const res = await fetch("/api/contact", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json","Idempotency-Key":submission.current.id },
         body: JSON.stringify(form),
       });
       const data = (await res.json()) as {
@@ -82,7 +84,7 @@ export function ContactMessageForm() {
         emailDelivered?: boolean;
       };
       if (res.ok && data.ok) {
-        window.dispatchEvent(new Event("ng:contact-sent"));
+        submission.current={form:"",id:""};window.dispatchEvent(new Event("ng:contact-sent"));
         notify(
           data.emailDelivered
             ? "Message sent! Nirmalya has received your inquiry."

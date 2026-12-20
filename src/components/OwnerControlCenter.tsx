@@ -1,4 +1,5 @@
 "use client";
+import {DataQuality} from "./DataQuality";
 
 import React from "react";
 import { AnimatePresence, motion } from "framer-motion";
@@ -213,9 +214,16 @@ function OwnerDevicesPanel({ isLight }: { isLight: boolean }) {
   }, []);
 
   React.useEffect(() => {
-    void load();
+    const timer=setTimeout(()=>void load(),0);return ()=>clearTimeout(timer);
   }, [load]);
 
+ async function manage(action:string,deviceId?:string){
+ const label=action==="rename"?window.prompt("Name this browser"):undefined
+ if(action==="rename"&&!label)return
+ const res=await fetch("/api/auth/owner-devices",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,deviceId,label})})
+ if(res.ok&&(await res.json()).ok){await load();localStorage.setItem("ng_auth_change",String(Date.now()))}
+ else window.alert("Unable to update this device. Please retry.")
+ }
   const revoke = async (id: string) => {
     const res = await fetch(`/api/auth/owner-devices?id=${encodeURIComponent(id)}`, {
       method: "DELETE",
@@ -241,7 +249,7 @@ function OwnerDevicesPanel({ isLight }: { isLight: boolean }) {
               isLight ? "text-slate-900" : "text-slate-100"
             }`}
           >
-            Analytics-Excluded Devices
+            Trusted Devices
           </span>
           <span
             className={`text-[11px] font-medium px-2 py-0.5 rounded-full tabular-nums ${
@@ -273,7 +281,8 @@ function OwnerDevicesPanel({ isLight }: { isLight: boolean }) {
               <p className={`text-[11px] leading-relaxed ${isLight ? "text-slate-600" : "text-slate-400"}`}>
                 Signed <code>HttpOnly</code> exclusion cookies suppress tracking on your devices even after locking Owner Mode (zero edit privileges).
               </p>
-              {loading && !devices.length ? (
+              <button className="rounded-lg px-3 py-2 text-sm bg-blue-600 text-white" onClick={()=>void manage("register")}>{currentId?"Renew registration":"Register current browser"}</button>
+ {loading && !devices.length ? (
                 <p className="text-xs opacity-60">Loading registered devices…</p>
               ) : devices.length === 0 ? (
                 <p className="text-xs opacity-60">No devices registered yet.</p>
@@ -301,13 +310,13 @@ function OwnerDevicesPanel({ isLight }: { isLight: boolean }) {
                           )}
                         </p>
                         <p className={`text-[10px] truncate ${isLight ? "text-slate-500" : "text-slate-400"}`}>
-                          Last seen {new Date(dev.lastSeenAt).toLocaleDateString("en-IN")}
-                          {dev.heuristicActive ? " · 72h Incognito guard active" : ""}
+                          Registered {new Date(dev.registeredAt).toLocaleDateString("en-IN")} · Last seen {new Date(dev.lastSeenAt).toLocaleString("en-IN")}
+                          {dev.heuristicActive ? " · 72h network match enabled" : ""}
                         </p>
                       </div>
                       <button
                         type="button"
-                        onClick={() => void revoke(dev.id)}
+                        onClick={()=>void manage("rename",dev.id)} className="text-xs underline">Rename</button><button type="button" onClick={() => void revoke(dev.id)}
                         className={`p-1.5 rounded-lg shrink-0 transition-colors ${
                           isLight
                             ? "text-rose-600 hover:bg-rose-50"
@@ -519,7 +528,7 @@ export function OwnerControlCenter({
         </AnimatePresence>
       </section>
 
-      <OwnerDevicesPanel isLight={isLight} />
+      <OwnerDevicesPanel isLight={isLight} /><DataQuality/>
 
       {/* 8 & 9. Content, Project & Certificate Management */}
       <div className="space-y-3">

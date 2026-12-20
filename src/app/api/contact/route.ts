@@ -1,3 +1,4 @@
+import {claimSecuritySlot} from "@/lib/security-store";
 import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { requireOwnerSession } from "@/lib/auth";
@@ -57,6 +58,8 @@ export async function POST(req: NextRequest) {
       });
     }
 
+    const submission=req.headers.get("idempotency-key")
+ if(submission&&/^[a-f0-9-]{36}$/.test(submission)&&!await claimSecuritySlot("contact","submission:"+submission,Date.now()+86400000))return NextResponse.json({error:"Submission already received. Check delivery before retrying."},{status:409})
     const record = {
       id: `msg-${randomUUID()}`,
       name,

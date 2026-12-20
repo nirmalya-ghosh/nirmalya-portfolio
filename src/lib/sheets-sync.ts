@@ -1,24 +1,37 @@
-// Pushes one upserted row per session to the private Google Sheet via Apps Script Web App.
+async function call(payload: object) {
+  const url = process.env.GOOGLE_SHEETS_WEBHOOK_URL?.trim();
+  const secret = process.env.GOOGLE_SHEETS_WEBHOOK_SECRET?.trim();
+  if (!url || !secret || new URL(url).protocol !== "https:") throw Error();
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ...payload, secret }),
+    signal: AbortSignal.timeout(12000),
+  });
+  if (!res.ok) throw Error();
+  return (await res.text()).trim();
+}
 export async function syncSessionToSheet(
   sessionId: string,
   row: (string | number)[],
-): Promise<boolean> {
-  const url = process.env.GOOGLE_SHEETS_WEBHOOK_URL?.trim();
-  const secret = process.env.GOOGLE_SHEETS_WEBHOOK_SECRET?.trim();
-  if (!url || !secret) return false;
-
+  version: number,
+  details?: object,
+) {
+  const safe = row.map((x) => (typeof x === "string" && /^\s*[=+@-]/.test(x) ? "'" + x : x));
+  return (
+    (await call({
+      sessionId,
+      row: safe,
+      version,
+      details: process.env.SHEETS_PROTOCOL === "2" ? details : undefined,
+    })) === "OK"
+  );
+}
+export async function sheetAudit(expected: { id: string; version: number }[]) {
+  if (process.env.SHEETS_PROTOCOL !== "2") return "Requires v2 Apps Script. No rows changed.";
   try {
-    const parsed = new URL(url);
-    if (parsed.protocol !== "https:") return false;
-    const res = await fetch(parsed.href, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ secret, sessionId, row }),
-      signal: AbortSignal.timeout(7000),
-    });
-    return res.ok;
+    return JSON.parse(await call({ audit: true, expected }));
   } catch {
-    console.error("Google Sheets analytics sync failed");
-    return false;
+    return "Sheet unavailable";
   }
 }

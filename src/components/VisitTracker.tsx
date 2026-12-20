@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
+import { publicPath } from "@/lib/traffic";
 import { sections, type TechMeta, type VisitEvent } from "@/lib/insights";
 import { usePortfolio } from "./PortfolioProvider";
 
@@ -9,10 +10,11 @@ const key = "ng_visit_v1";
 const timeout = 30 * 60_000;
 
 type StoredVisit = {
+  schema?:number;
   visitor: string;
   session: string;
   last: number;
-  mailed?: boolean;
+
   source?: string;
   medium?: string;
   campaign?: string;
@@ -36,7 +38,15 @@ function visibleSection(path: string) {
 
 function readStored(): StoredVisit | null {
   try {
-    return JSON.parse(localStorage.getItem(key) || "null");
+    const v = JSON.parse(localStorage.getItem(key) || "null");
+    const valid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
+    return v &&
+      valid.test(v.session) &&
+      valid.test(v.visitor) &&
+      Number.isSafeInteger(v.last) &&
+      v.last <= Date.now() + 1000
+      ? v
+      : null;
   } catch {
     return null;
   }
@@ -106,222 +116,161 @@ function collectTech(): TechMeta {
 
 export function VisitTracker() {
   const path = usePathname();
-  const { auth, resumeModalOpen, assistantOpen } = usePortfolio();
-  const pathRef = useRef(path);
+  const { auth, authModalOpen, resumeModalOpen, assistantOpen } = usePortfolio();
   const record = useRef<(action: string) => void>(() => {});
-  const onRouteChange = useRef<(nextPath: string) => void>(() => {});
-
-  useEffect(() => {
-    pathRef.current = path;
-    onRouteChange.current(path);
-  }, [path]);
-
+  const page = useRef({ path: "", id: "", session: "" });
   useEffect(() => {
     if (
+      !publicPath.test(path) ||
+      authModalOpen ||
       auth.authenticated ||
       auth.pendingStep ||
       auth.ownerDeviceExcluded !== false ||
-      window.location.hostname !== "nirmalya-portfolio.vercel.app"
+      !["ELIGIBLE_VISITOR", "POSSIBLE_OWNER", "SUSPECTED_AUTOMATION"].includes(auth.eligibility || "") ||
+      navigator.webdriver
     )
       return;
+    const tab = crypto.randomUUID();
+    let channel:BroadcastChannel|null=null
+ try{channel=new BroadcastChannel("ng_activity")}catch{/* Storage events remain available. */}
+    const leaderKey = "ng_focus";
+    let live = true,
+      contactOpened = false,
+      active = performance.now(),
+      tick = active,
+      lastFlush = active,
+      fraction = 0;
     let current: VisitEvent | undefined;
-    let active = Date.now();
-    let lastFlush = 0;
-    let enabled = false;
-    let mailedSession = "";
-    let contactOpened = false;
-    let techSent = false;
-    let sharedPosition: GeolocationCoordinates | undefined;
-
-    function markMailed(sessionId: string) {
-      mailedSession = sessionId;
+    let lastClick = "",
+      clicked = -Infinity;
+    const permitted = () => {
       try {
-        const prior = readStored();
-        if (prior && prior.session === sessionId) {
-          localStorage.setItem(key, JSON.stringify({ ...prior, mailed: true, last: Date.now() }));
-        }
+        const c = JSON.parse(localStorage.getItem("ng_cookie_consent") || "null");
+        return (
+          live &&
+          c?.analytics === true &&
+          c.networkDetails === true &&
+          document.cookie.includes("ng_analytics=yes")
+        );
       } catch {
-        // ignore storage errors
+        return false;
       }
-    }
-
-    function send(kind: VisitEvent["kind"], position?: GeolocationCoordinates) {
-      if (!current) return;
-      const includeTech = !techSent && (kind === "start" || kind === "summary");
-      if (includeTech) techSent = true;
+    };
+    function send(kind: VisitEvent["kind"], checkpoint = false) {
+      if (!current || !permitted()) return;
+      const session = current.session;
       const body = JSON.stringify({
         ...current,
+        tab,
+        pageView: page.current.id,
+        timestamp: Date.now(),
         kind,
+        checkpoint,
         event: crypto.randomUUID(),
-        networkDetails: true,
-        tech: includeTech ? collectTech() : undefined,
-        position: position && {
-          latitude: position.latitude,
-          longitude: position.longitude,
-          accuracy: position.accuracy,
-        },
+        tech: kind === "activity" ? undefined : collectTech(),
       });
-      const post = () =>
-        fetch("/api/insights", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body,
-          keepalive: true,
-        });
-      post()
-        .then(
-          (res) => {
-            if (res.status >= 500) return post();
-          },
-          () => post(),
-        )
-        .catch(() => {});
-      current.clicks = [];
       current.times = {};
-      lastFlush = Date.now();
-    }
-
-    function hasPendingData() {
-      return Boolean(current && (Object.keys(current.times).length || current.clicks.length));
-    }
-
-    function begin() {
-      if (!enabled || document.hidden) return;
-      const now = Date.now();
-      try {
-        const prior = readStored();
-        const fresh = !prior || now - prior.last >= timeout;
-        const visitor = prior?.visitor || crypto.randomUUID();
-        const session = fresh ? crypto.randomUUID() : prior.session;
-        const mailed = fresh ? false : Boolean(prior?.mailed);
-        const detected = fresh ? detectSource() : {
-          source: prior?.source || "Direct",
-          medium: prior?.medium || "",
-          campaign: prior?.campaign || "",
-        };
-        localStorage.setItem(
-          key,
-          JSON.stringify({
-            visitor,
-            session,
-            last: now,
-            mailed,
-            source: detected.source,
-            medium: detected.medium,
-            campaign: detected.campaign,
-          }),
-        );
-        if (mailed) mailedSession = session;
-        if (current?.session === session) return;
-        current = {
-          visitor,
-          session,
-          event: "",
-          kind: "page",
-          path: pathRef.current,
-          source: detected.source,
-          medium: detected.medium,
-          campaign: detected.campaign,
-          times: {},
-          clicks: [],
-          depth: 0,
-        };
-        sharedPosition = undefined;
-        contactOpened = false;
-        techSent = false;
-        if (!mailed && mailedSession !== session) mailedSession = "";
-        send(fresh ? "start" : "page");
-      } catch {
-        enabled = false;
-      }
-    }
-
-    function consent() {
-      try {
-        const saved = JSON.parse(localStorage.getItem("ng_cookie_consent") || "null");
-        enabled = saved?.analytics === true && saved.networkDetails === true;
-        if (!enabled) {
-          current = undefined;
-          sharedPosition = undefined;
-          if (!saved?.analytics) localStorage.removeItem(key);
-        } else {
-          begin();
-        }
-      } catch {
-        enabled = false;
-      }
-    }
-
-    function shareLocation() {
-      if (!enabled || !current || !navigator.geolocation) return;
-      const visit = current;
-      navigator.geolocation.getCurrentPosition(
-        ({ coords }) => {
-          if (enabled && current === visit) {
-            sharedPosition = coords;
+      current.clicks = [];
+      lastFlush = performance.now();
+      async function post(retry = true): Promise<void> {
+        try {
+          const res = await fetch("/api/insights", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body,
+            keepalive: true,
+          });
+          if (res.status >= 500) throw Error();
+          if (res.status === 200 && permitted()) {
+            const { session: canonical } = await res.json();
+            const v = readStored();
+            if (
+              v &&
+              v.session === session &&
+              canonical &&
+              canonical !== session &&
+              current?.session === session
+            ) {
+              current.session = canonical;
+              page.current.session = canonical;
+              localStorage.setItem(key, JSON.stringify({ ...v, session: canonical }));
+            }
           }
-        },
-        () => {},
-        { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
-      );
-    }
-
-    function activity() {
-      const now = Date.now();
-      if (now - active > 1000) begin();
-      active = now;
-    }
-
-    // Sends at most one summary email per session; subsequent hides silently persist activity.
-    function finalizeVisit() {
-      if (!current) return;
-      const sessionId = current.session;
-      const prior = readStored();
-      const alreadyMailed =
-        mailedSession === sessionId || (prior?.session === sessionId && prior.mailed === true);
-      if (!alreadyMailed) {
-        markMailed(sessionId);
-        send("summary", sharedPosition);
-      } else if (hasPendingData()) {
-        send("activity");
+        } catch {
+          if (retry && permitted()) await post(false);
+        }
       }
+      void post();
     }
-
-    function visibility() {
-      if (document.hidden) {
-        finalizeVisit();
-      } else {
-        active = Date.now();
-        begin();
-      }
-    }
-
-    function pageHide() {
-      finalizeVisit();
-    }
-
-    onRouteChange.current = (nextPath) => {
-      if (!enabled) return;
-      if (!current) {
-        begin();
+    function begin() {
+      if (!permitted()) return;
+      const prior = readStored(),
+        now = Date.now();
+      const fresh = !prior || prior.schema!==2 || now - prior.last >= timeout;
+      const visitor = prior?.visitor || crypto.randomUUID();
+      const session = fresh ? crypto.randomUUID() : prior.session;
+      const source = fresh
+        ? detectSource()
+        : { source: prior.source || "Direct", medium: prior.medium || "", campaign: prior.campaign || "" };
+      try {
+        localStorage.setItem(key, JSON.stringify({ schema:2,visitor, session, last: now, ...source }));
+      } catch {
         return;
       }
-      if (current.path === nextPath) return;
-      // Flush accumulated times under the previous path before switching.
-      if (hasPendingData()) send("activity");
-      current.path = nextPath;
-      send("page");
-    };
-
+      if (current?.session === session) return;
+      current = {
+        visitor,
+        session,
+        event: "",
+        kind: "page",
+        path,
+        ...source,
+        depth: 0,
+        times: {},
+        clicks: [],
+      };
+      if (page.current.session !== session || page.current.path !== path) {
+        page.current = { session, path, id: crypto.randomUUID() };
+        send(fresh ? "start" : "page");
+      }
+    }
+    function coordinate() {
+      if (navigator.locks) void navigator.locks.request("ng_visit", begin).catch(()=>setTimeout(begin,40));
+      else setTimeout(begin, Math.random() * 40);
+    }
+    function activity() {
+      const now = performance.now();
+      if (document.hidden || !permitted()) return;
+      if (now - active > 60000) tick = now;
+      active = now;
+      if (!current || Date.now() - (readStored()?.last || 0) > 15000) coordinate();
+    }
+    function checkpoint() {
+      if (current && permitted() && Object.keys(current.times).length && Date.now()-(readStored()?.last||0)<timeout) {
+        send("activity", true);
+      }
+      try {
+        if (localStorage.getItem(leaderKey)?.startsWith(tab)) localStorage.removeItem(leaderKey);
+      } catch {}
+      channel?.postMessage("release");
+    }
+    function visibility() {
+      if (document.hidden) checkpoint();
+      else {
+        tick = performance.now();
+        activity();
+      }
+    }
     record.current = (action) => {
-      if (!enabled) return;
+      if (!permitted() || (action === lastClick && performance.now() - clicked < 450)) return;
+      lastClick = action;
+      clicked = performance.now();
       begin();
       if (current) {
-        current.clicks.push(action);
+        current.clicks = [action];
         send("activity");
       }
     };
-
     function click(event: MouseEvent) {
       const link = event.target instanceof Element && event.target.closest("a");
       if (!link) return;
@@ -362,57 +311,76 @@ export function VisitTracker() {
       record.current("Contact sent");
     }
 
-    const timer = window.setInterval(() => {
-      if (!enabled || document.hidden || !current || Date.now() - active > 60000) return;
-      const section = visibleSection(pathRef.current);
-      current.times[section] = (current.times[section] || 0) + 1;
+    function heartbeat() {
+      const now = performance.now(),
+        delta = now - tick;
+      tick = now;
+      if (
+        !current ||
+        !permitted() ||
+        document.hidden ||
+        !document.hasFocus() ||
+        now - active > 60000 ||
+        delta > 2500
+      )
+        return;
+      try {
+        const [owner, stamp] = (localStorage.getItem(leaderKey) || "").split(":");
+        if (owner && owner !== tab && Math.abs(Date.now() - Number(stamp)) < 2200) return;
+        localStorage.setItem(leaderKey, tab + ":" + Date.now());
+      } catch {
+        return;
+      }
+      const stored = readStored();
+      if (stored?.session !== current.session) return;
+      fraction += delta;
+      const seconds = Math.floor(fraction / 1000);
+      fraction -= seconds * 1000;
+      const section = visibleSection(path);
+      current.times[section] = (current.times[section] || 0) + seconds;
       current.depth = Math.max(
         current.depth,
-        Math.min(
-          100,
-          Math.round((100 * (scrollY + innerHeight)) / document.documentElement.scrollHeight),
-        ),
+        Math.min(100, Math.round((100 * (scrollY + innerHeight)) / document.documentElement.scrollHeight)),
       );
-      if (Date.now() - lastFlush >= 30000) {
-        send("activity");
+      if (now - lastFlush >= 30000 || (now-active>=58000 && now-lastFlush>1500)) {
         begin();
+        send("activity");
       }
-    }, 1000);
-
-    function sync(event: StorageEvent) {
-      if (event.key === "ng_cookie_consent" || !event.key) consent();
     }
-
+    const timer = setInterval(heartbeat, 1000);
+    if (channel)
+      channel.onmessage = () => {
+        if (document.hasFocus()) tick = performance.now();
+      };
+    coordinate();
+    window.addEventListener("focus", activity);
+    window.addEventListener("blur", checkpoint);
     const inputs = ["scroll", "pointerdown", "keydown", "pointermove"];
     inputs.forEach((type) => window.addEventListener(type, activity, { passive: true }));
     document.addEventListener("visibilitychange", visibility);
-    window.addEventListener("pagehide", pageHide);
+    window.addEventListener("pagehide", checkpoint);
     document.addEventListener("click", click, true);
     document.addEventListener("copy", onCopy);
     document.addEventListener("focusin", onFocusIn);
-    window.addEventListener("ng:share-location", shareLocation);
     window.addEventListener("ng:contact-sent", sent);
-    window.addEventListener("ng:consent-updated", consent);
-    window.addEventListener("storage", sync);
-    consent();
 
     return () => {
-      enabled = false;
-      onRouteChange.current = () => {};
-      window.removeEventListener("ng:share-location", shareLocation);
+      if (current && Object.keys(current.times).length && permitted()) send("activity", true);
+      live = false;
+      channel?.close();
+      window.removeEventListener("focus", activity);
+      window.removeEventListener("blur", checkpoint);
       clearInterval(timer);
       record.current = () => {};
       inputs.forEach((type) => window.removeEventListener(type, activity));
       document.removeEventListener("visibilitychange", visibility);
-      window.removeEventListener("pagehide", pageHide);
+      window.removeEventListener("pagehide", checkpoint);
       document.removeEventListener("click", click, true);
       document.removeEventListener("copy", onCopy);
       document.removeEventListener("focusin", onFocusIn);
       window.removeEventListener("ng:contact-sent", sent);
-      window.removeEventListener("ng:consent-updated", consent);
-      window.removeEventListener("storage", sync);
     };
-  }, [auth.authenticated, auth.pendingStep, auth.ownerDeviceExcluded]);
+  }, [path, authModalOpen, auth.eligibility, auth.authenticated, auth.pendingStep, auth.ownerDeviceExcluded]);
 
   useEffect(() => {
     if (resumeModalOpen) record.current("Resume");

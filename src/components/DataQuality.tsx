@@ -1,0 +1,116 @@
+"use client";
+import { useEffect, useState } from "react";
+type Report = {
+  metrics: Record<string, string | number>;
+  diagnostics: Record<string, string>;
+  records: { session: string; visitorId: string; at: string; label: string; excluded: boolean }[];
+  issues: string[][];
+  audit?: object;
+};
+export function DataQuality() {
+  const [data, set] = useState<Report>(),
+    [status, message] = useState(""),
+    [test, testing] = useState(false);
+  const [sample, observe] = useState({ clicks: 0, visible: 0 });
+  useEffect(() => {
+    if (!test) return;
+    const click = () => observe((old) => ({ ...old, clicks: old.clicks + 1 }));
+    const timer = setInterval(() => {
+      if (document.hasFocus() && !document.hidden) observe((old) => ({ ...old, visible: old.visible + 1 }));
+    }, 1000);
+    const end = setTimeout(() => testing(false), 60000);
+    document.addEventListener("click", click);
+    return () => {
+      document.removeEventListener("click", click);
+      clearInterval(timer);
+      clearTimeout(end);
+    };
+  }, [test]);
+  async function load(audit = false) {
+    message("Checking…");
+    try {
+      const r = await fetch("/api/quality" + (audit ? "?audit=1" : ""), { cache: "no-store" });
+      if (!r.ok) throw Error();
+      set(await r.json());
+      message("");
+    } catch {
+      message("Could not load private analytics. Check sign-in and database availability.");
+    }
+  }
+  async function review(row: Report["records"][number]) {
+    if (!confirm((row.excluded ? "Restore" : "Exclude") + " this session?")) return;
+    const r = await fetch("/api/auth/owner-devices", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ...row,
+        operation: crypto.randomUUID(),
+        action: row.excluded ? "restore" : "exclude",
+      }),
+    });
+    if (r.ok) await load();
+    else message("Review could not be saved.");
+  }
+  return (
+    <details
+      className="rounded-2xl border border-current/15 p-4 text-sm space-y-3"
+      onToggle={(e) => {
+        if (e.currentTarget.open && !data) void load();
+      }}
+    >
+      <summary className="font-bold cursor-pointer">Data Quality &amp; Exclusions</summary>
+      <div className="flex flex-wrap gap-3 underline">
+        <button onClick={() => load()}>Test exclusion</button>
+        <button onClick={() => load(true)}>Preview reconciliation</button>
+        <button
+          onClick={() => {
+            testing(!test);
+            observe({ clicks: 0, visible: 0 });
+          }}
+        >
+          Local diagnostics
+        </button>
+      </div>
+      {test && (
+        <p>
+          Local test · {sample.visible}s focused · {sample.clicks} clicks ·{" "}
+          {navigator.onLine ? "Online" : "Offline"} · {document.visibilityState} · No visitor events sent.
+        </p>
+      )}
+      <p role="status">{status}</p>
+      {data && (
+        <>
+          {[data.diagnostics, data.metrics].map((group, i) => (
+            <dl key={i} className="grid grid-cols-2 gap-2">
+              {Object.entries(group).map(([key, value]) => (
+                <div key={key} className="bg-blue-500/10 rounded-xl p-2 break-words">
+                  <dt className="text-xs">{key}</dt>
+                  <dd className="font-semibold">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          ))}
+          {data.audit && (
+            <pre className="overflow-auto max-h-56 text-xs">{JSON.stringify(data.audit, null, 2)}</pre>
+          )}
+          {data.issues.map((row) => (
+            <p key={row.join()}>{row.join(" · ")}</p>
+          ))}
+          <p>Review sessions · Changes are reversible. Delivered email cannot be recalled.</p>
+          <div className="max-h-60 overflow-auto divide-y divide-current/10">
+            {data.records.map((r) => (
+              <div key={r.session} className="py-2 text-xs">
+                <button className="float-right underline" onClick={() => review(r)}>
+                  {r.excluded ? "Restore" : "Exclude"}
+                </button>
+                {r.session.slice(0, 8)} · {r.label}
+                <br />
+                {new Date(r.at).toLocaleString()}
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+    </details>
+  );
+}

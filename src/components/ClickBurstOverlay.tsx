@@ -22,11 +22,11 @@ export function ClickBurstOverlay() {
   useEffect(() => {
     if (!lastClick || reducedMotion) return;
     const id = lastClick.time + Math.random();
-    setBursts((prev) => [...prev.slice(-4), { id, x: lastClick.x, y: lastClick.y }]);
+    const frame=requestAnimationFrame(()=>setBursts((prev) => [...prev.slice(-4), { id, x: lastClick.x, y: lastClick.y }]));
     const timer = setTimeout(() => {
       setBursts((prev) => prev.filter((b) => b.id !== id));
     }, 650);
-    return () => clearTimeout(timer);
+    return () => {cancelAnimationFrame(frame);clearTimeout(timer)};
   }, [lastClick, reducedMotion]);
 
   return (

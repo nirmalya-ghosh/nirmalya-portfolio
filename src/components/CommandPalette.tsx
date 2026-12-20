@@ -134,7 +134,8 @@ export function CommandPalette() {
   }, [actions, query]);
 
   useEffect(() => {
-    setSelectedIndex(0);
+    const frame=requestAnimationFrame(()=>setSelectedIndex(0));
+    return ()=>cancelAnimationFrame(frame);
   }, [query, commandOpen]);
 
   useEffect(() => {

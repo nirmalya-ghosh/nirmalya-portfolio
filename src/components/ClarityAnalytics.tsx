@@ -1,5 +1,7 @@
 "use client";
 
+import { usePathname } from "next/navigation";
+import { publicPath } from "@/lib/traffic";
 import { useEffect } from "react";
 import { usePortfolio } from "./PortfolioProvider";
 
@@ -44,7 +46,8 @@ function loadClarityScript() {
 }
 
 export function ClarityAnalytics() {
-  const { auth } = usePortfolio();
+  const path = usePathname();
+  const { auth, authModalOpen } = usePortfolio();
 
   useEffect(() => {
     if (!VALID_ID) return;
@@ -53,7 +56,14 @@ export function ClarityAnalytics() {
     const isProductionHost = window.location.hostname === "nirmalya-portfolio.vercel.app";
 
     const syncClarity = () => {
-      const allowed = isProductionHost && !isOwner && hasAnalyticsConsent();
+      const allowed =
+        publicPath.test(path) &&
+        !navigator.webdriver &&
+        !authModalOpen &&
+        auth.eligibility === "ELIGIBLE_VISITOR" &&
+        isProductionHost &&
+        !isOwner &&
+        hasAnalyticsConsent();
 
       if (allowed) {
         const clarity = ensureClarityStub();
@@ -83,7 +93,7 @@ export function ClarityAnalytics() {
       window.removeEventListener("ng:consent-updated", syncClarity);
       window.removeEventListener("storage", onStorage);
     };
-  }, [auth.authenticated, auth.pendingStep, auth.ownerDeviceExcluded]);
+  }, [path, authModalOpen, auth.eligibility, auth.authenticated, auth.pendingStep, auth.ownerDeviceExcluded]);
 
   return null;
 }
