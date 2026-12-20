@@ -13,6 +13,7 @@ const { syncSessionToSheet } = require("../src/lib/sheets-sync.ts");
         fs.readFileSync("supabase/migrations/202612200001_analytics.sql", "utf8"),
     );
     await pg.exec(fs.readFileSync("supabase/migrations/202612200002_fast_reports.sql", "utf8"));
+    await pg.exec(fs.readFileSync("supabase/migrations/202612200003_page_views.sql", "utf8"));
     const q = async (sql, args = []) => (await pg.query(sql, args)).rows;
     const id = () => crypto.randomUUID(),
       visitor = id(),
@@ -40,6 +41,14 @@ const { syncSessionToSheet } = require("../src/lib/sheets-sync.ts");
     const first = () => q("select * from ng_first_sheet($1)", [session]);
     assert.equal((await first())[0].kind, "sheet");
     assert.equal((await first()).length, 0);
+    const pageClaim = () => q("select * from ng_page_sheet($1)", [session]);
+    assert.equal((await pageClaim()).length, 0);
+    await pg.exec("update ng_jobs set status='SENT',synced=now()");
+    const reload = { ...event, event: id(), pageView: id() };
+    await ingest(reload);
+    await ingest({ ...reload, event: id() });
+    assert.equal((await q("select * from ng_sessions"))[0].history.length, 27);
+    assert.equal((await Promise.all([pageClaim(), pageClaim()])).flat().length, 1);
     await pg.exec("update ng_jobs set status='SENT',synced=now();update ng_sessions set seen=now()-interval '9 min',started=now()-interval '10 min';select ng_tick()");
     assert.equal((await q("select * from ng_jobs where kind='mail'")).length, 0);
 

@@ -187,13 +187,17 @@ export async function POST(req: Request) {
           ? "Suspected automation"
           : "Visitor",
   });
-  if (session && event.kind === "start" && process.env.VERCEL_ENV === "production") {
+  if (session && (event.kind === "start" || event.kind === "page") && process.env.VERCEL_ENV === "production") {
     after(async () => {
       try {
-        const [job] = await db<Job[]>("rpc/ng_first_sheet", { sid: session });
-        if (job) await deliver(job);
+        // Pick up a newer page queued while Google was writing the first snapshot.
+        for (let pass = 0; pass < 2; pass++) {
+          const [job] = await db<Job[]>("rpc/ng_page_sheet", { sid: session });
+          if (!job) break;
+          await deliver(job);
+        }
       } catch {
-        console.warn("First sheet update deferred to scheduled worker");
+        console.warn("Page view update deferred to scheduled worker");
       }
     });
   }
