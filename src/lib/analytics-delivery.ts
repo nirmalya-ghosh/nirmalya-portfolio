@@ -49,29 +49,22 @@ export async function deliver(job: Job) {
     } else {
       if (excluded || s.state !== "FINALISED" || job.version !== s.version)
         return patch({ status: "CANCELLED" });
-      const user = process.env.GMAIL_USER,
-        pass = process.env.GMAIL_APP_PASSWORD?.replace(/\s/g, "");
-      if (!user || !pass) throw Error();
-      const mail = nodemailer.createTransport({
-        service: "gmail",
-        auth: { user, pass },
-        connectionTimeout: 8000,
-        greetingTimeout: 6000,
-        socketTimeout: 12000,
-      });
+      const { mail, user, to } = reportTransport();
       const content = insightsEmail(last, entries, visits);
       sending = true;
-      await mail.sendMail({
+      const receipt = await mail.sendMail({
         from: user,
-        to: process.env.OWNER_EMAIL || user,
+        to,
         messageId: "<visit-" + s.id + "@nirmalya-portfolio.vercel.app>",
         ...content,
       });
+      if (!receipt.accepted.length) throw Error("Recipient rejected");
       await patch({ status: "SENT", synced: new Date().toISOString(), error: null });
     }
   } catch (err) {
     const uncertain =
-      sending && !["EAUTH", "EDNS", "ECONNECTION"].includes((err as { code?: string }).code || "");
+      sending && !Number.isInteger((err as { responseCode?: number }).responseCode) &&
+      !["EAUTH", "EDNS", "ECONNECTION", "EENVELOPE"].includes((err as { code?: string }).code || "");
     await patch(
       {
         status: uncertain ? "DELIVERY_UNKNOWN" : job.attempts >= 8 ? "FAILED" : "RETRY_PENDING",
@@ -84,4 +77,21 @@ export async function deliver(job: Job) {
     if (sheet)
       await patch({ status: "PENDING", due: new Date().toISOString() }, "&version=neq." + job.version);
   }
+}
+
+function reportTransport() {
+  const user = process.env.GMAIL_USER?.trim();
+  const pass = process.env.GMAIL_APP_PASSWORD?.replace(/\s/g, "");
+  if (!user || !pass) throw Error("Missing mail configuration");
+  const mail = nodemailer.createTransport({
+    service: "gmail", auth: { user, pass },
+    connectionTimeout: 8000, greetingTimeout: 6000, socketTimeout: 12000,
+  });
+  return { mail, user, to: process.env.OWNER_EMAIL?.trim() || user };
+}
+
+export async function verifyReportMail() {
+  const { mail, to } = reportTransport();
+  if (to.toLowerCase() !== "nirmalyaghosh2127@gmail.com") throw Error("Check destination");
+  return mail.verify();
 }

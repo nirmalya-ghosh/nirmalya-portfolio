@@ -1,14 +1,22 @@
 import { all, db, type Job } from "@/lib/analytics-db";
-import { deliver } from "@/lib/analytics-delivery";
+import { deliver, verifyReportMail } from "@/lib/analytics-delivery";
 import { sheetAudit } from "@/lib/sheets-sync";
 export const maxDuration = 60;
 export async function POST(req: Request) {
-  if (
-    process.env.VERCEL_ENV !== "production" ||
-    !process.env.ANALYTICS_WORKER_SECRET ||
-    req.headers.get("authorization") !== "Bearer " + process.env.ANALYTICS_WORKER_SECRET.trim()
-  )
-    return new Response(null, { status: 403 });
+  if (process.env.VERCEL_ENV !== "production") return new Response(null, { status: 403 });
+  const key = process.env.ANALYTICS_WORKER_SECRET?.trim();
+  const trusted = key && req.headers.get("authorization") === "Bearer " + key;
+  if (!trusted) {
+    const ticket = req.headers.get("x-worker-ticket");
+    if (!ticket || !/^[0-9a-f]{32}$/.test(ticket) ||
+        !(await db<boolean>("rpc/ng_consume_ticket", { candidate: ticket })))
+      return new Response(null, { status: 403 });
+  }
+  const mode = new URL(req.url).searchParams.get("mode");
+  if (trusted && mode === "verify") {
+    const ok = await verifyReportMail().catch(() => false);
+    return Response.json({ mode, ok }, { status: ok ? 200 : 502 });
+  }
   await db("rpc/ng_tick", {});
   const start = Date.now();
   let processed = 0;

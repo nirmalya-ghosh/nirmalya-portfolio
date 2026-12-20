@@ -3,6 +3,12 @@ on:
   schedule:
     - cron: '3-59/5 * * * *'
   workflow_dispatch:
+    inputs:
+      mode:
+        description: Process due reports or verify SMTP authentication
+        type: choice
+        default: process
+        options: [process, verify]
 permissions: {}
 concurrency: portfolio-analytics
 jobs:
@@ -12,7 +18,8 @@ jobs:
     steps:
       - name: Process due sessions
         env:
+          MODE: ${{ inputs.mode || 'process' }}
           KEY: ${{ secrets.ANALYTICS_WORKER_SECRET }}
         run: |
           test -n "$KEY"
-          curl --fail --silent --show-error --max-time 75 -X POST -H "Authorization: Bearer $KEY" https://nirmalya-portfolio.vercel.app/api/analytics-worker
+          curl --fail --silent --show-error --max-time 75 -X POST -H "Authorization: Bearer $KEY" "https://nirmalya-portfolio.vercel.app/api/analytics-worker?mode=$MODE"
