@@ -1,0 +1,8 @@
+__pycache__/
+*.xlsx
+*.sqlite*
+*.json
+*.png
+.env*
+salt
+*.log
