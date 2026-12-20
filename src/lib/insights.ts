@@ -6,6 +6,7 @@ export const sections = [
   "projects",
   "internships",
   "certifications",
+  "awards",
   "process",
   "skills",
   "contact",
@@ -116,6 +117,14 @@ export function duration(seconds: number) {
   return Math.floor(seconds / 60) + "m " + (seconds % 60) + "s";
 }
 
+export function isProjectPage(path: string) {
+  return /^\/projects\/[\w-]+$/.test(path) && path !== "/projects/stories";
+}
+
+export function countPageViews(events: Pick<Entry, "kind">[]) {
+  return events.filter(e => e.kind === "start" || e.kind === "page").length;
+}
+
 export function scoreSession(
   history: Entry[],
   visits: number,
@@ -127,7 +136,7 @@ export function scoreSession(
 
   for (const event of history) {
     depth = Math.max(depth, event.depth || 0);
-    if (event.path.startsWith("/projects/")) projectSlugs.add(event.path);
+    if (isProjectPage(event.path)) projectSlugs.add(event.path);
     for (const click of event.clicks || []) allClicks.add(click);
     for (const [key, seconds] of Object.entries(event.times || {})) {
       totals[key] = (totals[key] || 0) + seconds;
@@ -187,7 +196,7 @@ export function buildSessionSummary(
   for (const event of ordered) {
     depth = Math.max(depth, event.depth || 0);
     if (event.tech && !tech) tech = event.tech;
-    if (event.path && paths[paths.length - 1] !== event.path) {
+    if (event.path && (event.kind === "start" || event.kind === "page" || !paths.length)) {
       paths.push(event.path);
       const t = new Date(event.at).toLocaleTimeString("en-IN", {
         timeZone: "Asia/Kolkata",
@@ -195,7 +204,7 @@ export function buildSessionSummary(
       });
       timelineParts.push(`${t} ${event.path}`);
     }
-    if (event.path.startsWith("/projects/") && !projectSlugs.includes(event.path)) {
+    if (isProjectPage(event.path) && !projectSlugs.includes(event.path)) {
       projectSlugs.push(event.path);
     }
     for (const click of event.clicks || []) {
@@ -251,8 +260,8 @@ export function buildSessionSummary(
   const sheetRow: (string | number)[] = [
     entry.session,
     entry.visitor.slice(0, 8),
-    istDate(entry.at),
-    ist(entry.at),
+    istDate(first.at),
+    ist(first.at),
     visits > 1 ? "Returning" : "New",
     visits,
     countryName(entry.country),
@@ -279,7 +288,7 @@ export function buildSessionSummary(
     paths[0] || entry.path,
     paths[paths.length - 1] || entry.path,
     paths.join(" → "),
-    ordered.filter(e=>e.kind==="start"||e.kind==="page").length,
+    countPageViews(ordered),
     activeSeconds,
     sessionDuration,
     depth,
@@ -296,7 +305,10 @@ export function buildSessionSummary(
     tier,
     clicks.slice(-25).join(" → "),
     gpsUrl,
-    timelineParts.slice(-25).join(" | "),
+    [
+      ...timelineParts.slice(-25),
+      ...sectionTotals.map(([section, seconds]) => section + " " + duration(seconds)),
+    ].join(" | "),
     entry.trafficClass || (ordered.some((e) => e.trafficClass === "Likely Owner") ? "Likely Owner" : "Visitor"),
   ];
 

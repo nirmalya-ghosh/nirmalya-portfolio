@@ -27,7 +27,7 @@ export async function syncSessionToSheet(
     })) === "OK"
   );
 }
-export async function sheetAudit(expected: { id: string; version: number }[]) {
+export async function sheetAudit(expected: { id: string; version: number; pageViews?: number; excluded?: boolean }[]) {
   if (process.env.SHEETS_PROTOCOL !== "2") return "Requires v2 Apps Script. No rows changed.";
   try {
     return JSON.parse(await call({ audit: true, expected }));

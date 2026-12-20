@@ -27,13 +27,13 @@ export type Job = {
   error?: string;
 };
 export type Review = { session: string; visitor: string; excluded: boolean; changed: string };
-export async function db<T>(path: string, body?: object, method = body ? "POST" : "GET"): Promise<T> {
+export async function db<T>(path: string, body?: object, method = body ? "POST" : "GET", signal?: AbortSignal): Promise<T> {
   const table = supabasePortfolioTable();
   if (!table) throw Error("Missing analytics configuration");
   const res = await fetch(table.url.replace(/[^/]+$/, path), {
     method,
     cache: "no-store",
-    signal: AbortSignal.timeout(10000),
+    signal: signal ?? AbortSignal.timeout(10000),
     headers: { ...table.headers, "Content-Type": "application/json" },
     body: body ? JSON.stringify(body) : undefined,
   });
@@ -41,10 +41,10 @@ export async function db<T>(path: string, body?: object, method = body ? "POST" 
   const text = await res.text();
   return JSON.parse(text || "null");
 }
-export async function all<T>(path: string) {
+export async function all<T>(path: string, signal?: AbortSignal) {
   const rows: T[] = [];
   for (;;) {
-    const page = await db<T[]>(path + "&limit=500&offset=" + rows.length);
+    const page = await db<T[]>(path + "&limit=500&offset=" + rows.length, undefined, "GET", signal);
     rows.push(...page);
     if (page.length < 500) return rows;
   }

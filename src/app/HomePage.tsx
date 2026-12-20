@@ -95,6 +95,7 @@ export default function HomePage() {
   const copyValue = async (label: string, val: string) => {
     try { await navigator.clipboard.writeText(val); }
     catch { notify("Copy unavailable. Select the text to copy it manually.", "error"); return; }
+    if (label === "Email") window.dispatchEvent(new Event("ng:email-copied"));
     setCopiedKey(label);
     notify(`${label} copied!`, "success");
     setTimeout(() => setCopiedKey(null), 1800);

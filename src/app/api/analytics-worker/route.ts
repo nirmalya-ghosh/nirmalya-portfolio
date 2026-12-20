@@ -1,7 +1,32 @@
 import { all, db, type Job } from "@/lib/analytics-db";
-import { deliver, verifyReportMail } from "@/lib/analytics-delivery";
+import { dailyTraffic, deliver, verifyReportMail } from "@/lib/analytics-delivery";
+import { istDate } from "@/lib/insights";
 import { sheetAudit } from "@/lib/sheets-sync";
 export const maxDuration = 60;
+
+// The workflow log is public. Only return health states, never counts or row identifiers.
+async function checkSync() {
+  const jobs = await all<Job>("ng_jobs?select=session,version,kind,status,due&order=session,kind");
+  const synced = jobs.filter(j => j.kind === "sheet" && j.status === "SENT");
+  const result = await sheetAudit(synced.map(j => ({ id: j.session, version: j.version })));
+  const queue = (kind: string) => {
+    const items = jobs.filter(j => j.kind === kind);
+    if (items.some(j => ["FAILED", "DELIVERY_UNKNOWN"].includes(j.status))) return "review";
+    if (items.some(j => ["PENDING", "RETRY_PENDING", "CLAIMED"].includes(j.status))) return "pending";
+    return items.some(j => j.status === "SENT") ? "clear" : "empty";
+  };
+  return {
+    sheets: !Array.isArray(result?.missingOrStale) || !Array.isArray(result?.duplicates)
+      ? "unavailable" : !synced.length ? "empty"
+      : result.duplicates.length || result.missingOrStale.length || result.duplicateIndexRows?.length ||
+          result.missingIndex?.length || result.mismatches?.length ? "review" : "matched",
+    sheetCheck: result?.summary ? "index" : "versions",
+    sheetQueue: queue("sheet"),
+    mailQueue: queue("mail"),
+    dailyTotals: Boolean(await dailyTraffic(istDate(new Date().toISOString()))),
+  };
+}
+
 export async function POST(req: Request) {
   if (process.env.VERCEL_ENV !== "production") return new Response(null, { status: 403 });
   const key = process.env.ANALYTICS_WORKER_SECRET?.trim();
@@ -14,8 +39,11 @@ export async function POST(req: Request) {
   }
   const mode = new URL(req.url).searchParams.get("mode");
   if (trusted && (mode === "verify" || mode === "test")) {
-    const ok = await verifyReportMail(mode === "test").catch(() => false);
-    return Response.json({ mode, ok }, { status: ok ? 200 : 502 });
+    const [ok, checks] = await Promise.all([
+      verifyReportMail(mode === "test").catch(() => false),
+      mode === "verify" ? checkSync().catch(() => ({ sheets: "unavailable" })) : undefined,
+    ]);
+    return Response.json({ mode, ok, checks }, { status: ok ? 200 : 502 });
   }
   await db("rpc/ng_tick", {});
   const start = Date.now();
@@ -23,7 +51,10 @@ export async function POST(req: Request) {
   while (Date.now() - start < 22000 && processed < 40) {
     const jobs = await db<Job[]>("rpc/ng_claim", {});
     if (!jobs.length) break;
-    await Promise.all(jobs.map(deliver));
+    const results = await Promise.allSettled(jobs.map(deliver));
+    if (results.some(r => r.status === "rejected")) {
+      console.warn("Delivery storage update interrupted. Pending leases will be reviewed by the worker.");
+    }
     processed += jobs.length;
   }
   if (process.env.SHEETS_PROTOCOL === "2" && Date.now() - start < 18000) {

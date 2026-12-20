@@ -3,7 +3,7 @@ import { getOwnerSession, ownerOrigin } from "@/lib/auth";
 import { publicPath } from "@/lib/traffic";
 import { eligibility } from "@/lib/eligibility";
 import { after } from "next/server";
-import { deliver } from "@/lib/analytics-delivery";
+import { deliver, flushSessionSheet } from "@/lib/analytics-delivery";
 import { db, snapshot, type Job } from "@/lib/analytics-db";
 import { actions, sections, type Entry, type TechMeta, type VisitEvent } from "@/lib/insights";
 
@@ -183,27 +183,21 @@ export async function POST(req: Request) {
     rate_key:createHmac("sha256",process.env.AUTH_SECRET!).update(Math.floor(Date.now()/60000)+":"+(req.headers.get("x-vercel-forwarded-for")||event.visitor)).digest("hex"),
     classification: reason === "SUSPECTED_AUTOMATION" ? "Suspected automation" : "Visitor",
   });
-  if (session && (event.kind === "start" || event.kind === "page") && process.env.VERCEL_ENV === "production") {
-    after(async () => {
-      try {
-        // Pick up a newer page queued while Google was writing the first snapshot.
-        for (let pass = 0; pass < 2; pass++) {
-          const [job] = await db<Job[]>("rpc/ng_page_sheet", { sid: session });
-          if (!job) break;
-          await deliver(job);
-        }
-      } catch {
-        console.warn("Page view update deferred to scheduled worker");
-      }
-    });
-  }
-  if (session && event.closing && process.env.VERCEL_ENV === "production") {
-    const eid = event.event;
-    after(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 5000));
-      const [job] = await db<Job[]>("rpc/ng_exit_mail", { sid: session, eid });
-      if (job) await deliver(job);
-    });
+  if (session && process.env.VERCEL_ENV === "production") {
+    if (event.closing) {
+      const eid = event.event;
+      after(async () => {
+        // Keep refreshes and a second open tab from producing false exits.
+        await new Promise((resolve) => setTimeout(resolve, 5000));
+        const [job] = await db<Job[]>("rpc/ng_exit_mail", { sid: session, eid });
+        // The final snapshot is independent of SMTP. No synthetic visitor or second email.
+        const result = await Promise.allSettled([flushSessionSheet(session), job && deliver(job)]);
+        if (result.some(r => r.status === "rejected")) console.warn("Exit report deferred to worker");
+      });
+    } else if (event.kind === "start" || event.kind === "page" ||
+        event.clicks.some(action => ["Download","Contact sent","Email","Copy email"].includes(action))) {
+      after(() => flushSessionSheet(session));
+    }
   }
   return Response.json({ session });
 }

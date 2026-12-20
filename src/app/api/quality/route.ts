@@ -2,6 +2,7 @@ import { getOwnerSession } from "@/lib/auth";
 import { getOwnerDeviceFromCookies, listOwnerDevices } from "@/lib/owner-device";
 import { all, snapshot, type Job } from "@/lib/analytics-db";
 import { cookies } from "next/headers";
+import { countPageViews, isProjectPage, ist, istDate } from "@/lib/insights";
 import { sheetAudit } from "@/lib/sheets-sync";
 export async function GET(req: Request) {
   if (!(await getOwnerSession())) return new Response(null, { status: 401 });
@@ -29,6 +30,34 @@ export async function GET(req: Request) {
   const active = eligible.filter((s) => s.state !== "FINALISED");
   const pending = (j: Job) => ["PENDING", "RETRY_PENDING", "CLAIMED"].includes(j.status);
   const reviewed = new Map(reviews.map((r) => [r.session, r.excluded]));
+  const day = istDate(new Date().toISOString());
+  const today = eligible.filter(s => istDate(s.started) === day);
+  const sheetJobs = new Map(sheets.map(j => [j.session, j]));
+  const bySession = new Map(sessions.map(s => [s.id, s]));
+  const report = dry ? await sheetAudit(sheets.filter(j => j.status === "SENT").map(j => {
+    const s = bySession.get(j.session);
+    return {
+      id: j.session, version: j.version,
+      pageViews: s ? countPageViews(s.history) : undefined,
+      excluded: s && (s.state === "EXCLUDED" || s.category !== "Visitor"),
+    };
+  })) : null;
+  const checked = Array.isArray(report?.missingOrStale) && Array.isArray(report?.duplicates);
+  const lastMail = mail.map(j => j.synced || "").sort().at(-1);
+  const delivery = {
+    day,
+    visits: today.length,
+    browsers: new Set(today.map(s => s.visitor)).size,
+    views: today.reduce((total, s) => total + countPageViews(s.history), 0),
+    accepted: mail.filter(j => j.status === "SENT").length,
+    lastAccepted: lastMail ? ist(lastMail) : "None yet",
+    current: eligible.filter(s => {
+      const job = sheetJobs.get(s.id);
+      return job?.status === "SENT" && job.version === s.version;
+    }).length,
+    eligible: eligible.length,
+    issues: jobs.filter(j => j.status === "FAILED" || j.status === "DELIVERY_UNKNOWN").length,
+  };
   const metrics = {
     "Existing mail locks honoured": counts
       .filter((c) => c.reason === "MAIL_LOCK")
@@ -37,10 +66,10 @@ export async function GET(req: Request) {
       counts.filter((c) => c.reason === "RECONCILED").at(-1)?.day || "Awaiting v2",
     "Rate limited": counts.filter((c) => c.reason === "RATE_LIMIT").reduce((n, c) => n + c.n, 0),
     "Unique project opens": new Set(
-      entries.filter((e) => e.path.startsWith("/projects/")).map((e) => e.session + e.path),
+      entries.filter((e) => isProjectPage(e.path)).map((e) => e.session + e.path),
     ).size,
     "Total project views": entries.filter(
-      (e) => e.path.startsWith("/projects/") && ["page", "start"].includes(e.kind),
+      (e) => isProjectPage(e.path) && ["page", "start"].includes(e.kind),
     ).length,
     "Active seconds": eligible.reduce((n, s) => n + s.active, 0),
     "Idle seconds": eligible.reduce(
@@ -108,7 +137,17 @@ export async function GET(req: Request) {
         inflated: sessions.filter((s) => s.active > (Date.parse(s.seen) - Date.parse(s.started)) / 1000)
           .length,
         duplicateClaims: jobs.length - new Set(jobs.map((j) => j.session + j.kind)).size,
-        sheets: await sheetAudit(sessions.map((s) => ({ id: s.id, version: s.version }))),
+        sheets: checked ? {
+          checkedVersions: sheets.filter(j => j.status === "SENT").length,
+          missingOrStale: report.missingOrStale.length,
+          duplicateRows: report.duplicates,
+          ...(report.summary ? {
+            indexedTotals: report.summary,
+            missingIndex: report.missingIndex?.length,
+            mismatches: report.mismatches?.length,
+            duplicateIndexRows: report.duplicateIndexRows,
+          } : {}),
+        } : "Sheets audit unavailable",
         checkedAt: new Date().toISOString(),
       }
     : undefined;
@@ -143,6 +182,7 @@ export async function GET(req: Request) {
   return Response.json(
     {
       metrics,
+      delivery,
       diagnostics,
       audit,
       records: [...list.values()].sort((a, b) => b.at.localeCompare(a.at)),

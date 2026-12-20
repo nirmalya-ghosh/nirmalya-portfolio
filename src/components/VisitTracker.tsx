@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { publicPath } from "@/lib/traffic";
-import { sections, type TechMeta, type VisitEvent } from "@/lib/insights";
+import { isProjectPage, sections, type TechMeta, type VisitEvent } from "@/lib/insights";
 import { usePortfolio } from "./PortfolioProvider";
 
 const key = "ng_visit_v1";
@@ -314,9 +314,10 @@ export function VisitTracker() {
         else if (label.includes("demo") || label.includes("live") || link.hasAttribute("data-live-demo"))
           record.current("Live demo");
         else record.current("External link");
-      } else if (link.pathname.startsWith("/projects/")) record.current("Case study");
+      } else if (isProjectPage(link.pathname)) record.current("Case study");
     }
 
+    const emailCopied = () => record.current("Copy email");
     function onCopy() {
       const text = window.getSelection()?.toString() || "";
       if (text.toLowerCase().includes("nirmalyaghosh2127@gmail.com")) {
@@ -389,6 +390,7 @@ export function VisitTracker() {
     window.addEventListener("pagehide", leave);
     document.addEventListener("click", click, true);
     document.addEventListener("copy", onCopy);
+    window.addEventListener("ng:email-copied", emailCopied);
     document.addEventListener("focusin", onFocusIn);
     window.addEventListener("ng:contact-sent", sent);
 
@@ -408,6 +410,7 @@ export function VisitTracker() {
       window.removeEventListener("pagehide", leave);
       document.removeEventListener("click", click, true);
       document.removeEventListener("copy", onCopy);
+      window.removeEventListener("ng:email-copied", emailCopied);
       document.removeEventListener("focusin", onFocusIn);
       window.removeEventListener("ng:contact-sent", sent);
     };

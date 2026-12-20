@@ -5,6 +5,10 @@ type Report = {
   diagnostics: Record<string, string>;
   records: { session: string; visitorId: string; at: string; label: string; excluded: boolean }[];
   issues: string[][];
+  delivery?: {
+    day: string; visits: number; browsers: number; views: number;
+    accepted: number; lastAccepted: string; current: number; eligible: number; issues: number;
+  };
   audit?: object;
 };
 export function DataQuality() {
@@ -80,6 +84,30 @@ export function DataQuality() {
       <p role="status">{status}</p>
       {data && (
         <>
+          {data.delivery && (
+            <section className="rounded-2xl border border-current/15 bg-sky-500/10 p-4 space-y-3">
+              <h3 className="font-bold">Visits starting on {data.delivery.day} IST</h3>
+              <dl className="grid grid-cols-3 gap-2">
+                {[
+                  ["Visits", data.delivery.visits],
+                  ["Unique browsers", data.delivery.browsers],
+                  ["Page views", data.delivery.views],
+                ].map(([name, value]) => (
+                  <div key={name}><dt className="text-xs">{name}</dt>
+                    <dd className="text-xl font-bold tabular-nums">{value}</dd></div>
+                ))}
+              </dl>
+              <h3 className="font-bold">Delivery history</h3>
+              <p>Sheets acknowledged the latest version of {data.delivery.current} of {data.delivery.eligible} eligible visits.</p>
+              <p>Gmail accepted {data.delivery.accepted} reports. Latest acceptance ? {data.delivery.lastAccepted}</p>
+              {data.delivery.issues > 0 && <p role="alert">{data.delivery.issues} deliveries need review. Check the inbox before retrying uncertain mail.</p>}
+              <p className="text-xs">Counts cover tracked sessions since the reporting queue started. Browser IDs can reset or be shared. Use Preview reconciliation to check saved rows.</p>
+              <div className="flex flex-wrap gap-4 font-semibold underline">
+                <button onClick={() => load()}>Refresh</button>
+                <a href="https://docs.google.com/spreadsheets/d/1KS86mqKoQDoF0pAEnfqQvZ-Jr_mNh-SdGfQO2sAUuVw/edit" target="_blank" rel="noreferrer">Open Google Sheet</a>
+              </div>
+            </section>
+          )}
           {[data.diagnostics, data.metrics].map((group, i) => (
             <dl key={i} className="grid grid-cols-2 gap-2">
               {Object.entries(group).map(([key, value]) => (
