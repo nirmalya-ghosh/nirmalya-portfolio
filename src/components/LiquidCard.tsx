@@ -1,48 +1,61 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useRef, useEffect } from "react";
 import { usePortfolio } from "./PortfolioProvider";
 
 interface LiquidCardProps extends React.HTMLAttributes<HTMLDivElement> {
   tilt?: boolean;
-  cursorHint?: string;
 }
 
 export function LiquidCard({
   children,
   className = "",
   tilt = true,
-  cursorHint,
   onMouseMove,
   onMouseLeave,
   ...rest
 }: LiquidCardProps) {
   const ref = useRef<HTMLDivElement | null>(null);
-  const { reducedMotion, isTouchDevice, setCursorLabel } = usePortfolio();
-  const [transform, setTransform] = useState<string>("");
+  const { reducedMotion, isTouchDevice } = usePortfolio();
+  const frame = useRef(0);
+  const point = useRef({ x: 0, y: 0 });
+  useEffect(() => {
+    const el = ref.current;
+    return () => {
+      cancelAnimationFrame(frame.current);
+      frame.current = 0;
+      if (tilt) el?.style.removeProperty("transform");
+    };
+  }, [tilt, reducedMotion, isTouchDevice]);
 
   const handleMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (isTouchDevice) return;
-    const el = ref.current;
-    if (el) {
+    onMouseMove?.(e);
+    if (isTouchDevice || reducedMotion) return;
+    point.current = { x: e.clientX, y: e.clientY };
+    if (frame.current) return;
+    frame.current = requestAnimationFrame(() => {
+      frame.current = 0;
+      const el = ref.current;
+      if (!el) return;
       const rect = el.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
+      if (!rect.width || !rect.height) return;
+      const x = point.current.x - rect.left;
+      const y = point.current.y - rect.top;
       el.style.setProperty("--mx", `${x}px`);
       el.style.setProperty("--my", `${y}px`);
 
-      if (tilt && !reducedMotion) {
+      if (tilt) {
         const rx = ((y - rect.height / 2) / (rect.height / 2)) * -2.5;
         const ry = ((x - rect.width / 2) / (rect.width / 2)) * 2.5;
-        setTransform(`perspective(1000px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`);
+        el.style.transform = `perspective(1000px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
       }
-    }
-    onMouseMove?.(e);
+    });
   };
 
   const handleLeave = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (tilt) setTransform("");
-    if (cursorHint) setCursorLabel(null);
+    cancelAnimationFrame(frame.current);
+    frame.current = 0;
+    if (tilt) ref.current?.style.removeProperty("transform");
     onMouseLeave?.(e);
   };
 
@@ -50,13 +63,7 @@ export function LiquidCard({
     <div
       ref={ref}
       onMouseMove={handleMove}
-      onMouseEnter={() => cursorHint && setCursorLabel(cursorHint)}
       onMouseLeave={handleLeave}
-      style={
-        tilt && transform
-          ? { transform, transition: "transform 0.25s cubic-bezier(0.22, 1, 0.36, 1)" }
-          : undefined
-      }
       className={`liquid-glass rounded-3xl ${className}`}
       {...rest}
     >

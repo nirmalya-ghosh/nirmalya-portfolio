@@ -64,7 +64,8 @@ float liquidHeight(vec2 uv, float t, vec2 mouseUv) {
   if (u_clickAge >= 0.0 && u_clickAge < 1.35) {
     float cDist = length((uv - u_clickPos) * aspectNorm);
     float radius = u_clickAge * 0.78;
-    float ring = exp(-pow((cDist - radius) * 16.0, 2.0)) * (1.0 - u_clickAge / 1.35);
+    float spread = (cDist - radius) * 16.0;
+    float ring = exp(-spread * spread) * (1.0 - u_clickAge / 1.35);
     p += normalize(uv - u_clickPos + 0.001) * ring * 0.34;
   }
 
@@ -131,173 +132,198 @@ void main() {
 `;
 
 export function InteractiveBackground() {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const { theme, reducedMotion, lastKeyPulse, lastClick } = usePortfolio();
-  const themeRef = useRef(theme);
-  const redrawStatic = useRef<(() => void) | null>(null);
-  const pulseRef = useRef(0);
-  const mouseRef = useRef({ u: 0.5, v: 0.5, tu: 0.5, tv: 0.5 });
-  const clickRef = useRef<{ u: number; v: number; start: number } | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const { theme, reducedMotion } = usePortfolio();
+  const dark = useRef(theme === "dark");
+  const redraw = useRef<(() => void) | undefined>(undefined);
 
   useEffect(() => {
-    themeRef.current = theme;
-    redrawStatic.current?.();
+    dark.current = theme === "dark";
+    redraw.current?.();
   }, [theme]);
-
-  useEffect(() => {
-    pulseRef.current = 1;
-  }, [lastKeyPulse]);
-
-  useEffect(() => {
-    if (!lastClick) return;
-    const w = Math.max(1, window.innerWidth);
-    const h = Math.max(1, window.innerHeight);
-    const u = Math.min(1, Math.max(0, lastClick.x / w));
-    const v = Math.min(1, Math.max(0, 1 - lastClick.y / h));
-    mouseRef.current.tu = u;
-    mouseRef.current.tv = v;
-    clickRef.current = {
-      u,
-      v,
-      start: performance.now(),
-    };
-  }, [lastClick]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-
-    const gl = canvas.getContext("webgl", { alpha: false, antialias: true });
-    if (!gl) return;
-
-    const compile = (type: number, src: string) => {
-      const s = gl.createShader(type);
-      if (!s) return null;
-      gl.shaderSource(s, src);
-      gl.compileShader(s);
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) return null;
-      return s;
+    let background: ReturnType<typeof createBackground>;
+    // Let the first paint and above-the-fold content go first.
+    const init = () => {
+      background = createBackground(canvas, reducedMotion, () => dark.current);
+      redraw.current = background?.redraw;
     };
-
-    const vs = compile(gl.VERTEX_SHADER, VERTEX_SHADER);
-    const fs = compile(gl.FRAGMENT_SHADER, FRAGMENT_SHADER);
-    if (!vs || !fs) return;
-
-    const program = gl.createProgram();
-    if (!program) return;
-    gl.attachShader(program, vs);
-    gl.attachShader(program, fs);
-    gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return;
-
-    gl.useProgram(program);
-
-    const buffer = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    gl.bufferData(
-      gl.ARRAY_BUFFER,
-      new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]),
-      gl.STATIC_DRAW
-    );
-
-    const posLoc = gl.getAttribLocation(program, "a_position");
-    gl.enableVertexAttribArray(posLoc);
-    gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
-
-    const uRes = gl.getUniformLocation(program, "u_resolution");
-    const uTime = gl.getUniformLocation(program, "u_time");
-    const uMouse = gl.getUniformLocation(program, "u_mouse");
-    const uIsDark = gl.getUniformLocation(program, "u_isDark");
-    const uPulse = gl.getUniformLocation(program, "u_pulse");
-    const uClickPos = gl.getUniformLocation(program, "u_clickPos");
-    const uClickAge = gl.getUniformLocation(program, "u_clickAge");
-
-    const getScale = () => {
-      const w = window.innerWidth;
-      if (w < 640) return Math.min(window.devicePixelRatio || 1, 1.15);
-      if (w < 1024) return Math.min(window.devicePixelRatio || 1, 1.25);
-      return Math.min(window.devicePixelRatio || 1, 1.5);
-    };
-
-    const resize = () => {
-      const dpr = getScale();
-      canvas.width = Math.floor(window.innerWidth * dpr);
-      canvas.height = Math.floor(window.innerHeight * dpr);
-      gl.viewport(0, 0, canvas.width, canvas.height);
-      redrawStatic.current?.();
-    };
-
-    const updatePointer = (clientX: number, clientY: number) => {
-      const w = Math.max(1, window.innerWidth);
-      const h = Math.max(1, window.innerHeight);
-      mouseRef.current.tu = Math.min(1, Math.max(0, clientX / w));
-      mouseRef.current.tv = Math.min(1, Math.max(0, 1 - clientY / h));
-    };
-
-    const onPointerMove = (e: PointerEvent) => {
-      updatePointer(e.clientX, e.clientY);
-    };
-
-    const onTouchMove = (e: TouchEvent) => {
-      const touch = e.touches[0];
-      if (touch) updatePointer(touch.clientX, touch.clientY);
-    };
-
-    resize();
-    window.addEventListener("resize", resize);
-    window.addEventListener("pointermove", onPointerMove, { passive: true });
-    window.addEventListener("touchmove", onTouchMove, { passive: true });
-
-    const start = performance.now();
-    let rafId = 0;
-
-    const render = (now: number) => {
-      const elapsed = reducedMotion ? 2.4 : (now - start) * 0.001;
-      mouseRef.current.u += (mouseRef.current.tu - mouseRef.current.u) * 0.08;
-      mouseRef.current.v += (mouseRef.current.tv - mouseRef.current.v) * 0.08;
-      pulseRef.current *= 0.93;
-
-      gl.uniform2f(uRes, canvas.width, canvas.height);
-      gl.uniform1f(uTime, elapsed);
-      gl.uniform2f(uMouse, mouseRef.current.u, mouseRef.current.v);
-      gl.uniform1f(uIsDark, themeRef.current === "dark" ? 1.0 : 0.0);
-      gl.uniform1f(uPulse, pulseRef.current);
-
-      if (clickRef.current) {
-        const age = (now - clickRef.current.start) * 0.001;
-        gl.uniform2f(uClickPos, clickRef.current.u, clickRef.current.v);
-        gl.uniform1f(uClickAge, age < 1.35 ? age : -1.0);
-      } else {
-        gl.uniform2f(uClickPos, 0.5, 0.5);
-        gl.uniform1f(uClickAge, -1.0);
-      }
-
-      gl.drawArrays(gl.TRIANGLES, 0, 6);
-      if (!reducedMotion) {
-        rafId = requestAnimationFrame(render);
-      }
-    };
-
-    if (reducedMotion) {
-      redrawStatic.current = () => {
-        cancelAnimationFrame(rafId);
-        rafId = requestAnimationFrame(render);
-      };
-    }
-    rafId = requestAnimationFrame(render);
-
+    const idle = typeof window.requestIdleCallback === "function";
+    const task = idle ? window.requestIdleCallback(init, { timeout: 350 }) : window.setTimeout(init, 50);
     return () => {
-      redrawStatic.current = null;
-      cancelAnimationFrame(rafId);
-      window.removeEventListener("resize", resize);
-      window.removeEventListener("pointermove", onPointerMove);
-      window.removeEventListener("touchmove", onTouchMove);
+      if (idle) window.cancelIdleCallback(task);
+      else window.clearTimeout(task);
+      redraw.current = undefined;
+      background?.dispose();
     };
   }, [reducedMotion]);
 
   return (
-    <div className="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
-      <canvas ref={canvasRef} className="w-full h-full block" />
+    <div
+      className="fixed inset-0 -z-10 overflow-hidden pointer-events-none"
+      style={{
+        background:
+          theme === "dark"
+            ? "linear-gradient(130deg,#07102a,#163b79,#081431)"
+            : "linear-gradient(130deg,#8cbcf3,#cbdcfd,#90bdf6)",
+      }}
+    >
+      <canvas ref={canvasRef} className="w-full h-full block" style={{ opacity: 0 }} aria-hidden="true" />
     </div>
   );
+}
+
+function createBackground(canvas: HTMLCanvasElement, reducedMotion: boolean, isDark: () => boolean) {
+  const gl = canvas.getContext("webgl", { alpha: false, antialias: false, depth: false });
+  if (!gl) return;
+
+  const compile = (type: number, src: string) => {
+    const s = gl.createShader(type);
+    if (!s) return null;
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    return s;
+  };
+
+  const vs = compile(gl.VERTEX_SHADER, VERTEX_SHADER);
+  const fs = compile(gl.FRAGMENT_SHADER, FRAGMENT_SHADER);
+  if (!vs || !fs) return;
+
+  const program = gl.createProgram();
+  if (!program) return;
+  gl.attachShader(program, vs);
+  gl.attachShader(program, fs);
+  gl.linkProgram(program);
+  gl.deleteShader(vs);
+  gl.deleteShader(fs);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+    gl.deleteProgram(program);
+    return;
+  }
+
+  gl.useProgram(program);
+
+  const buffer = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]), gl.STATIC_DRAW);
+
+  const posLoc = gl.getAttribLocation(program, "a_position");
+  gl.enableVertexAttribArray(posLoc);
+  gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+
+  const uRes = gl.getUniformLocation(program, "u_resolution");
+  const uTime = gl.getUniformLocation(program, "u_time");
+  const uMouse = gl.getUniformLocation(program, "u_mouse");
+  const uIsDark = gl.getUniformLocation(program, "u_isDark");
+  const uPulse = gl.getUniformLocation(program, "u_pulse");
+  const uClickPos = gl.getUniformLocation(program, "u_clickPos");
+  const uClickAge = gl.getUniformLocation(program, "u_clickAge");
+
+  // The soft backdrop scales independently of text, photos and other sharp UI.
+  // Limit fragment work even on very large or high-density displays.
+  const resize = () => {
+    const w = Math.max(1, window.innerWidth);
+    const h = Math.max(1, window.innerHeight);
+    const pixels = w < 768 ? 240_000 : 540_000;
+    const scale = Math.min(1, Math.sqrt(pixels / (w * h)));
+    const width = Math.round(w * scale);
+    const height = Math.round(h * scale);
+    if (canvas.width !== width) canvas.width = width;
+    if (canvas.height !== height) canvas.height = height;
+    gl.viewport(0, 0, width, height);
+  };
+
+  const start = performance.now();
+  let rafId = 0;
+  let lastDraw = 0;
+  let scrollingUntil = 0;
+  let pulse = 0;
+  let u = 0.5,
+    v = 0.5,
+    targetU = 0.5,
+    targetV = 0.5;
+  let clickU = 0.5,
+    clickV = 0.5,
+    clickedAt = -Infinity;
+  let resizePending = true;
+
+  const render = (now: number) => {
+    if (!reducedMotion) rafId = requestAnimationFrame(render);
+    // Leave headroom for compositing the glass panels during scroll.
+    const interval = 1000 / (now < scrollingUntil ? 12 : 30);
+    const delta = lastDraw ? now - lastDraw : 1000 / 60;
+    if (delta < interval - 1 && !resizePending && !reducedMotion) return;
+    if (resizePending) {
+      resize();
+      resizePending = false;
+    }
+    const frames = delta * 0.06;
+    const ease = 1 - Math.pow(0.92, frames);
+    u += (targetU - u) * ease;
+    v += (targetV - v) * ease;
+    pulse *= Math.pow(0.93, frames);
+    const age = (now - clickedAt) * 0.001;
+    gl.uniform2f(uRes, canvas.width, canvas.height);
+    gl.uniform1f(uTime, reducedMotion ? 2.4 : (now - start) * 0.001);
+    gl.uniform2f(uMouse, u, v);
+    gl.uniform1f(uIsDark, isDark() ? 1 : 0);
+    gl.uniform1f(uPulse, pulse);
+    gl.uniform2f(uClickPos, clickU, clickV);
+    gl.uniform1f(uClickAge, age < 1.35 ? age : -1);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+    if (!lastDraw) canvas.style.opacity = "1";
+    lastDraw = now;
+  };
+
+  const redraw = () => {
+    if (!reducedMotion) return;
+    cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(render);
+  };
+  const onResize = () => {
+    resizePending = true;
+    redraw();
+  };
+  const onScroll = () => {
+    scrollingUntil = performance.now() + 120;
+  };
+  const onKey = () => {
+    pulse = 1;
+  };
+  const onMove = (e: PointerEvent) => {
+    targetU = e.clientX / Math.max(1, window.innerWidth);
+    targetV = 1 - e.clientY / Math.max(1, window.innerHeight);
+  };
+  const onDown = (e: PointerEvent) => {
+    onMove(e);
+    clickU = targetU;
+    clickV = targetV;
+    clickedAt = performance.now();
+  };
+
+  rafId = requestAnimationFrame(render);
+  window.addEventListener("resize", onResize);
+  if (!reducedMotion) {
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("pointermove", onMove, { passive: true });
+    window.addEventListener("pointerdown", onDown, { capture: true, passive: true });
+    window.addEventListener("keydown", onKey);
+  }
+
+  return {
+    redraw,
+    dispose() {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerdown", onDown, true);
+      window.removeEventListener("keydown", onKey);
+      gl.deleteBuffer(buffer);
+      gl.deleteProgram(program);
+    },
+  };
 }

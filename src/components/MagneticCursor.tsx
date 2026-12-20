@@ -20,11 +20,13 @@ export function MagneticCursor() {
   useEffect(() => {
     if (reducedMotion || window.matchMedia("(pointer: coarse)").matches) return;
 
+    let tracked: EventTarget | null = null;
     const move = (e: PointerEvent) => {
       rawX.set(e.clientX);
       rawY.set(e.clientY);
-      setVisible(true);
-
+      if (e.target === tracked) return;
+      if (!tracked) setVisible(true);
+      tracked = e.target;
       const target = e.target as HTMLElement | null;
       if (!target) return;
 
@@ -40,7 +42,10 @@ export function MagneticCursor() {
 
     const down = () => setPressed(true);
     const up = () => setPressed(false);
-    const leave = () => setVisible(false);
+    const leave = () => {
+      tracked = null;
+      setVisible(false);
+    };
 
     window.addEventListener("pointermove", move, { passive: true });
     window.addEventListener("pointerdown", down, { passive: true });
@@ -82,12 +87,10 @@ export function MagneticCursor() {
         ) : (
           <motion.div
             animate={{
-              width: hoverType === "interactive" ? 38 : 26,
-              height: hoverType === "interactive" ? 38 : 26,
-              scale: pressed ? 0.8 : 1,
+              scale: (hoverType === "interactive" ? 38 / 26 : 1) * (pressed ? 0.8 : 1),
             }}
             transition={{ type: "spring", stiffness: 360, damping: 24 }}
-            className={`rounded-full border ${ringBorder} ${
+            className={`size-[26px] rounded-full border ${ringBorder} ${
               hoverType === "interactive" ? "bg-blue-500/12" : "bg-transparent"
             } backdrop-blur-[2px]`}
           />

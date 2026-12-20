@@ -33,28 +33,51 @@ export function Journey() {
     const el=track.current;
     if(!el) return;
     const rows=Array.from(el.children) as HTMLElement[];
-    let frame=0;
-    function paint(){
-      frame=0;
-      if(!el) return;
-      const center=innerHeight*.56-el.getBoundingClientRect().top;
-      let current=0;
-      rows.forEach((row,i)=>{
-        const y=row.offsetTop+row.offsetHeight/2;
-        if(center>=y) current=i;
-        row.toggleAttribute("data-reached",reducedMotion || center>=y);
-        if(!row.dataset.visible && (reducedMotion || center+innerHeight*.33>row.offsetTop || row.contains(document.activeElement))) row.dataset.visible="true";
+    let frame = 0;
+    let points: {top: number; middle: number}[] = [];
+    let height = 0;
+    let active = -1;
+    function paint() {
+      frame = 0;
+      if (!el) return;
+      const center = innerHeight * .56 - el.getBoundingClientRect().top;
+      let current = 0;
+      points.forEach(({top, middle}, i) => {
+        const row = rows[i];
+        if (center >= middle) current = i;
+        row.toggleAttribute("data-reached", reducedMotion || center >= middle);
+        if (!row.dataset.visible && (reducedMotion || center + innerHeight * .44 + 100 > top ||
+            row.contains(document.activeElement))) row.dataset.visible = "true";
       });
-      rows.forEach((row,i)=>row.toggleAttribute("data-active",i===current));
-      el.style.setProperty("--progress",reducedMotion?"100%":Math.max(0,Math.min(center,el.offsetHeight))+"px");
+      if (active !== current) {
+        rows[active]?.removeAttribute("data-active");
+        rows[current]?.setAttribute("data-active", "");
+        active = current;
+      }
+      el.style.setProperty("--progress", reducedMotion ? "100%" : Math.max(0, Math.min(center, height)) + "px");
     }
-    const queue=()=>{if(!frame) frame=requestAnimationFrame(paint)};
-    const observer=new ResizeObserver(queue);
-    observer.observe(el);
-    paint();
-    window.addEventListener("scroll",queue,{passive:true});
-    window.addEventListener("resize",queue);
-    return ()=>{observer.disconnect();cancelAnimationFrame(frame);window.removeEventListener("scroll",queue);window.removeEventListener("resize",queue)};
+    const queue = () => { if (!frame) frame = requestAnimationFrame(paint); };
+    const resize = new ResizeObserver(() => {
+      height = el.offsetHeight;
+      points = rows.map(row => ({top: row.offsetTop, middle: row.offsetTop + row.offsetHeight / 2}));
+      queue();
+    });
+    resize.observe(el);
+    rows.forEach(row => resize.observe(row));
+    const visibility = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting && !reducedMotion) window.addEventListener("scroll", queue, {passive:true});
+      else window.removeEventListener("scroll", queue);
+      queue();
+    }, {rootMargin:"200px"});
+    visibility.observe(el);
+    el.addEventListener("focusin", queue);
+    return () => {
+      resize.disconnect();
+      visibility.disconnect();
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", queue);
+      el.removeEventListener("focusin", queue);
+    };
   },[reducedMotion,education.length]);
   return <section id="journey" className="scroll-mt-28">
     <div className="mb-8 text-center">

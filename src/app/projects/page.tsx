@@ -186,7 +186,6 @@ export default function ProjectsPage() {
           <LiquidCard
             key={proj.id}
             data-project={proj.slug}
-            cursorHint="Open Case Study"
             tabIndex={0} aria-label={"Preview "+proj.title} onKeyDown={e=>{if(e.target===e.currentTarget && (e.key==="Enter"||e.key===" ")){e.preventDefault();setSelectedProject(proj)}}}
             onClick={() => setSelectedProject(proj)}
             className={`p-6 flex flex-col justify-between gap-4 cursor-pointer ${

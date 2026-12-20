@@ -53,8 +53,6 @@ interface PortfolioContextValue {
   refreshAll: () => Promise<void>;
   refreshAuth: () => Promise<void>;
   logoutOwner: () => Promise<void>;
-  cursorLabel: string | null;
-  setCursorLabel: (label: string | null) => void;
   commandOpen: boolean;
   setCommandOpen: React.Dispatch<React.SetStateAction<boolean>>;
   terminalOpen: boolean;
@@ -66,8 +64,6 @@ interface PortfolioContextValue {
   resumeModalOpen: boolean;
   setResumeModalOpen: React.Dispatch<React.SetStateAction<boolean>>;
   notify: (text: string, tone?: "info" | "success" | "error") => void;
-  lastKeyPulse: number;
-  lastClick: { x: number; y: number; time: number } | null;
 }
 
 const PortfolioContext = createContext<PortfolioContextValue | null>(null);
@@ -93,15 +89,12 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
     ownerDeviceExcluded: true,
   });
   const [editMode, setEditMode] = useState(false);
-  const [cursorLabel, setCursorLabel] = useState<string | null>(null);
   const [commandOpen, setCommandOpen] = useState(false);
   const [terminalOpen, setTerminalOpen] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [assistantOpen, setAssistantOpen] = useState(false);
   const [resumeModalOpen, setResumeModalOpen] = useState(false);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
-  const [lastKeyPulse, setLastKeyPulse] = useState(0);
-  const [lastClick, setLastClick] = useState<{ x: number; y: number; time: number } | null>(null);
 
   const notify = useCallback((text: string, tone: "info" | "success" | "error" = "info") => {
     const id = Date.now() + Math.floor(Math.random() * 1000);
@@ -174,11 +167,13 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
  const storage=(e:StorageEvent)=>{if(!e.key||["ng_auth_change","ng_cookie_consent"].includes(e.key))sync()}
  window.addEventListener("storage",storage)
  window.addEventListener("ng:consent-updated",sync)
- window.addEventListener("pageshow",sync)
- return ()=>{window.removeEventListener("storage",storage);window.removeEventListener("ng:consent-updated",sync);window.removeEventListener("pageshow",sync)}
+ const restore=(e:PageTransitionEvent)=>{if(e.persisted)sync()}
+ window.addEventListener("pageshow",restore)
+ return ()=>{window.removeEventListener("storage",storage);window.removeEventListener("ng:consent-updated",sync);window.removeEventListener("pageshow",restore)}
  },[refreshAuth])
  useEffect(()=>{if(auth.authenticated||auth.pendingStep){try{localStorage.setItem("ng_auth_change",String(Date.now()))}catch{}}},[auth.authenticated,auth.pendingStep])
   const refreshAll = useCallback(async () => {
+    const authRequest = refreshAuth();
     try {
       const res = await fetch("/api/portfolio", { cache: "no-store" });
       if (res.ok) {
@@ -192,7 +187,7 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // keep defaults
     }
-    await refreshAuth();
+    await authRequest;
   }, [refreshAuth]);
 
   const logoutOwner = useCallback(async () => {
@@ -279,10 +274,9 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("pagehide", lockOnExit);
   }, [auth.authenticated, auth.pendingStep]);
 
-  // Global keyboard shortcuts (Cmd/Ctrl+K, Ctrl+`, Esc, key pulse)
+  // Global keyboard shortcuts (Cmd/Ctrl+K, Ctrl+`, Esc)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      setLastKeyPulse(Date.now());
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setCommandOpen((o) => !o);
@@ -298,14 +292,7 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
       }
     };
     window.addEventListener("keydown", onKeyDown);
-    const onPointerDown = (e: PointerEvent) => {
-      setLastClick({ x: e.clientX, y: e.clientY, time: performance.now() });
-    };
-    window.addEventListener("pointerdown", onPointerDown, { capture: true, passive: true });
-    return () => {
-      window.removeEventListener("keydown", onKeyDown);
-      window.removeEventListener("pointerdown", onPointerDown, { capture: true });
-    };
+    return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
   return (
@@ -334,8 +321,6 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
         refreshAll,
         refreshAuth,
         logoutOwner,
-        cursorLabel,
-        setCursorLabel,
         commandOpen,
         setCommandOpen,
         terminalOpen,
@@ -347,8 +332,6 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
         resumeModalOpen,
         setResumeModalOpen,
         notify,
-        lastKeyPulse,
-        lastClick,
       }}
     >
       <MotionConfig reducedMotion="user"><div className={reducedMotion ? "reduced-motion" : ""}>{children}</div></MotionConfig>

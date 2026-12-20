@@ -407,7 +407,7 @@ samp,
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
   .liquid-glass-dock.nav-glass {
     --nav-opacity: 0.94;
-    --nav-filter: blur(34px) saturate(115%);
+    --nav-filter: blur(16px) saturate(115%);
   }
 }
 
@@ -465,14 +465,20 @@ samp,
 /* Solid Frosted Modal / Drawer Surface */
 .liquid-glass-strong {
   background: var(--glass-bg-strong);
-  backdrop-filter: blur(36px) saturate(160%);
-  -webkit-backdrop-filter: blur(36px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-shadow);
   isolation: isolate;
 }
 
 /* Frosted Translucent UI Pill / Field */
+.consent-panel.liquid-glass-strong {
+  background: color-mix(in srgb, var(--bg-canvas) 96%, transparent);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
 .liquid-pill {
   background: var(--droplet-bg);
   backdrop-filter: blur(10px) saturate(185%) brightness(1.04);
@@ -489,6 +495,20 @@ samp,
   box-shadow:
     0 4px 16px -4px rgba(0, 0, 0, 0.35),
     inset 0 1px 1.5px rgba(255, 255, 255, 0.35);
+}
+
+/* Nested controls share the glass already composited by their panel. */
+:is(.liquid-glass, .liquid-glass-dock) :is(.liquid-pill, .liquid-glass-droplet) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+@media (pointer: coarse) {
+  html[data-theme] .liquid-glass {
+    -webkit-backdrop-filter: blur(8px) saturate(165%);
+    backdrop-filter: blur(8px) saturate(165%);
+  }
+  html[data-theme] .liquid-glass::before { display: none; }
 }
 
 /* Active Frosted Capsule Highlight Inside Glass Dock / Tabs */
@@ -542,6 +562,7 @@ samp,
 .reduced-motion *::before,
 .reduced-motion *::after {
   animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
 }
 
@@ -650,7 +671,13 @@ samp,
     rgba(37, 99, 235, 0.68) 320deg,
     rgba(255, 255, 255, 0.85) 360deg
   );
-  animation: cert-border-orbit 6s linear infinite;
+}
+
+/* Keep the two tracks moving without repainting every card's gradient each frame. */
+@media (prefers-reduced-motion: no-preference) {
+  .cert-moving-border:is(:hover, :focus-visible) {
+    animation: cert-border-orbit 6s linear infinite;
+  }
 }
 
 .cert-marquee-ltr {

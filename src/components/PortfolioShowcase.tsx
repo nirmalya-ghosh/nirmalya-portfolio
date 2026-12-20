@@ -55,7 +55,7 @@ function FeaturedWork({onInterest}:FilterProps) {
         clearTimeout(timeout);
         resolve();
       }
-      const timeout=setTimeout(done,750);
+      const timeout=setTimeout(done,180);
       observer.observe(document.body,{childList:true,subtree:true});
       router.push(caseHref(slug));
     }));

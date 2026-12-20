@@ -64,7 +64,7 @@ export function RevealBlock({
     <motion.div
       initial={preset.initial}
       whileInView={preset.whileInView}
-      viewport={{ once: true, amount: 0.14 }}
+      viewport={{ once: true, amount: "some", margin: "180px 0px" }}
       transition={preset.transition}
       className={`[--reveal-from-left:0px] [--reveal-from-right:0px] lg:[--reveal-from-left:-40px] lg:[--reveal-from-right:40px] ${className}`}
     >

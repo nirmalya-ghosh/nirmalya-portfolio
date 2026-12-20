@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { Issuer } from "./Issuer";
+import { CredentialPreview } from "./CredentialPreview";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -112,15 +113,25 @@ function CertificateVisual({
     >
       {showImage ? (
         <>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={resolvedImg!}
-            alt={`${item.title} certificate`}
-            loading="lazy"
-            decoding="async"
-            onError={() => setFailedSrc(resolvedImg)}
-            className="h-full w-full object-cover transition-transform duration-500 group-hover/cert:scale-105"
-          />
+          {compact ? (
+            <CredentialPreview
+              src={resolvedImg!}
+              alt={`${item.title} certificate`}
+              sizes="(min-width: 768px) 300px, (min-width: 640px) 270px, 220px"
+              onError={() => setFailedSrc(resolvedImg)}
+              className="h-full w-full object-cover transition-transform duration-500 group-hover/cert:scale-105"
+            />
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element -- full original in the detail dialog
+            <img
+              src={resolvedImg!}
+              alt={`${item.title} certificate`}
+              decoding="async"
+              fetchPriority="high"
+              onError={() => setFailedSrc(resolvedImg)}
+              className="h-full w-full object-cover"
+            />
+          )}
           {!purePicture && (
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-transparent" />
           )}
@@ -207,6 +218,7 @@ export function CertificationsSection() {
   const {
     content,
     certifications,
+    reducedMotion,
     setCertifications,
     auth,
     editMode,
@@ -218,6 +230,33 @@ export function CertificationsSection() {
   const [showDirectory, setShowDirectory] = useState(false);
   const [typeFilter, setTypeFilter] = useState<(typeof TYPES)[number]>("All");
   const [inlinePdfPreview, setInlinePdfPreview] = useState(false);
+
+  // A moving track clips native lazy loading at its edges. Warm the next two
+  // cards on either side, but only while the gallery is near the viewport.
+  useEffect(() => {
+    const rows = document.querySelectorAll("#certifications .cert-marquee-row");
+    const observers = Array.from(rows, row => {
+      const cards = new IntersectionObserver(entries => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const image = entry.target as HTMLImageElement;
+          image.loading = "eager";
+          cards.unobserve(image);
+        }
+      }, { root: row, rootMargin: "0px 640px" });
+      const section = new IntersectionObserver(([entry]) => {
+        if (entry.isIntersecting) {
+          row.querySelectorAll('img[loading="lazy"]').forEach(img => cards.observe(img));
+        } else cards.disconnect();
+      }, { rootMargin: "900px 0px" });
+      section.observe(row);
+      return { cards, section };
+    });
+    return () => observers.forEach(({ cards, section }) => {
+      cards.disconnect();
+      section.disconnect();
+    });
+  }, [certifications, reducedMotion]);
 
   // Owner Add/Edit Modal State
   const [editing, setEditing] = useState<Partial<CertificationAchievement> | null>(null);

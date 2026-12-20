@@ -2,7 +2,7 @@
 
 import { Issuer } from "@/components/Issuer";
 import Link from "next/link";
-import Image from "next/image";
+import { CredentialPreview } from "@/components/CredentialPreview";
 import React, { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -183,11 +183,9 @@ export default function AchievementsPage() {
             rel="noopener noreferrer"
             className="mx-auto block w-full max-w-48 rounded-xl border border-current/15 p-1"
           >
-            <Image
+            <CredentialPreview
               src="/achievements/nasa-letter-of-recognition.jpg"
               alt="NASA’s June 11, 2026 Letter of Recognition addressed to Nirmalya Ghosh"
-              width={1046}
-              height={1536}
               sizes="192px"
               className="h-auto w-full rounded-lg"
             />
@@ -230,13 +228,11 @@ export default function AchievementsPage() {
                       className="w-full h-full flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-blue-400/60 rounded-lg"
                       title="Click to view full certificate"
                     >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
+                      <CredentialPreview
                         src={previewImg}
                         alt={`${item.title} certificate`}
+                        sizes="(min-width: 1024px) 310px, (min-width: 640px) 45vw, 90vw"
                         className="w-full h-full object-contain rounded-lg block transition-transform duration-300 group-hover:scale-[1.02]"
-                        loading="eager"
-                        decoding="async"
                       />
                     </button>
                   ) : (
@@ -375,6 +371,8 @@ export default function AchievementsPage() {
                     <img
                       src={fullImg}
                       alt={`${lightboxItem.title} certificate`}
+                      decoding="async"
+                      fetchPriority="high"
                       className="max-w-full max-h-[78vh] w-auto h-auto object-contain rounded-xl"
                     />
                   ) : (

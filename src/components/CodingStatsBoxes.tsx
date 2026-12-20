@@ -89,7 +89,7 @@ function formatReadableDate(iso: string) {
   return `${SHORT_MONTHS[dt.getUTCMonth()]} ${dt.getUTCDate()}, ${dt.getUTCFullYear()}`;
 }
 
-function HeatmapGrid({
+const HeatmapGrid = React.memo(function HeatmapGrid({
   days,
   unitLabel,
   theme,
@@ -174,8 +174,9 @@ function HeatmapGrid({
     observer.observe(grid);
     return ()=>observer.disconnect();
   },[days.length]);
+  const summary = useMemo(() => activitySummary(days), [days]);
   if(!days.length) return <p className="text-xs">Daily {unitLabel} activity is unavailable. Try refreshing the source.</p>;
-  const {current,longest,months}=activitySummary(days);
+  const {current,longest,months}=summary;
   const peak=Math.max(1,...months.map(([,total])=>total));
   const scrollByAmount = (dir: -1 | 1) => {
     const el = scrollRef.current;
@@ -318,7 +319,7 @@ function HeatmapGrid({
       </div>
     </div>
   );
-}
+});
 
 export function CodingStatsBoxes() {
   const {
@@ -390,7 +391,10 @@ export function CodingStatsBoxes() {
     [leetcode.submissionCalendar, todayIso]
   );
 
-  const ghHeatmap = githubStats?.source === "live" ? githubStats.heatmap.filter(day => day.date <= todayIso) : [];
+  const ghHeatmap = useMemo(
+    () => githubStats?.source === "live" ? githubStats.heatmap.filter(day => day.date <= todayIso) : [],
+    [githubStats, todayIso]
+  );
   // Multi-segment donut stroke math
   const circumference = 2 * Math.PI * 48; // ~301.59
   const totalSolvedSafe = Math.max(1, leetcode.totalSolved);

@@ -1,16 +1,11 @@
 "use client";
 
-import Image from "next/image";
-import portrait from "../../public/nirmalya-cutout.png";
+import { PortfolioImage } from "./PortfolioImage";
 import React, { useRef } from "react";
 import { motion, useMotionValue, useSpring, useTransform } from "framer-motion";
 import { usePortfolio } from "./PortfolioProvider";
 
-export function HeroPortraitShowcase({
-  mobilePoster = false,
-}: {
-  mobilePoster?: boolean;
-}) {
+export function HeroPortraitShowcase() {
   const { content, reducedMotion } = usePortfolio();
   const frameRef = useRef<HTMLDivElement>(null);
 
@@ -27,7 +22,7 @@ export function HeroPortraitShowcase({
   const lightY = useTransform(smoothY, [-.5,.5], ["-12%","12%"]);
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (reducedMotion) return;
+    if (reducedMotion || e.pointerType === "touch") return;
     const rect = frameRef.current?.getBoundingClientRect();
     if (!rect) return;
     const x = (e.clientX - rect.left) / rect.width - 0.5;
@@ -54,9 +49,6 @@ export function HeroPortraitShowcase({
         onPointerCancel={handlePointerLeave}
         onPointerUp={e => { if (e.pointerType === "touch") handlePointerLeave(); }}
         onPointerLeave={handlePointerLeave}
-        initial={reducedMotion?false:{ opacity: 0, scale: 0.96, y: 10, filter:"blur(5px)" }}
-        animate={{ opacity: 1, scale: 1, y: 0, filter:"blur(0px)" }}
-        transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
         style={{ perspective: 950 }}
         className="relative group mx-auto w-full max-w-[360px] sm:max-w-[400px] md:max-w-[430px] flex items-center justify-center py-2 overflow-visible"
       >
@@ -79,11 +71,9 @@ export function HeroPortraitShowcase({
               WebkitMaskImage: "linear-gradient(to bottom, black 82%, transparent 100%)",
             }}
           >
-            <Image
-              src={portrait}
+            <PortfolioImage
+              src="/nirmalya-cutout.png"
               alt={`${content.fullName} portrait`}
-              width={1024}
-              height={826}
               sizes="(max-width: 388px) calc(100vw - 28px), (max-width: 639px) 360px, (max-width: 767px) 400px, (max-width: 1023px) 41vw, 430px"
               loading="eager"
               fetchPriority="high"
@@ -94,17 +84,15 @@ export function HeroPortraitShowcase({
       </motion.div>
 
       {/* Mobile Centered Editorial Name Slightly Below Portrait */}
-      {mobilePoster && (
-        <div className="mt-1 text-center select-none px-2">
-          <div className="text-[clamp(2.5rem,13vw,3.45rem)] [overflow-wrap:anywhere] font-extrabold tracking-tight leading-[0.96]">
-            {displayFirst}
-          </div>
-          <div className="editorial-serif text-[clamp(2.6rem,13.5vw,3.6rem)] [overflow-wrap:anywhere] leading-[1.02] -mt-0.5">
-            <span className="editorial-accent pr-0.5">{displayRest}</span>
-            <span className="text-blue-600 dark:text-sky-400">.</span>
-          </div>
+      <div className="mt-1 text-center select-none px-2 md:hidden">
+        <div className="text-[clamp(2.5rem,13vw,3.45rem)] [overflow-wrap:anywhere] font-extrabold tracking-tight leading-[0.96]">
+          {displayFirst}
         </div>
-      )}
+        <div className="editorial-serif text-[clamp(2.6rem,13.5vw,3.6rem)] [overflow-wrap:anywhere] leading-[1.02] -mt-0.5">
+          <span className="editorial-accent pr-0.5">{displayRest}</span>
+          <span className="text-blue-600 dark:text-sky-400">.</span>
+        </div>
+      </div>
     </div>
   );
 }

@@ -111,8 +111,8 @@ export default function HomePage() {
       {/* 1. HERO SECTION */}
       <section id="hero" className="grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-6 lg:gap-8 items-start pt-2 sm:pt-4">
         {/* Mobile First: Open for Internships Pill at Top-Left Corner, then Portrait & Centered Name */}
-        <div className="min-w-0 md:hidden space-y-3">
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="min-w-0 space-y-3 md:order-last md:col-span-5 md:sticky md:top-24 md:space-y-0">
+          <div className="flex flex-wrap items-center gap-2 md:hidden">
             <div className="inline-flex items-center gap-2 liquid-glass-droplet px-3.5 py-1.5 rounded-full text-xs font-medium">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
               <span>{content.availabilityText}</span>
@@ -121,15 +121,10 @@ export default function HomePage() {
             <a href="/recruiter" className="text-xs font-semibold underline underline-offset-4 xl:hidden">Recruiter view ↗</a>
             {renderSectionEdit("Hero & Bio", "Edit Hero & Bio")}
           </div>
-          <HeroPortraitShowcase mobilePoster />
+          <HeroPortraitShowcase />
         </div>
 
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          className="min-w-0 md:col-span-7 space-y-6"
-        >
+        <div className="min-w-0 md:col-span-7 space-y-6">
           <div className="space-y-5">
             <div className="hidden md:flex flex-wrap items-center gap-2">
               <div className="inline-flex items-center gap-2 liquid-glass-droplet px-3.5 py-1.5 rounded-full text-xs font-medium">
@@ -172,7 +167,7 @@ export default function HomePage() {
 
           <Highlights />
           {/* ABOUT ME SECTION UNDER HERO INTRO */}
-          <LiquidCard className="p-5 sm:p-6 space-y-3.5" cursorHint="About Me">
+          <LiquidCard className="p-5 sm:p-6 space-y-3.5">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] tabular-nums uppercase tracking-widest text-blue-400 font-semibold">
                 {content.sectionCopy?.aboutEyebrow || "ABOUT ME"}
@@ -198,11 +193,6 @@ export default function HomePage() {
             </div>
             <Ink name={content.fullName} font={signature.className} />
           </LiquidCard>
-        </motion.div>
-
-        {/* Desktop View: Cutout Portrait Showcase on Right */}
-        <div className="hidden md:flex md:col-span-5 justify-center md:sticky md:top-24">
-          <HeroPortraitShowcase />
         </div>
       </section>
 

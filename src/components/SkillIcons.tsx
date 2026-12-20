@@ -380,6 +380,7 @@ export function SkillIconBadge({
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={skill.iconUrl}
+          loading="lazy" decoding="async" width={20} height={20}
           alt={`${skill.name} icon`}
           onError={() => setImgFailed(true)}
           className="w-5 h-5 object-contain"

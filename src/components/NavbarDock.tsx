@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { motion, useScroll } from "framer-motion";
+import { motion } from "framer-motion";
 import {
   Award,
   Command,
@@ -27,15 +27,34 @@ const NAV_ITEMS = [
 
 export function NavbarDock() {
   const pathname = usePathname();
-  const {scrollYProgress}=useScroll();
   const [section,setSection]=React.useState("");
   React.useEffect(()=>{
     if(pathname!=="/")return;
     const anchors=Array.from(document.querySelectorAll<HTMLElement>("main section[id]"));
-    const update=()=>setSection(anchors.filter(el=>el.getBoundingClientRect().top<innerHeight*.34).at(-1)?.id??"");
-    update();
-    window.addEventListener("scroll",update,{passive:true});
-    return ()=>window.removeEventListener("scroll",update);
+    let positions: number[] = [];
+    let previous = "";
+    const update = () => {
+      const marker = window.scrollY + innerHeight * .34;
+      let index = positions.length - 1;
+      while (index >= 0 && positions[index] >= marker) index--;
+      const next = anchors[index]?.id ?? "";
+      if (previous !== next) {
+        previous = next;
+        setSection(next);
+      }
+    };
+    const measure = () => {
+      positions = anchors.map(el => el.getBoundingClientRect().top + window.scrollY);
+      update();
+    };
+    const observer = new ResizeObserver(measure);
+    anchors.forEach(el => observer.observe(el));
+    observer.observe(document.body);
+    window.addEventListener("scroll", update, {passive:true});
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", update);
+    };
   },[pathname]);
   const activeRoute=pathname!=="/"?pathname:section==="projects"?"/projects":
     ["awards","certifications"].includes(section)?"/achievements":"/";
@@ -55,7 +74,6 @@ export function NavbarDock() {
 
   return (
     <>
-      <motion.div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-[90] h-0.5 origin-left bg-gradient-to-r from-blue-600 to-cyan-400" style={{scaleX:scrollYProgress}}/>
       {/* TOP DYNAMIC DOCK (Full on Tablet/Desktop, Compact Utility Bar on Mobile) */}
       <header className="portfolio-header fixed left-0 right-0 z-50 flex justify-center pointer-events-none">
         <nav

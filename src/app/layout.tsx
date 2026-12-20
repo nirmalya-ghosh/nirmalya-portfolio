@@ -8,10 +8,7 @@ import { InteractiveBackground } from "@/components/InteractiveBackground";
 import { MagneticCursor } from "@/components/MagneticCursor";
 import { ClickBurstOverlay } from "@/components/ClickBurstOverlay";
 import { NavbarDock } from "@/components/NavbarDock";
-import { CommandPalette } from "@/components/CommandPalette";
-import { TerminalOverlay } from "@/components/TerminalOverlay";
-import { OwnerAuthModal } from "@/components/OwnerAuthModal";
-import { AssistantDrawer } from "@/components/AssistantDrawer";
+import { OnDemandDialogs } from "@/components/OnDemandDialogs";
 import { ResumeModal } from "@/components/ResumeModal";
 import { OwnerTools } from "@/components/OwnerTools";
 import { VisitTracker } from "@/components/VisitTracker";
@@ -22,14 +19,14 @@ import { LiquidGlassFilter } from "@/components/LiquidGlassFilter";
 const inter = Inter({
   variable: "--font-sans",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
+  weight: "variable",
 });
 
 const instrumentSerif = Instrument_Serif({
   variable: "--font-serif",
   subsets: ["latin"],
   weight: ["400"],
-  style: ["normal", "italic"],
+  style: "italic",
 });
 
 export const viewport: Viewport = {
@@ -63,10 +60,7 @@ export default function RootLayout({
           <main id="main" tabIndex={-1} className="portfolio-main min-w-0 flex-1 pb-32 md:pb-28 max-w-6xl w-full mx-auto">
             {children}
           </main>
-          <CommandPalette />
-          <TerminalOverlay />
-          <OwnerAuthModal />
-          <AssistantDrawer />
+          <OnDemandDialogs />
           <ResumeModal />
           <OwnerTools />
           <CookieConsent />

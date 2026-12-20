@@ -1,0 +1,49 @@
+{
+  "/nirmalya-cutout.png": {
+    "width": 1024,
+    "height": 826,
+    "variants": {
+      "360": "/previews/portfolio/nirmalya-cutout-360-273e684e24045268.webp",
+      "448": "/previews/portfolio/nirmalya-cutout-448-1452dc369f189f4f.webp",
+      "720": "/previews/portfolio/nirmalya-cutout-720-32b74eaea2ec5c85.webp",
+      "864": "/previews/portfolio/nirmalya-cutout-864-587c0b21cabba876.webp",
+      "1024": "/previews/portfolio/nirmalya-cutout-1024-3e2993467ea18df7.webp"
+    }
+  },
+  "/pransetu-flood-response.png": {
+    "width": 1672,
+    "height": 941,
+    "variants": {
+      "384": "/previews/portfolio/pransetu-flood-response-384-608c4da91ac4e775.webp",
+      "544": "/previews/portfolio/pransetu-flood-response-544-83089bb65b6eb1ce.webp",
+      "768": "/previews/portfolio/pransetu-flood-response-768-7b9be57a106cbcf0.webp",
+      "960": "/previews/portfolio/pransetu-flood-response-960-0665ec1d2b237f0d.webp",
+      "1280": "/previews/portfolio/pransetu-flood-response-1280-0e9b3cefa026027e.webp",
+      "1672": "/previews/portfolio/pransetu-flood-response-1672-8bac0a88181d05d9.webp"
+    }
+  },
+  "/structure-x-bridge.png": {
+    "width": 1672,
+    "height": 941,
+    "variants": {
+      "384": "/previews/portfolio/structure-x-bridge-384-26da60921edf389a.webp",
+      "544": "/previews/portfolio/structure-x-bridge-544-a8c1ef50d855584f.webp",
+      "768": "/previews/portfolio/structure-x-bridge-768-55b9cf2f69e81f16.webp",
+      "960": "/previews/portfolio/structure-x-bridge-960-f19833ee748cf47f.webp",
+      "1280": "/previews/portfolio/structure-x-bridge-1280-a51c6d149ace7634.webp",
+      "1672": "/previews/portfolio/structure-x-bridge-1672-2b17f9a75df00977.webp"
+    }
+  },
+  "/vitalis-wellness.png": {
+    "width": 1672,
+    "height": 941,
+    "variants": {
+      "384": "/previews/portfolio/vitalis-wellness-384-336bdcee43ab315f.webp",
+      "544": "/previews/portfolio/vitalis-wellness-544-2366097cdd59a5f5.webp",
+      "768": "/previews/portfolio/vitalis-wellness-768-96144d48cd8270b5.webp",
+      "960": "/previews/portfolio/vitalis-wellness-960-e06c2efac10f9a67.webp",
+      "1280": "/previews/portfolio/vitalis-wellness-1280-cae7ead25d0cc7e0.webp",
+      "1672": "/previews/portfolio/vitalis-wellness-1672-e62f5930e6853e71.webp"
+    }
+  }
+}

@@ -85,10 +85,11 @@ async function fetchGitHubContributionsHtml(
 
 export async function getGitHubStats(
   username = "nirmalya-ghosh",
-  fresh = false
+  fresh = false,
+  repositories = fetchGitHubRepos(username),
 ): Promise<GitHubStats> {
   const [repos, contrib] = await Promise.all([
-    fetchGitHubRepos(username).catch(() => []),
+    repositories.catch(() => []),
     fetchGitHubContributionsHtml(username, fresh),
   ]);
 

@@ -143,13 +143,17 @@ export async function fetchGitHubRepos(username: string): Promise<GitHubRepoApi[
   return allRepos;
 }
 
-export async function getAllMergedProjects(includeHidden = false): Promise<ProjectItem[]> {
-  const store = await readStore();
+export async function getAllMergedProjects(
+  includeHidden = false,
+  snapshot?: Awaited<ReturnType<typeof readStore>>,
+  repositories?: ReturnType<typeof fetchGitHubRepos>,
+): Promise<ProjectItem[]> {
+  const store = snapshot ?? await readStore();
   const username = store.content.contact.githubUsername || "nirmalya-ghosh";
 
   let repos: GitHubRepoApi[] = [];
   try {
-    repos = await fetchGitHubRepos(username);
+    repos = await (repositories ?? fetchGitHubRepos(username));
   } catch {
     repos = [];
   }

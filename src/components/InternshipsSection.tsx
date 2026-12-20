@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { CredentialPreview } from "./CredentialPreview";
 import React, { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -196,13 +197,11 @@ export function InternshipsSection() {
                           title={cert.label}
                         >
                           <div className="rounded-[14.5px] overflow-hidden bg-white/90 dark:bg-slate-950/75">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
+                            <CredentialPreview
                               src={cert.src}
                               alt={cert.label}
+                              sizes="(min-width: 1024px) 210px, 45vw"
                               className="w-full h-auto object-contain block transition-transform duration-300 group-hover/cert:scale-[1.02]"
-                              loading="lazy"
-                              decoding="async"
                             />
                           </div>
                         </button>
@@ -218,13 +217,11 @@ export function InternshipsSection() {
                       title={item.certificates[0].label}
                     >
                       <div className="rounded-[14.5px] overflow-hidden bg-white/90 dark:bg-slate-950/75">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
+                        <CredentialPreview
                           src={item.certificates[0].src}
                           alt={item.certificates[0].label}
+                          sizes="360px"
                           className="w-full h-auto object-contain block transition-transform duration-300 group-hover/cert:scale-[1.02]"
-                          loading="lazy"
-                          decoding="async"
                         />
                       </div>
                     </button>
@@ -311,6 +308,8 @@ export function InternshipsSection() {
                 <img
                   src={activeGroup.certs[activeGroup.index]?.src}
                   alt={activeGroup.certs[activeGroup.index]?.label}
+                  decoding="async"
+                  fetchPriority="high"
                   className="max-w-full max-h-[78vh] w-auto h-auto object-contain rounded-xl"
                 />
               </div>

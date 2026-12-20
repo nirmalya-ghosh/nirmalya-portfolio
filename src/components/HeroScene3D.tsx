@@ -99,7 +99,7 @@ function NeuralGlassCore({
 }
 
 export function HeroScene3D() {
-  const { theme, reducedMotion, setCursorLabel } = usePortfolio();
+  const { theme, reducedMotion } = usePortfolio();
   const [keyRotate, setKeyRotate] = useState({ x: 0, y: 0 });
   const [focused, setFocused] = useState(false);
 
@@ -142,8 +142,6 @@ export function HeroScene3D() {
       tabIndex={0}
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
-      onMouseEnter={() => setCursorLabel("Drag / Arrow Keys 3D")}
-      onMouseLeave={() => setCursorLabel(null)}
       className="relative liquid-glass rounded-3xl h-[360px] md:h-[440px] w-full overflow-hidden outline-none focus:ring-2 focus:ring-blue-500/50"
       aria-label="Interactive 3D Liquid Glass Neural Core. Click or focus and use arrow keys to rotate."
     >
