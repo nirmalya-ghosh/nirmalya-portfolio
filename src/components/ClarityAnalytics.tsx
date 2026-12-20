@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { usePortfolio } from "./PortfolioProvider";
 
-const PROJECT_ID = (process.env.NEXT_PUBLIC_CLARITY_PROJECT_ID || "").trim();
+const PROJECT_ID = (process.env.NEXT_PUBLIC_CLARITY_PROJECT_ID || "zvwvpsbo5m").trim();
 const VALID_ID = /^[a-z0-9]{6,20}$/i.test(PROJECT_ID);
 const CONSENT_KEY = "ng_cookie_consent";
 const SCRIPT_ID = "ms-clarity-tag";
