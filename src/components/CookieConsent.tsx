@@ -109,8 +109,9 @@ export function CookieConsent() {
           <p className="text-xs opacity-80 leading-relaxed">
             Essential cookies secure owner sign-in. Preferences remember your theme. Optional analytics
             record repeat visits by browser ID, device, country, source, pages, clicks and time by
-            section. The owner receives these details, your public IP and approximate city by email. You
-            can change your choices in the footer.
+            section, plus anonymized heatmaps and session replays via Microsoft Clarity. The owner
+            receives visit summaries, your public IP and approximate city by email. You can change
+            your choices in the footer.
           </p>
           <label className="flex items-start gap-2 text-xs leading-relaxed cursor-pointer">
             <input

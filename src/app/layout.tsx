@@ -15,6 +15,7 @@ import { AssistantDrawer } from "@/components/AssistantDrawer";
 import { ResumeModal } from "@/components/ResumeModal";
 import { OwnerTools } from "@/components/OwnerTools";
 import { VisitTracker } from "@/components/VisitTracker";
+import { ClarityAnalytics } from "@/components/ClarityAnalytics";
 import { CookieConsent } from "@/components/CookieConsent";
 import { LiquidGlassFilter } from "@/components/LiquidGlassFilter";
 
@@ -70,6 +71,7 @@ export default function RootLayout({
           <OwnerTools />
           <CookieConsent />
           <VisitTracker />
+          <ClarityAnalytics />
         </PortfolioProvider>
       </body>
     </html>
