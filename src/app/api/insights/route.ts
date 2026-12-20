@@ -2,7 +2,9 @@ import {createHmac} from "node:crypto";
 import { getOwnerSession, ownerOrigin } from "@/lib/auth";
 import { publicPath } from "@/lib/traffic";
 import { eligibility } from "@/lib/eligibility";
-import { db, snapshot } from "@/lib/analytics-db";
+import { after } from "next/server";
+import { deliver } from "@/lib/analytics-delivery";
+import { db, snapshot, type Job } from "@/lib/analytics-db";
 import { actions, sections, type Entry, type TechMeta, type VisitEvent } from "@/lib/insights";
 
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
@@ -185,6 +187,16 @@ export async function POST(req: Request) {
           ? "Suspected automation"
           : "Visitor",
   });
+  if (session && event.kind === "start" && process.env.VERCEL_ENV === "production") {
+    after(async () => {
+      try {
+        const [job] = await db<Job[]>("rpc/ng_first_sheet", { sid: session });
+        if (job) await deliver(job);
+      } catch {
+        console.warn("First sheet update deferred to scheduled worker");
+      }
+    });
+  }
   return Response.json({ session });
 }
 export async function GET(req: Request) {

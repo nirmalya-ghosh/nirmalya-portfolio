@@ -63,7 +63,7 @@ export async function GET(req: Request) {
       entries.filter((e) => e.clicks.includes("Contact sent")).map((e) => e.session),
     ).size,
     Unfinished: active.length,
-    "Due for finalisation": active.filter((s) => Date.parse(s.seen) <= Date.now() - 1800000).length,
+    "Due for finalisation": active.filter((s) => Date.parse(s.seen) <= Date.now() - 600000).length,
     "Pending mail": mail.filter(pending).length,
     "Unknown delivery": mail.filter((j) => j.status === "DELIVERY_UNKNOWN").length,
     "Mail failures": mail.filter((j) => j.status === "FAILED").length,

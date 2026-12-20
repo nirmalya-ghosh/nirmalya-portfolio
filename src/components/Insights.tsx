@@ -112,7 +112,7 @@ export function Insights() {
       </div>
       <p className="opacity-70 text-xs">
         All recorded visits · IST · Each visitor ID represents one consenting browser. Visits restart
-        after 30 minutes of inactivity.
+        after 10 minutes of inactivity.
       </p>
       {status && <p role="status">{status}</p>}
       {!!events.length && (

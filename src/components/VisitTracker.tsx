@@ -7,7 +7,7 @@ import { sections, type TechMeta, type VisitEvent } from "@/lib/insights";
 import { usePortfolio } from "./PortfolioProvider";
 
 const key = "ng_visit_v1";
-const timeout = 30 * 60_000;
+const timeout = 10 * 60_000;
 
 type StoredVisit = {
   schema?:number;

@@ -153,7 +153,7 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
           const raw=localStorage.getItem("ng_visit_v1")
           if(raw){
            const {visitor,session,last}=JSON.parse(raw)
-           if(visitor&&session&&Date.now()-last<1800000 && last<=Date.now()){
+           if(visitor&&session&&Date.now()-last<600000 && last<=Date.now()){
             for(const ms of [0,1000,4000]){
              if(ms)await new Promise(r=>setTimeout(r,ms))
              const result=await fetch("/api/auth/owner-devices",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({visitorId:visitor,session})}).then(r=>r.ok?r.json():null).catch(()=>null)

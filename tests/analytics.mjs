@@ -12,6 +12,7 @@ const { syncSessionToSheet } = require("../src/lib/sheets-sync.ts");
       "create table public.nirmalya_portfolio_store(id text primary key);create role anon;create role authenticated;create role service_role bypassrls;" +
         fs.readFileSync("supabase/migrations/202612200001_analytics.sql", "utf8"),
     );
+    await pg.exec(fs.readFileSync("supabase/migrations/202612200002_fast_reports.sql", "utf8"));
     const q = async (sql, args = []) => (await pg.query(sql, args)).rows;
     const id = () => crypto.randomUUID(),
       visitor = id(),
@@ -35,14 +36,15 @@ const { syncSessionToSheet } = require("../src/lib/sheets-sync.ts");
     assert.equal(row.duplicates, 9);
     assert.equal(row.merges, 5);
     await ingest({ ...event, kind: "activity", event: id(), times: { hero: 60 }, checkpoint: true });
-    await pg.exec("select ng_tick()");
+    assert.equal((await q("select * from ng_sessions where active<=extract(epoch from seen-started)")).length, 1);
+    const first = () => q("select * from ng_first_sheet($1)", [session]);
+    assert.equal((await first())[0].kind, "sheet");
+    assert.equal((await first()).length, 0);
+    await pg.exec("update ng_jobs set status='SENT',synced=now();update ng_sessions set seen=now()-interval '9 min',started=now()-interval '10 min';select ng_tick()");
     assert.equal((await q("select * from ng_jobs where kind='mail'")).length, 0);
-    assert.equal(
-      (await q("select * from ng_sessions where active<=extract(epoch from seen-started)")).length,
-      1,
-    );
+
     await pg.exec(
-      "update ng_sessions set seen=now()-interval '31 min',started=now()-interval '32 min';select ng_tick();select ng_tick()",
+      "update ng_sessions set seen=now()-interval '11 min',started=now()-interval '12 min';select ng_tick();select ng_tick()",
     );
     const claims = (await Promise.all([q("select * from ng_claim()"), q("select * from ng_claim()")])).flat();
     assert.equal(claims.filter((j) => j.kind === "mail").length, 1);
