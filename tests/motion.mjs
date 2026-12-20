@@ -69,9 +69,12 @@ try {
       getComputedStyle(el).animationName), reduced ? "none" : "sensor-wave");
 
     await page.goto(base + "/projects");
+    // The initial HTML has only the local project while the archive loads.
+    await page.locator("[data-project]").nth(1).waitFor({ state: "attached" });
     const archive = group("Filter project archive");
     await center(archive);
     await archive.getByText("AI/ML").click();
+    await page.locator("[data-project]").nth(1).waitFor({ state: "attached" });
     const first = page.locator("[data-project]").first();
     await first.focus();
     await page.keyboard.press("Enter");
