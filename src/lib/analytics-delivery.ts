@@ -90,8 +90,21 @@ function reportTransport() {
   return { mail, user, to: process.env.OWNER_EMAIL?.trim() || user };
 }
 
-export async function verifyReportMail() {
-  const { mail, to } = reportTransport();
+export async function verifyReportMail(test: boolean) {
+  const { mail, to, user } = reportTransport();
   if (to.toLowerCase() !== "nirmalyaghosh2127@gmail.com") throw Error("Check destination");
-  return mail.verify();
+  if (!test) return mail.verify();
+  const example = {
+    visitor: "sample00", session: "sample-session", event: "sample", kind: "start" as const,
+    path: "/", source: "Delivery test", campaign: "", depth: 0, times: {}, clicks: [],
+    at: new Date().toISOString(), country: "", device: "Example", browser: "Example",
+  };
+  const content = insightsEmail(example, [example], 1);
+  const notice = "Delivery test only. All details below are simulated.";
+  const receipt = await mail.sendMail({
+    from: user, to, subject: "[TEST] Portfolio report delivery check",
+    text: notice + "\n" + content.text,
+    html: content.html.replace(/<body[^>]*>/i, '$&<p style="padding:16px;background:#fff;color:#123">' + notice + '</p>'),
+  });
+  return receipt.accepted.length === 1;
 }

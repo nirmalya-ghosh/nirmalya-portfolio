@@ -13,8 +13,8 @@ export async function POST(req: Request) {
       return new Response(null, { status: 403 });
   }
   const mode = new URL(req.url).searchParams.get("mode");
-  if (trusted && mode === "verify") {
-    const ok = await verifyReportMail().catch(() => false);
+  if (trusted && (mode === "verify" || mode === "test")) {
+    const ok = await verifyReportMail(mode === "test").catch(() => false);
     return Response.json({ mode, ok }, { status: ok ? 200 : 502 });
   }
   await db("rpc/ng_tick", {});

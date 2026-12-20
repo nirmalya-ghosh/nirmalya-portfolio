@@ -14,6 +14,7 @@ const { syncSessionToSheet } = require("../src/lib/sheets-sync.ts");
     );
     await pg.exec(fs.readFileSync("supabase/migrations/202612200002_fast_reports.sql", "utf8"));
     await pg.exec(fs.readFileSync("supabase/migrations/202612200003_page_views.sql", "utf8"));
+    await pg.exec(fs.readFileSync("supabase/migrations/202612200005_exit_mail.sql", "utf8"));
     const q = async (sql, args = []) => (await pg.query(sql, args)).rows;
     const id = () => crypto.randomUUID(),
       visitor = id(),
@@ -66,6 +67,20 @@ const { syncSessionToSheet } = require("../src/lib/sheets-sync.ts");
     assert.equal((await q("select * from ng_review")).length, 1);
     await q("select ng_exclude($1,$2,'restore',false)", [visitor, session]);
     assert.equal((await q("select state from ng_sessions where id=$1", [session]))[0].state, "FINALISED");
+    const tab = { ...event, session: id(), visitor: id(), event: id(), timestamp: 10 };
+    const exit = { ...tab, event: id(), timestamp: 20, kind: "activity", checkpoint: true, closing: true };
+    const closeMail = (e) => q("select * from ng_exit_mail($1,$2)", [e.session, e.event]);
+    await ingest(tab);
+    await ingest(exit);
+    await ingest({ ...tab, event: id(), timestamp: 30 });
+    assert.equal((await closeMail(exit)).length, 0);
+    const finalExit = { ...exit, event: id(), timestamp: 40 };
+    await ingest(finalExit);
+    assert.equal((await closeMail(finalExit))[0].kind, "mail");
+    assert.equal((await closeMail(finalExit)).length, 0);
+    const owner = { ...exit, session: id(), visitor: id(), event: id() };
+    await q("select ng_ingest($1::jsonb,'Likely Owner')", [JSON.stringify(owner)]);
+    assert.equal((await closeMail(owner)).length, 0);
     assert.equal(traffic("Googlebot/2.1"), "CONFIRMED_BOT");
     assert.equal(traffic("WhatsApp"), "LINK_PREVIEW");
     assert.equal(publicPath.test("/owner"), false);

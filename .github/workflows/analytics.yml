@@ -5,10 +5,10 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: Process due reports or verify SMTP authentication
+        description: Process reports, verify SMTP, or send one sample to the owner
         type: choice
         default: process
-        options: [process, verify]
+        options: [process, verify, test]
 permissions: {}
 concurrency: portfolio-analytics
 jobs:

@@ -156,7 +156,7 @@ export function VisitTracker() {
         return false;
       }
     };
-    function send(kind: VisitEvent["kind"], checkpoint = false) {
+    function send(kind: VisitEvent["kind"], checkpoint = false, closing = false) {
       if (!current || !permitted()) return;
       const session = current.session;
       const body = JSON.stringify({
@@ -166,6 +166,7 @@ export function VisitTracker() {
         timestamp: Date.now(),
         kind,
         checkpoint,
+        closing,
         event: crypto.randomUUID(),
         tech: kind === "activity" ? undefined : collectTech(),
       });
@@ -202,11 +203,35 @@ export function VisitTracker() {
       }
       void post();
     }
+    const tabKey = "ng_open_" + tab;
+    function markOpen() {
+      if (current && permitted()) {
+        try { localStorage.setItem(tabKey, current.session + ":" + Date.now()); } catch {}
+      }
+    }
+    function leave(event: PageTransitionEvent) {
+      if (!current || !permitted()) return;
+      try {
+        localStorage.removeItem(tabKey);
+        if (event.persisted || readStored()?.session !== current.session) return;
+        for (const name of Object.keys(localStorage)) {
+          if (!name.startsWith("ng_open_")) continue;
+          const [sid, at] = (localStorage.getItem(name) || "").split(":");
+          if (Date.now() - Number(at) > 120000) localStorage.removeItem(name);
+          else if (sid === current.session) return;
+        }
+        localStorage.setItem("ng_exit", current.session + ":" + Date.now());
+        send("activity", true, true);
+      } catch { /* Inactivity timeout remains available. */ }
+    }
     function begin() {
       if (!permitted()) return;
       const prior = readStored(),
         now = Date.now();
-      const fresh = !prior || prior.schema!==2 || now - prior.last >= timeout;
+      const [exiting, exitAt] = (localStorage.getItem("ng_exit") || "").split(":");
+      const closed = prior?.session === exiting && now - Number(exitAt) >= 5000;
+      if (prior?.session === exiting) localStorage.removeItem("ng_exit");
+      const fresh = closed || !prior || prior.schema!==2 || now - prior.last >= timeout;
       const visitor = prior?.visitor || crypto.randomUUID();
       const session = fresh ? crypto.randomUUID() : prior.session;
       const source = fresh
@@ -229,6 +254,7 @@ export function VisitTracker() {
         times: {},
         clicks: [],
       };
+      markOpen();
       if (page.current.session !== session || page.current.path !== path) {
         page.current = { session, path, id: crypto.randomUUID() };
         send(fresh ? "start" : "page");
@@ -347,6 +373,8 @@ export function VisitTracker() {
         send("activity");
       }
     }
+    const presence = setInterval(markOpen, 30000);
+    window.addEventListener("pageshow", markOpen);
     const timer = setInterval(heartbeat, 1000);
     if (channel)
       channel.onmessage = () => {
@@ -358,7 +386,7 @@ export function VisitTracker() {
     const inputs = ["scroll", "pointerdown", "keydown", "pointermove"];
     inputs.forEach((type) => window.addEventListener(type, activity, { passive: true }));
     document.addEventListener("visibilitychange", visibility);
-    window.addEventListener("pagehide", checkpoint);
+    window.addEventListener("pagehide", leave);
     document.addEventListener("click", click, true);
     document.addEventListener("copy", onCopy);
     document.addEventListener("focusin", onFocusIn);
@@ -371,10 +399,13 @@ export function VisitTracker() {
       window.removeEventListener("focus", activity);
       window.removeEventListener("blur", checkpoint);
       clearInterval(timer);
+      clearInterval(presence);
+      window.removeEventListener("pageshow", markOpen);
+      try { localStorage.removeItem(tabKey); } catch {}
       record.current = () => {};
       inputs.forEach((type) => window.removeEventListener(type, activity));
       document.removeEventListener("visibilitychange", visibility);
-      window.removeEventListener("pagehide", checkpoint);
+      window.removeEventListener("pagehide", leave);
       document.removeEventListener("click", click, true);
       document.removeEventListener("copy", onCopy);
       document.removeEventListener("focusin", onFocusIn);

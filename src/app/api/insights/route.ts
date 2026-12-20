@@ -172,6 +172,7 @@ export async function POST(req: Request) {
       tab: body.tab,
       pageView: body.pageView,
       checkpoint: body.checkpoint === true,
+      closing: body.closing === true && body.checkpoint === true && entry.kind === "activity",
       timestamp: body.timestamp,
     };
   } catch {
@@ -199,6 +200,14 @@ export async function POST(req: Request) {
       } catch {
         console.warn("Page view update deferred to scheduled worker");
       }
+    });
+  }
+  if (session && event.closing && process.env.VERCEL_ENV === "production") {
+    const eid = event.event;
+    after(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 5000));
+      const [job] = await db<Job[]>("rpc/ng_exit_mail", { sid: session, eid });
+      if (job) await deliver(job);
     });
   }
   return Response.json({ session });
