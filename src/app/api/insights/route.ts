@@ -3,6 +3,7 @@ import { after } from "next/server";
 import { createHmac } from "node:crypto";
 import nodemailer from "nodemailer";
 import { getOwnerSession, ownerOrigin } from "@/lib/auth";
+import { checkLikelyOwner, isOwnerDeviceExcluded } from "@/lib/owner-device";
 import { supabasePortfolioTable } from "@/lib/security-store";
 import { insightsEmail } from "@/lib/insights-email";
 import { syncSessionToSheet } from "@/lib/sheets-sync";
@@ -242,8 +243,10 @@ const HIGH_INTENT_ACTIONS = new Set(["Resume", "Download", "Contact sent", "Copy
 
 export async function POST(req: Request) {
   if (
+    (process.env.VERCEL && process.env.VERCEL_ENV !== "production") ||
     req.headers.get("origin") !== ownerOrigin().origin ||
     (await getOwnerSession()) ||
+    (await isOwnerDeviceExcluded()) ||
     /bot|spider|crawler|preview/i.test(req.headers.get("user-agent") || "")
   )
     return new Response(null, { status: 204 });
@@ -263,9 +266,12 @@ export async function POST(req: Request) {
   }
   if (!entry) return new Response(null, { status: 400 });
   const data = entry;
+  const rawIp = req.headers.get("x-vercel-forwarded-for") || "";
+  const isLikelyOwner = await checkLikelyOwner(rawIp, data.os || "", data.browser);
+  data.trafficClass = isLikelyOwner ? "Likely Owner" : "Visitor";
   const bucket = createHmac("sha256", process.env.AUTH_SECRET!)
     .update(
-      Math.floor(Date.now() / 60000) + "|" + (req.headers.get("x-vercel-forwarded-for") || "local"),
+      Math.floor(Date.now() / 60000) + "|" + (rawIp || "local"),
     )
     .digest("hex");
   const recent = await count(
@@ -287,7 +293,7 @@ export async function POST(req: Request) {
     data.kind === "start" ||
     data.kind === "summary" ||
     data.clicks.some((click) => HIGH_INTENT_ACTIONS.has(click));
-  const shouldEmail = data.kind === "summary" && recent < 20;
+  const shouldEmail = data.kind === "summary" && recent < 20 && !isLikelyOwner;
 
   if (inserted && (shouldSyncSheet || shouldEmail)) {
     after(async () => {

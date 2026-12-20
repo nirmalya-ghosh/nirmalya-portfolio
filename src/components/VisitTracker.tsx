@@ -117,7 +117,13 @@ export function VisitTracker() {
   }, [path]);
 
   useEffect(() => {
-    if (auth.authenticated || auth.pendingStep) return;
+    if (
+      auth.authenticated ||
+      auth.pendingStep ||
+      auth.ownerDeviceExcluded !== false ||
+      window.location.hostname !== "nirmalya-portfolio.vercel.app"
+    )
+      return;
     let current: VisitEvent | undefined;
     let active = Date.now();
     let lastFlush = 0;
@@ -406,7 +412,7 @@ export function VisitTracker() {
       window.removeEventListener("ng:consent-updated", consent);
       window.removeEventListener("storage", sync);
     };
-  }, [auth.authenticated, auth.pendingStep]);
+  }, [auth.authenticated, auth.pendingStep, auth.ownerDeviceExcluded]);
 
   useEffect(() => {
     if (resumeModalOpen) record.current("Resume");

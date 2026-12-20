@@ -19,6 +19,7 @@ interface AuthState {
   email: string | null;
   method: string | null;
   googleConfigured: boolean;
+  ownerDeviceExcluded?: boolean;
 }
 
 interface ToastMessage {
@@ -88,6 +89,7 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
     email: null,
     method: null,
     googleConfigured: false,
+    ownerDeviceExcluded: true,
   });
   const [editMode, setEditMode] = useState(false);
   const [cursorLabel, setCursorLabel] = useState<string | null>(null);
@@ -140,7 +142,27 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
       if (res.ok) {
         const data = (await res.json()) as AuthState;
         setAuth(data);
-        if (!data.authenticated) setEditMode(false);
+        if (!data.authenticated) {
+          setEditMode(false);
+        } else {
+          // Retroactively clean up any stray pre-login visit rows from this browser.
+          try {
+            const rawVisit = localStorage.getItem("ng_visit_v1");
+            if (rawVisit) {
+              const parsed = JSON.parse(rawVisit) as { visitor?: string };
+              if (parsed.visitor) {
+                void fetch("/api/auth/owner-devices", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ visitorId: parsed.visitor }),
+                });
+                localStorage.removeItem("ng_visit_v1");
+              }
+            }
+          } catch {
+            // ignore storage errors
+          }
+        }
       }
     } catch {
       // ignore

@@ -49,10 +49,11 @@ export function ClarityAnalytics() {
   useEffect(() => {
     if (!VALID_ID) return;
 
-    const isOwner = auth.authenticated || Boolean(auth.pendingStep);
+    const isOwner = auth.authenticated || Boolean(auth.pendingStep) || auth.ownerDeviceExcluded !== false;
+    const isProductionHost = window.location.hostname === "nirmalya-portfolio.vercel.app";
 
     const syncClarity = () => {
-      const allowed = !isOwner && hasAnalyticsConsent();
+      const allowed = isProductionHost && !isOwner && hasAnalyticsConsent();
 
       if (allowed) {
         const clarity = ensureClarityStub();
@@ -82,7 +83,7 @@ export function ClarityAnalytics() {
       window.removeEventListener("ng:consent-updated", syncClarity);
       window.removeEventListener("storage", onStorage);
     };
-  }, [auth.authenticated, auth.pendingStep]);
+  }, [auth.authenticated, auth.pendingStep, auth.ownerDeviceExcluded]);
 
   return null;
 }

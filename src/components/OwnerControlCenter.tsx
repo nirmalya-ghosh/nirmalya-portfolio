@@ -179,6 +179,156 @@ function VaultRecordRow({
   );
 }
 
+interface RegisteredOwnerDevice {
+  id: string;
+  label: string;
+  os: string;
+  browser: string;
+  registeredAt: string;
+  lastSeenAt: string;
+  heuristicActive: boolean;
+}
+
+function OwnerDevicesPanel({ isLight }: { isLight: boolean }) {
+  const [devices, setDevices] = React.useState<RegisteredOwnerDevice[]>([]);
+  const [currentId, setCurrentId] = React.useState<string | null>(null);
+  const [open, setOpen] = React.useState(false);
+  const [loading, setLoading] = React.useState(false);
+
+  const load = React.useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await fetch("/api/auth/owner-devices", { cache: "no-store" });
+      if (res.ok) {
+        const data = (await res.json()) as {
+          currentDeviceId: string | null;
+          devices: RegisteredOwnerDevice[];
+        };
+        setCurrentId(data.currentDeviceId);
+        setDevices(data.devices || []);
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  React.useEffect(() => {
+    void load();
+  }, [load]);
+
+  const revoke = async (id: string) => {
+    const res = await fetch(`/api/auth/owner-devices?id=${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
+    if (res.ok) await load();
+  };
+
+  return (
+    <section className="liquid-glass rounded-2xl overflow-hidden">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className={`w-full px-4 py-3 flex items-center justify-between gap-2 text-left transition-colors ${
+          isLight ? "hover:bg-white/40" : "hover:bg-white/[0.04]"
+        }`}
+      >
+        <div className="flex items-center gap-2 min-w-0">
+          <ShieldCheck
+            className={`w-4 h-4 shrink-0 ${isLight ? "text-emerald-600" : "text-emerald-400"}`}
+          />
+          <span
+            className={`text-[13px] font-semibold truncate ${
+              isLight ? "text-slate-900" : "text-slate-100"
+            }`}
+          >
+            Analytics-Excluded Devices
+          </span>
+          <span
+            className={`text-[11px] font-medium px-2 py-0.5 rounded-full tabular-nums ${
+              isLight ? "bg-emerald-100 text-emerald-800" : "bg-emerald-500/20 text-emerald-300"
+            }`}
+          >
+            {devices.length}
+          </span>
+        </div>
+        <ChevronDown
+          className={`w-4 h-4 shrink-0 transition-transform ${open ? "rotate-180" : ""} ${
+            isLight ? "text-slate-500" : "text-slate-400"
+          }`}
+        />
+      </button>
+
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            className={`border-t overflow-hidden ${
+              isLight ? "border-slate-200/70" : "border-white/10"
+            }`}
+          >
+            <div className="p-3.5 space-y-2.5">
+              <p className={`text-[11px] leading-relaxed ${isLight ? "text-slate-600" : "text-slate-400"}`}>
+                Signed <code>HttpOnly</code> exclusion cookies suppress tracking on your devices even after locking Owner Mode (zero edit privileges).
+              </p>
+              {loading && !devices.length ? (
+                <p className="text-xs opacity-60">Loading registered devices…</p>
+              ) : devices.length === 0 ? (
+                <p className="text-xs opacity-60">No devices registered yet.</p>
+              ) : (
+                <div
+                  className={`rounded-xl border divide-y overflow-hidden ${
+                    isLight
+                      ? "bg-white/45 border-white/65 divide-slate-900/10"
+                      : "bg-white/[0.04] border-white/12 divide-white/10"
+                  }`}
+                >
+                  {devices.map((dev) => (
+                    <div key={dev.id} className="px-3 py-2.5 flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <p
+                          className={`text-xs font-semibold truncate ${
+                            isLight ? "text-slate-900" : "text-slate-100"
+                          }`}
+                        >
+                          {dev.label}
+                          {dev.id === currentId && (
+                            <span className="ml-1.5 text-[10px] font-medium text-emerald-600 dark:text-emerald-400">
+                              (This device)
+                            </span>
+                          )}
+                        </p>
+                        <p className={`text-[10px] truncate ${isLight ? "text-slate-500" : "text-slate-400"}`}>
+                          Last seen {new Date(dev.lastSeenAt).toLocaleDateString("en-IN")}
+                          {dev.heuristicActive ? " · 72h Incognito guard active" : ""}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => void revoke(dev.id)}
+                        className={`p-1.5 rounded-lg shrink-0 transition-colors ${
+                          isLight
+                            ? "text-rose-600 hover:bg-rose-50"
+                            : "text-rose-400 hover:bg-rose-500/15"
+                        }`}
+                        title="Revoke device exclusion"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </section>
+  );
+}
+
 export function OwnerControlCenter({
   isLight,
   email,
@@ -368,6 +518,8 @@ export function OwnerControlCenter({
           )}
         </AnimatePresence>
       </section>
+
+      <OwnerDevicesPanel isLight={isLight} />
 
       {/* 8 & 9. Content, Project & Certificate Management */}
       <div className="space-y-3">

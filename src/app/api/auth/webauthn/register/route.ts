@@ -1,6 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { generateRegistrationOptions, verifyRegistrationResponse } from "@simplewebauthn/server";
 import { getRawOwnerSession, ownerSessionCookie } from "@/lib/auth";
+import {
+  buildOwnerDeviceCookie,
+  OWNER_DEVICE_COOKIE,
+  readOwnerDeviceToken,
+  registerOwnerDevice,
+} from "@/lib/owner-device";
 import { OWNER_EMAIL } from "@/lib/default-data";
 import {
   clearPasskeyChallenge, consumePasskeyChallenge, getPasskeyOptions, sendPasskeyChallenge,
@@ -70,8 +76,15 @@ export async function POST(req: NextRequest) {
       });
     });
 
+    const existingDevice = readOwnerDeviceToken(req.cookies.get(OWNER_DEVICE_COOKIE)?.value);
+    const ownerDevice = await registerOwnerDevice({
+      existingDeviceId: existingDevice?.deviceId,
+      ua: req.headers.get("user-agent") || "",
+      ip: req.headers.get("x-vercel-forwarded-for") || "",
+    });
     const res = NextResponse.json({ ok: true });
     res.cookies.set(ownerSessionCookie("verified"));
+    res.cookies.set(buildOwnerDeviceCookie(ownerDevice.id));
     clearPasskeyChallenge(res, "register");
     return res;
   } catch {

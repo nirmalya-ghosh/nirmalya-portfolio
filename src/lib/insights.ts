@@ -70,6 +70,7 @@ export type Entry = VisitEvent & {
   os?: string;
   browser: string;
   browserVersion?: string;
+  trafficClass?: "Visitor" | "Likely Owner";
 };
 
 export type EmailLocation = {
@@ -296,6 +297,7 @@ export function buildSessionSummary(
     clicks.slice(-25).join(" → "),
     gpsUrl,
     timelineParts.slice(-25).join(" | "),
+    entry.trafficClass || (ordered.some((e) => e.trafficClass === "Likely Owner") ? "Likely Owner" : "Visitor"),
   ];
 
   return {
