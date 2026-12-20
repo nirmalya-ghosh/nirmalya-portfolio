@@ -126,7 +126,7 @@ export function VisitTracker() {
       auth.authenticated ||
       auth.pendingStep ||
       auth.ownerDeviceExcluded !== false ||
-      !["ELIGIBLE_VISITOR", "POSSIBLE_OWNER", "SUSPECTED_AUTOMATION"].includes(auth.eligibility || "") ||
+      !["ELIGIBLE_VISITOR", "SUSPECTED_AUTOMATION"].includes(auth.eligibility || "") ||
       navigator.webdriver
     )
       return;

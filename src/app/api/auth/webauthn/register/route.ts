@@ -80,7 +80,6 @@ export async function POST(req: NextRequest) {
     const ownerDevice = await registerOwnerDevice({
       existingDeviceId: existingDevice?.deviceId,
       ua: req.headers.get("user-agent") || "",
-      ip: req.headers.get("x-vercel-forwarded-for") || "",
     });
     const res = NextResponse.json({ ok: true });
     res.cookies.set(ownerSessionCookie("verified"));

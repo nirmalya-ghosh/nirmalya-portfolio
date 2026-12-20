@@ -6,7 +6,6 @@ import { supabasePortfolioTable } from "./security-store";
 export const OWNER_DEVICE_COOKIE = "ng_owner_device";
 const DEVICE_COOKIE_PURPOSE = "owner-device-exclude-v1";
 const DEVICE_TTL_SECONDS = 365 * 24 * 60 * 60;
-const IP_HEURISTIC_TTL_MS = 72 * 60 * 60 * 1000;
 const DEVICE_ROW_PREFIX = "ownerdev-";
 const UUID_RE = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
 
@@ -23,15 +22,6 @@ export interface StoredOwnerDevice {
   browser: string;
   registeredAt: string;
   lastSeenAt: string;
-  ipSig?: string;
-  ipSigExpiresAt?: number;
-}
-
-export function hashOwnerNetwork(ip: string, os: string, browser: string): string | undefined {
-  const secret = process.env.AUTH_SECRET?.trim();
-  const cleanIp = ip.trim();
-  if (!secret || !cleanIp || cleanIp === "local" || cleanIp === "Unavailable") return undefined;
-  return crypto.createHmac("sha256", secret).update(`owner-ip:${cleanIp}|${os}|${browser}`).digest("hex");
 }
 
 export function parseSimpleUA(ua: string) {
@@ -97,7 +87,6 @@ async function storeFetch(query: string, init: RequestInit = {}) {
 export async function registerOwnerDevice(input: {
   existingDeviceId?: string;
   ua: string;
-  ip: string;
 }): Promise<StoredOwnerDevice> {
   const now = new Date().toISOString();
   const { os, browser } = parseSimpleUA(input.ua);
@@ -106,7 +95,6 @@ export async function registerOwnerDevice(input: {
       ? input.existingDeviceId
       : crypto.randomUUID();
   const rowId = `${DEVICE_ROW_PREFIX}${id}`;
-  const ipSig = hashOwnerNetwork(input.ip, os, browser);
 
   let registeredAt = now;
   let savedLabel = "";
@@ -130,7 +118,6 @@ export async function registerOwnerDevice(input: {
     browser,
     registeredAt,
     lastSeenAt: now,
-    ...(ipSig ? { ipSig, ipSigExpiresAt: Date.now() + IP_HEURISTIC_TTL_MS } : {}),
   };
 
   try {
@@ -178,7 +165,6 @@ export async function listOwnerDevices() {
       browser: data.browser,
       registeredAt: data.registeredAt,
       lastSeenAt: data.lastSeenAt,
-      heuristicActive: Boolean(data.ipSig && data.ipSigExpiresAt && data.ipSigExpiresAt > now),
     }));
   } catch {
     return [];
@@ -190,23 +176,6 @@ export async function revokeOwnerDevice(deviceId: string): Promise<boolean> {
   const params = new URLSearchParams({ id: `eq.${DEVICE_ROW_PREFIX}${deviceId}` });
   const res = await storeFetch(params.toString(), { method: "DELETE" });
   return Boolean(res);
-}
-
-export async function checkLikelyOwner(ip: string, os: string, browser: string): Promise<boolean> {
-  const sig = hashOwnerNetwork(ip, os, browser);
-  if (!sig) return false;
-  try {
-    const res = await storeFetch(`id=like.${DEVICE_ROW_PREFIX}*&select=data&limit=50`);
-    if (!res) return false;
-    const rows = (await res.json()) as { data: StoredOwnerDevice }[];
-    const now = Date.now();
-    return rows.some(
-      ({ data }) =>
-        Boolean(data.ipSig && data.ipSigExpiresAt && data.ipSigExpiresAt > now) && data.ipSig === sig,
-    );
-  } catch {
-    return false;
-  }
 }
 
 async function modifyDevice(id: string, updated: string, data: StoredOwnerDevice) {

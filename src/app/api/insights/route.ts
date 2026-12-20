@@ -145,7 +145,7 @@ export async function POST(req: Request) {
   const skip = () => new Response(null, { status: 204 });
   if (req.headers.get("origin") !== ownerOrigin().origin) return skip();
   const reason = await eligibility(req);
-  if (!["ELIGIBLE_VISITOR", "POSSIBLE_OWNER", "SUSPECTED_AUTOMATION"].includes(reason)) {
+  if (!["ELIGIBLE_VISITOR", "SUSPECTED_AUTOMATION"].includes(reason)) {
     if (["CONFIRMED_BOT", "LINK_PREVIEW", "MONITORING", "AUTOMATED_TEST"].includes(reason))
       await db("rpc/ng_count", { reason_key: reason });
     return skip();
@@ -181,12 +181,7 @@ export async function POST(req: Request) {
   const session = await db<string | null>("rpc/ng_ingest", {
     e: event,
     rate_key:createHmac("sha256",process.env.AUTH_SECRET!).update(Math.floor(Date.now()/60000)+":"+(req.headers.get("x-vercel-forwarded-for")||event.visitor)).digest("hex"),
-    classification:
-      reason === "POSSIBLE_OWNER"
-        ? "Likely Owner"
-        : reason === "SUSPECTED_AUTOMATION"
-          ? "Suspected automation"
-          : "Visitor",
+    classification: reason === "SUSPECTED_AUTOMATION" ? "Suspected automation" : "Visitor",
   });
   if (session && (event.kind === "start" || event.kind === "page") && process.env.VERCEL_ENV === "production") {
     after(async () => {

@@ -187,7 +187,6 @@ interface RegisteredOwnerDevice {
   browser: string;
   registeredAt: string;
   lastSeenAt: string;
-  heuristicActive: boolean;
 }
 
 function OwnerDevicesPanel({ isLight }: { isLight: boolean }) {
@@ -311,7 +310,6 @@ function OwnerDevicesPanel({ isLight }: { isLight: boolean }) {
                         </p>
                         <p className={`text-[10px] truncate ${isLight ? "text-slate-500" : "text-slate-400"}`}>
                           Registered {new Date(dev.registeredAt).toLocaleDateString("en-IN")} · Last seen {new Date(dev.lastSeenAt).toLocaleString("en-IN")}
-                          {dev.heuristicActive ? " · 72h network match enabled" : ""}
                         </p>
                       </div>
                       <button
