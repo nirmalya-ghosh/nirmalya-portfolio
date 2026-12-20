@@ -767,12 +767,6 @@ samp,
 }
 :focus-visible {outline:3px solid light-dark(#064aba,#7dd3fc);outline-offset:4px}
 
-@media(prefers-reduced-motion:no-preference) {
-  main article header img[data-banner] {view-transition-name:project-banner}
-  ::view-transition-group(project-banner){animation-duration:.46s;animation-timing-function:cubic-bezier(.2,.75,.2,1)}
-  ::view-transition-image-pair(project-banner){overflow:clip;border-radius:1rem}
-}
-
 @media(prefers-reduced-motion:no-preference){
   .route-line {animation:route-load 1.1s ease-in-out infinite alternate}
   .route-mark {animation:route-enter .38s ease-out both}

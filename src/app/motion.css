@@ -1,0 +1,122 @@
+/* The outgoing snapshot should never block links, scrolling, or focus. */
+::view-transition { pointer-events: none }
+html.theme-transition body { transition: none }
+html.theme-transition::view-transition-old(root),
+html.theme-transition::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html.theme-transition::view-transition-new(root) {
+  animation: theme-reveal .52s cubic-bezier(.22,.72,.22,1) both;
+  z-index: 1;
+}
+@keyframes theme-reveal {
+  from { clip-path: circle(0px at var(--theme-origin)) }
+  to { clip-path: circle(var(--theme-radius) at var(--theme-origin)) }
+}
+
+::view-transition-group(.cover-morph) {
+  animation-duration: .46s;
+  animation-timing-function: cubic-bezier(.2,.75,.2,1);
+}
+::view-transition-image-pair(.cover-morph) {
+  overflow: clip;
+  border-radius: 1rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  main article > header > div,
+  main h1:not(#hero h1, article > header h1) {
+    animation: title-arrive .42s cubic-bezier(.2,.8,.2,1) backwards;
+  }
+  @keyframes title-arrive {
+    from { opacity: .55; transform: perspective(900px) translateY(9px) rotateX(-3deg) }
+  }
+
+  ::view-transition-new(.cover-enter),
+  .credential-zoom, .liquid-glass-strong[role=dialog] > img {
+    animation: preview-arrive .36s cubic-bezier(.2,.75,.2,1) backwards;
+  }
+  @keyframes preview-arrive {
+    from { opacity: .55; transform: perspective(1050px) translateZ(-42px) rotateX(4deg) }
+  }
+
+  #hero [role=group] > *, main [role=group] button {
+    transition: transform .24s, scale .18s, box-shadow .28s, background-color .24s, color .2s;
+  }
+  #hero [role=group] > :active, main [role=group] button:active { scale: .965 }
+  #hero [role=group] svg, .portfolio-header button svg, .case-tile svg,
+  .site-footer nav :is(a,button) {
+    transition: translate .26s ease-out, rotate .32s ease-out;
+  }
+
+  /* Keep sensor activity local to the selected point on the bridge. */
+  #walkthrough .sensor-wave {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: sensor-wave 1.15s ease-out 2;
+  }
+  @keyframes sensor-wave {
+    from { scale: .65; opacity: .5 }
+    80% { scale: 1.22; opacity: .05 }
+  }
+  #walkthrough circle[pathLength] { transition: stroke-dasharray .5s ease, stroke .35s }
+  .flow-strip li { transition: background-color .32s, box-shadow .32s, scale .32s }
+  .flow-strip[data-running=true] li[aria-current] {
+    scale: 1.025;
+    box-shadow: 0 5px 18px #0056e43b;
+  }
+  .process-rail li::after { transition: scale .32s, box-shadow .32s, background .32s }
+  .process-rail li:has([aria-current])::after { scale: 1.2 }
+
+  /* Only animate the leading edge of a section. No scroll listener or hidden content. */
+  @supports (animation-timeline: view()) and (animation-range: entry 0% entry 35%) {
+    #awards .grid > a, .story-panel > div, .site-footer > div:first-child,
+    #selected-work-title {
+      animation: section-rise linear backwards;
+      animation-timeline: view();
+      animation-range: entry 0% entry 35%;
+    }
+    @keyframes section-rise {
+      from { translate: 0 14px; opacity: .52; rotate: x -5deg }
+    }
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  [data-project], [data-project][tabindex] > div:first-child, .case-tile {
+    transform-style: preserve-3d;
+  }
+  [data-project] > a:first-child, [data-project][tabindex] img, .case-tile img {
+    transition: transform .4s cubic-bezier(.2,.75,.2,1), box-shadow .4s;
+  }
+  [data-project]:is(:hover,:focus-within) > a:first-child,
+  [data-project][tabindex]:is(:hover,:focus-visible) img,
+  .case-tile:is(:hover,:focus-visible) img {
+    transform: translateZ(16px) translateY(-3px);
+    box-shadow: 0 10px 18px -8px #00255766;
+  }
+  .case-tile:is(:hover,:focus-visible), #awards a:is(:hover,:focus-visible) {
+    transform: perspective(1000px) translateY(-4px) rotateX(2deg);
+    box-shadow: 0 14px 30px -12px #00347655;
+  }
+  #hero [role=group] > :hover { transform: perspective(450px) translateY(-2px) rotateX(5deg) }
+  #hero [role=group] > :hover svg, .case-tile:hover svg:last-child { translate: 2px -2px }
+  .portfolio-header button:hover svg { rotate: -10deg }
+  .site-footer nav :is(a,button):is(:hover,:focus-visible) { translate: 4px 0 }
+}
+
+.reduced-motion :is(#awards .grid > a, .story-panel > div, .site-footer > div:first-child,
+  #selected-work-title, .sensor-wave) { animation: none }
+.reduced-motion :is([data-project] > a:first-child, [data-project] img, .case-tile,
+  .case-tile img, #awards a, #hero [role=group] > *) { transform: none !important; scale: none !important }
+.reduced-motion :is(#hero [role=group] svg, .portfolio-header button svg, .case-tile svg,
+  .site-footer nav a, .site-footer nav button) { translate: none !important; rotate: none !important }
+html:has(.reduced-motion)::view-transition-group(*),
+html:has(.reduced-motion)::view-transition-old(*),
+html:has(.reduced-motion)::view-transition-new(*) { animation-duration: 0s !important }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) {
+    animation-duration: 0s !important;
+  }
+}

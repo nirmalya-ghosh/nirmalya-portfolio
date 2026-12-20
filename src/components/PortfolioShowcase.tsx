@@ -2,8 +2,7 @@
 
 import { ProjectCover } from "./ProjectCover";
 import Link from "next/link";
-import {useRouter} from "next/navigation";
-import { useState } from "react";
+import { useAnimatedFilter } from "./useAnimatedFilter";
 import { Activity, ArrowUpRight, Award, Cpu, Radio, ChartNoAxesCombined } from "lucide-react";
 import { caseHref, caseStudies } from "@/lib/showcase";
 
@@ -36,32 +35,7 @@ const work: Work[] = [
 
 type FilterProps = {onInterest?: (tab:"All"|"Full-Stack"|"Security & DevOps"|"AI & Data")=>void};
 function FeaturedWork({onInterest}:FilterProps) {
-  const router=useRouter();
-  const navigate=(slug:string)=>(event:{preventDefault:()=>void})=>{
-    if(!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches || document.querySelector(".reduced-motion"))return;
-    const card=document.querySelector<HTMLElement>('#projects [data-project="'+slug+'"] img');
-    if(!card)return;
-    event.preventDefault();
-    card.style.viewTransitionName="project-banner";
-    const transition=document.startViewTransition(()=>new Promise<void>(resolve=>{
-      const observer=new MutationObserver(()=>{
-        const banner=document.querySelector<HTMLImageElement>("main article header img[data-banner]");
-        if(!banner)return;
-        observer.disconnect();
-        banner.decode().catch(()=>{}).then(done);
-      });
-      function done(){
-        observer.disconnect();
-        clearTimeout(timeout);
-        resolve();
-      }
-      const timeout=setTimeout(done,180);
-      observer.observe(document.body,{childList:true,subtree:true});
-      router.push(caseHref(slug));
-    }));
-    transition.finished.finally(()=>card.style.removeProperty("view-transition-name"));
-  };
-  const [category, setCategory] = useState<Category>("Flagships");
+  const [category, setCategory, gridRef] = useAnimatedFilter<Category>("Flagships");
   const priority:Partial<Record<Category,string[]>>={
     "AI & ML":["structure-x","astra-x","vitalis","sentinel-swarm"],
     "Cloud & DevOps":["aws_glitch","pransetu"],
@@ -91,7 +65,7 @@ function FeaturedWork({onInterest}:FilterProps) {
         ))}
       </div>
       {category==="Cybersecurity" && <Link className="inline-block text-sm font-semibold underline" href="/research#security-research">Responsible disclosure and NASA recognition ↗</Link>}
-      <div aria-live="polite" className={visible.length===2 || visible.length===4 || category==="Data Science" ? "grid gap-5 sm:grid-cols-2" : "grid gap-5 sm:grid-cols-2 lg:grid-cols-3"}>
+      <div ref={gridRef} aria-live="polite" className={visible.length===2 || visible.length===4 || category==="Data Science" ? "grid gap-5 sm:grid-cols-2" : "grid gap-5 sm:grid-cols-2 lg:grid-cols-3"}>
         {visible.map(({slug, name, focus, field, repo, badge}, index) => {
 
           const study = caseStudies.find(item => item.slug === slug);
@@ -101,8 +75,8 @@ function FeaturedWork({onInterest}:FilterProps) {
           const wide = analytics || visible.length===1;
           return (
             <LiquidCard key={slug} data-project={slug} className={`grid min-w-0 gap-4 p-4 sm:p-5 ${wide ? "col-span-full items-center md:grid-cols-[2fr_3fr] md:gap-8" : "grid-rows-[auto_1fr]"}`}>
-              <Link prefetch={false} onNavigate={study ? navigate(slug):undefined} href={study ? caseHref(slug) : source} aria-label={`Open ${name} ${study ? "case study" : "repository"}`} className="block rounded-2xl">
-                <ProjectCover slug={slug} image={project?.bannerImage} />
+              <Link prefetch={!!study} href={study ? caseHref(slug) : source} aria-label={`Open ${name} ${study ? "case study" : "repository"}`} className="block rounded-2xl">
+                <ProjectCover shared slug={slug} image={project?.bannerImage} />
               </Link>
               <div className="flex min-w-0 flex-col gap-2">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
@@ -125,7 +99,7 @@ function FeaturedWork({onInterest}:FilterProps) {
                 </dl>}
                 <div className="mt-auto flex flex-wrap items-center gap-4 pt-3 text-sm font-semibold">
                   <a href={source} className="inline-flex items-center gap-1.5 hover:underline"><GithubIcon className="size-4" />Repo</a>
-                  {study && <Link className="inline-flex items-center gap-1 hover:underline" onNavigate={navigate(slug)} href={caseHref(slug)}>Case Study <ArrowUpRight size={16} /></Link>}
+                  {study && <Link className="inline-flex items-center gap-1 hover:underline" href={caseHref(slug)}>Case Study <ArrowUpRight size={16} /></Link>}
                 </div>
               </div>
             </LiquidCard>
@@ -152,13 +126,13 @@ export function SelectedWork({ slugs }: { slugs: readonly string[] }) {
         const study = caseStudies[index];
         const Icon = visuals[index] ?? Cpu;
         return (
-          <Link key={slug} href={caseHref(slug)}
-            className="group min-w-0 rounded-2xl border border-current/15 liquid-glass p-4 transition-colors hover:border-blue-500 focus-visible:outline-2 focus-visible:outline-blue-600">
+          <Link key={slug} prefetch href={caseHref(slug)}
+            className="case-tile group min-w-0 rounded-2xl border border-current/15 liquid-glass p-4 transition-colors hover:border-blue-500 focus-visible:outline-2 focus-visible:outline-blue-600">
             <div className="mb-3 flex items-center justify-between gap-3">
               <Icon aria-hidden="true" className="size-5 text-blue-600 dark:text-sky-400" />
               <ArrowUpRight aria-hidden="true" className="size-4" />
             </div>
-            <ProjectCover slug={slug} />
+            <ProjectCover shared slug={slug} />
             <p className="mt-4 text-xs font-medium opacity-75">{study.field}</p>
             <h3 className="mt-1 text-lg font-bold">{study.title}</h3>
             <p className="mt-1 text-sm leading-relaxed">{study.summary}</p>

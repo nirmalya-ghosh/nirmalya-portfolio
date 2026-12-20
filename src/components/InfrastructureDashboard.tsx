@@ -47,7 +47,7 @@ function Bridge({ selected, color }: { selected: number; color: string }) {
       <path d="M0 155H540" stroke="white" strokeDasharray="11 6" />
       {sensors.map(({x,y,label}, i) => (
         <g key={label} transform={`translate(${x},${y})`} fill={selected === i ? color : "light-dark(#15417c, #a5f3fc)"}>
-          {selected === i && <circle r="24" opacity=".22" />}
+          {selected === i && <circle className="sensor-wave" r="24" opacity=".22" />}
           <circle r="13" stroke="light-dark(#ffffff, #061427)" strokeWidth="2" />
           <text y="5" textAnchor="middle" fontSize="15" fontWeight="bold" fill="light-dark(#ffffff, #061427)">{i+1}</text>
         </g>

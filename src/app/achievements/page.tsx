@@ -3,6 +3,7 @@
 import { Issuer } from "@/components/Issuer";
 import Link from "next/link";
 import { CredentialPreview } from "@/components/CredentialPreview";
+import { useAnimatedFilter } from "@/components/useAnimatedFilter";
 import React, { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -26,7 +27,7 @@ const TYPES = ["All", "Certification", "Achievement", "Contest", "Hackathon"] as
 
 export default function AchievementsPage() {
   const { certifications, setCertifications, auth, editMode, notify } = usePortfolio();
-  const [filter, setFilter] = useState<(typeof TYPES)[number]>("All");
+  const [filter, setFilter, gridRef] = useAnimatedFilter<(typeof TYPES)[number]>("All");
   const [editing, setEditing] = useState<Partial<CertificationAchievement> | null>(null);
   const [isNew, setIsNew] = useState(false);
   const [lightboxItem, setLightboxItem] = useState<CertificationAchievement | null>(null);
@@ -194,11 +195,12 @@ export default function AchievementsPage() {
       </section>
 
       {/* Category Filter */}
-      <div className="flex flex-wrap gap-2">
+      <div role="group" aria-label="Filter achievements" className="flex flex-wrap gap-2">
         {TYPES.map((t) => (
           <button
             key={t}
             type="button"
+            aria-pressed={filter === t}
             onClick={() => setFilter(t)}
             className={`px-4 py-1.5 rounded-full text-xs font-medium transition ${
               filter === t ? "bg-blue-600 text-white" : "liquid-pill hover:bg-white/10"
@@ -210,7 +212,7 @@ export default function AchievementsPage() {
       </div>
 
       {/* Adaptive Grid: 1-col Mobile, 2-col Tablet, 3-col Desktop — Liquid Glass Reference Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+      <div ref={gridRef} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
         {filtered.map((item) => {
           const previewImg = resolveCertificateImageUrl(item.imageUrl, item.pdfUrl);
           return (
@@ -373,7 +375,7 @@ export default function AchievementsPage() {
                       alt={`${lightboxItem.title} certificate`}
                       decoding="async"
                       fetchPriority="high"
-                      className="max-w-full max-h-[78vh] w-auto h-auto object-contain rounded-xl"
+                      className="credential-zoom max-w-full max-h-[78vh] w-auto h-auto object-contain rounded-xl"
                     />
                   ) : (
                     <p className="text-sm font-semibold py-8">{lightboxItem.title}</p>

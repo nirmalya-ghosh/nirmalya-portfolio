@@ -1,13 +1,24 @@
 "use client";
 
 import { PortfolioImage } from "./PortfolioImage";
-import React, { useRef } from "react";
+import React, { useEffect, useRef } from "react";
 import { motion, useMotionValue, useSpring, useTransform } from "framer-motion";
 import { usePortfolio } from "./PortfolioProvider";
+import "./portrait-motion.css";
 
 export function HeroPortraitShowcase() {
   const { content, reducedMotion } = usePortfolio();
   const frameRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const frame = frameRef.current;
+    if (!frame || !window.IntersectionObserver) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      frame.toggleAttribute("data-orbit-paused", !entry.isIntersecting);
+    });
+    observer.observe(frame);
+    return () => observer.disconnect();
+  }, []);
 
   const mouseX = useMotionValue(0);
   const mouseY = useMotionValue(0);
@@ -62,6 +73,12 @@ export function HeroPortraitShowcase() {
           <div aria-hidden className="portrait-orbits portrait-depth">
             <div className="portrait-ring" />
             <div className="portrait-ring inner" />
+          </div>
+
+          <div aria-hidden className="portrait-orbit">
+            <div className="portrait-orbit-arm">
+              <div className="portrait-satellite" />
+            </div>
           </div>
 
           <div

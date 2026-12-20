@@ -45,8 +45,9 @@ export function LiquidCard({
       el.style.setProperty("--my", `${y}px`);
 
       if (tilt) {
-        const rx = ((y - rect.height / 2) / (rect.height / 2)) * -2.5;
-        const ry = ((x - rect.width / 2) / (rect.width / 2)) * 2.5;
+        const angle = el.hasAttribute("data-project") ? 4 : 2.5;
+        const rx = ((y - rect.height / 2) / (rect.height / 2)) * -angle;
+        const ry = ((x - rect.width / 2) / (rect.width / 2)) * angle;
         el.style.transform = `perspective(1000px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
       }
     });

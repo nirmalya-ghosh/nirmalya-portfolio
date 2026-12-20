@@ -16,11 +16,11 @@ export default function Stories(){
         return <section key={slug} className="story-panel rounded-3xl border border-white/40 p-5 shadow-xl sm:p-8" style={{top:100+42*i}}>
           <h2 className="mb-4 text-lg font-bold">0{i+1} · {study.title}</h2>
           <div className="grid items-center gap-6 sm:grid-cols-2">
-            <ProjectCover slug={slug} large/>
+            <ProjectCover shared slug={slug} large />
             <div>
               <h3 className="mb-3 text-2xl font-bold">{["Save before sending","Show the components","Withhold a weak reading"][i]}</h3>
               <p className="text-sm leading-relaxed">{study.decision}</p>
-              <Link className="mt-4 inline-block font-semibold underline" href={"/projects/"+slug}>Explore case study ↗</Link>
+              <Link prefetch className="mt-4 inline-block font-semibold underline" href={"/projects/"+slug}>Explore case study ↗</Link>
             </div>
           </div>
         </section>

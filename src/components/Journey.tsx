@@ -9,6 +9,7 @@ import { LiquidCard } from "./LiquidCard";
 export function Journey() {
   const {content, reducedMotion} = usePortfolio();
   const track = useRef<HTMLOListElement>(null);
+  const rail = useRef<HTMLDivElement>(null);
   const education = [...content.education].reverse();
   const milestones = [
     ...education.map((school,i) => ({
@@ -31,17 +32,19 @@ export function Journey() {
   ];
   useEffect(()=>{
     const el=track.current;
-    if(!el) return;
+    const line = rail.current;
+    if (!el || !line) return;
     const rows=Array.from(el.children) as HTMLElement[];
     let frame = 0;
     let points: {top: number; middle: number}[] = [];
     let height = 0;
     let active = -1;
+    let progress = -1;
     function paint() {
       frame = 0;
-      if (!el) return;
+      if (!el || !line || !height) return;
       const center = innerHeight * .56 - el.getBoundingClientRect().top;
-      let current = 0;
+      let current = -1;
       points.forEach(({top, middle}, i) => {
         const row = rows[i];
         if (center >= middle) current = i;
@@ -54,7 +57,13 @@ export function Journey() {
         rows[current]?.setAttribute("data-active", "");
         active = current;
       }
-      el.style.setProperty("--progress", reducedMotion ? "100%" : Math.max(0, Math.min(center, height)) + "px");
+      if (!el.dataset.ready) el.dataset.ready = "true";
+      // The isolated progress rail keeps per-frame style changes out of the cards.
+      const next = reducedMotion ? 1 : Math.min(1, Math.max(0, center / height));
+      if (progress !== next) {
+        line.style.setProperty("--fill", String(next));
+        progress = next;
+      }
     }
     const queue = () => { if (!frame) frame = requestAnimationFrame(paint); };
     const resize = new ResizeObserver(() => {
@@ -74,6 +83,7 @@ export function Journey() {
     return () => {
       resize.disconnect();
       visibility.disconnect();
+      rows[active]?.removeAttribute("data-active");
       cancelAnimationFrame(frame);
       window.removeEventListener("scroll", queue);
       el.removeEventListener("focusin", queue);
@@ -84,6 +94,8 @@ export function Journey() {
       <p className="mb-2 text-xs uppercase tracking-[.2em]">From curiosity to engineering.</p>
       <h2 className="text-3xl font-bold tracking-tight sm:text-4xl"><EditorialHeading text="My Engineering Journey" /></h2>
     </div>
+    <div className="journey-shell">
+    <div aria-hidden="true" className="journey-rail" ref={rail}><span /></div>
     <ol className="journey" ref={track}>
       {milestones.map(({date,label,title,detail,href,icon:Icon},i)=>
         <li key={title}>
@@ -102,6 +114,7 @@ export function Journey() {
           <span className="journey-date">{date}</span>
         </li>)}
     </ol>
+    </div>
   </section>;
 }
 
@@ -194,22 +207,43 @@ const points=[[50,10],[79,22],[81,49],[79,76],[50,90],[21,76],[19,49],[21,22]];
 const edges=[[0,1],[0,2],[0,6],[1,6],[2,3],[2,6],[3,4],[3,5],[4,6],[4,7],[5,7],[6,7]];
 export function Constellation(){
   const [active,set]=useState(0);
-  const [name,description,...projects]=tech[active];
+  const network = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = network.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      el.toggleAttribute("data-visible", entry.isIntersecting);
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  const connected = edges.filter(pair => pair.includes(active)).map(([a,b]) => a === active ? b : a);
   return <LiquidCard className="p-5 md:col-span-5 self-start" tilt={false}>
     <h3 className="text-xl font-bold">How my tools connect</h3>
     <p className="mt-1 text-sm opacity-80">Choose a tool to see where I used it.</p>
-    <div className="relative mx-auto my-3 aspect-square max-w-96">
-      <svg aria-hidden viewBox="0 0 100 100" className="absolute inset-0">
+    <div ref={network} className="skill-network relative mx-auto my-3 aspect-square max-w-96">
+      <svg aria-hidden viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full">
         {edges.map(([a,b])=><line key={a+"-"+b} x1={points[a][0]} y1={points[a][1]} x2={points[b][0]} y2={points[b][1]}
           className={a===active||b===active?"network-lit":""} stroke="currentColor" strokeOpacity=".22" strokeWidth=".45"/>)}
+        <g key={active} aria-hidden="true">
+          {connected.map(i => (
+            <line key={i} className="network-signal" pathLength="100"
+              x1={points[active][0]} y1={points[active][1]} x2={points[i][0]} y2={points[i][1]} />
+          ))}
+        </g>
       </svg>
       {tech.map(([tool],i)=><button key={tool} aria-pressed={i===active} type="button" onMouseEnter={()=>set(i)} onFocus={()=>set(i)} onClick={()=>set(i)}
-        style={{left:points[i][0]+"%",top:points[i][1]+"%"}} data-related={edges.some(pair=>pair.includes(i)&&pair.includes(active))}
+        style={{left:points[i][0]+"%",top:points[i][1]+"%"}} data-related={connected.includes(i)}
         className="network-node absolute -translate-x-1/2 -translate-y-1/2 rounded-full px-2.5 py-3 text-xs font-semibold">{tool}</button>)}
     </div>
-    <div aria-live="polite" className="min-h-40 rounded-2xl border border-white/40 bg-white/10 p-4">
-      <h4 className="font-bold">{name}</h4><p className="mt-1 text-sm leading-relaxed">{description}</p>
-      <div className="mt-3 flex flex-wrap gap-3">{projects.map(project=><a className="inline-flex items-center text-sm font-semibold hover:underline" key={project} href={urls[project]}>{project} <ArrowUpRight size={14}/></a>)}</div>
+    {/* Share a grid cell so switching tools never shifts the next section. */}
+    <div aria-live="polite" className="grid min-h-40 rounded-2xl border border-white/40 bg-white/10 p-4">
+      {tech.map(([name,description,...projects],i) => (
+        <div key={name} className="network-detail" inert={i !== active} aria-hidden={i !== active}>
+          <h4 className="font-bold">{name}</h4><p className="mt-1 text-sm leading-relaxed">{description}</p>
+          <div className="mt-3 flex flex-wrap gap-3">{projects.map(project=><a className="inline-flex items-center text-sm font-semibold hover:underline" key={project} href={urls[project]}>{project} <ArrowUpRight size={14}/></a>)}</div>
+        </div>
+      ))}
     </div>
   </LiquidCard>
 }

@@ -1,27 +1,54 @@
 /* Scroll progress follows the centres of the milestone cards. */
-.journey {
+.journey-shell {
   --blue: #007aff; --dot: #0066ff; --rail: #102c5533;
   --axis: 50%; position: relative;
+  overflow:clip;overflow-clip-margin:24px;
 }
-[data-theme=dark] .journey { --blue:#38bdf8; --dot:#22d3ee; --rail:#ffffff35 }
-.journey::before,.journey::after,.journey li::before,.journey li::after {
+[data-theme=dark] .journey-shell { --blue:#38bdf8; --dot:#22d3ee; --rail:#ffffff35 }
+.journey { position:relative }
+.journey-rail {
+  pointer-events:none; position:absolute; inset-block:0; left:var(--axis);
+  width:2px; margin-left:-1px; background:var(--rail);
+}
+.journey-rail::before,.journey-rail span {position:absolute;inset:0}
+.journey-rail::before {content:"";background:var(--blue);transform-origin:top;transform:scaleY(var(--fill,0))}
+.journey-rail span {transform:translateY(calc(100% * var(--fill,0)))}
+.journey-rail span::before {
+  position:absolute;content:"";left:50%;transform:translate(-50%,-50%);
+  width:13px;height:13px;background:var(--dot);box-shadow:0 0 6px var(--dot),0 0 21px 5px var(--blue);
+  border:2px solid white;border-radius:50%;
+}
+.journey li::before,.journey li::after {
   position:absolute;content:"";left:var(--axis);pointer-events:none
 }
-.journey::before {inset-block:0;width:2px;transform:translateX(-50%);background:linear-gradient(var(--blue) var(--progress,0%),var(--rail) var(--progress,0%))}
-.journey::after {top:var(--progress,0%);width:13px;height:13px;background:var(--dot);box-shadow:0 0 6px var(--dot),0 0 21px 5px var(--blue);border:2px solid white;border-radius:50%;transform:translate(-50%,-50%)}
 .journey li {position:relative;display:flex;align-items:center;justify-content:space-between;gap:6rem;padding-block:.65rem}
-.journey li:nth-child(even){flex-direction:row-reverse;--slide:30px}
-.journey li::before {width:3rem;height:1px;background:var(--rail)}
+.journey li:nth-child(even){flex-direction:row-reverse;--slide:22px;--turn:8deg}
+.journey li::before {width:3rem;height:1px;background:var(--rail);transform-origin:left}
 .journey li:nth-child(odd)::before {transform:translateX(-100%)}
+.journey li[data-active]::before {background:var(--blue)}
 .journey li::after {height:12px;width:12px;background:light-dark(#b1c8e3,#354665);border:2px solid white;border-radius:50%;transform:translateX(-50%)}
 .journey li[data-reached]::after {background:var(--blue);box-shadow:0 0 10px var(--dot)}
 .journey-entry,.journey-date {flex:1;min-width:0}
 .journey-date {font:600 13px/1.5 ui-monospace,Consolas,monospace;letter-spacing:.04em}
 .journey li:nth-child(even) .journey-date{text-align:right}
-.journey-entry {transition:opacity .5s,transform .6s}
-.journey[style] li:not([data-visible]) .journey-entry{opacity:0;transform:translateX(var(--slide,-30px))}
 .journey li[data-active] .liquid-glass {border-color:light-dark(#fff,#73dfff);box-shadow:0 8px 32px #0066ff26,inset 0 0 0 1px #ffffff75}
-.journey-entry:hover{transform:translateY(-4px)}
+@media (prefers-reduced-motion:no-preference) {
+  .journey-rail::before,.journey-rail span {transition:transform .13s cubic-bezier(.2,.65,.35,1)}
+  .journey-entry {transition:opacity .4s ease,transform .62s cubic-bezier(.18,.82,.22,1)}
+  .journey[data-ready] li:not([data-visible]) .journey-entry {
+    opacity:0;
+    transform:perspective(940px) translate3d(var(--slide,-22px),14px,-42px) rotateY(var(--turn,-8deg));
+  }
+  .journey li::before {transition:background .3s,scale .42s cubic-bezier(.22,1,.36,1)}
+  .journey li:not([data-reached])::before {scale:.44 1}
+  .journey li::after {transition:background .28s,box-shadow .28s,transform .45s cubic-bezier(.2,1.7,.36,1)}
+  .journey li[data-active]::after {transform:translateX(-50%) scale(1.26);box-shadow:0 0 0 5px #258cff38,0 0 14px var(--dot)}
+  .journey-date {transition:color .3s,translate .35s}
+  .journey li[data-active] .journey-date {color:light-dark(#0647ae,#8cecff);translate:0 -3px}
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .journey-entry:hover {transform:perspective(1000px) translate3d(0,-3px,5px) rotateX(1.4deg)}
+}
 .gold-icon {color:light-dark(#845000,#fcd34d)}
 .signature-replay {display:block;width:min(100%,320px);border-radius:1rem}
 .signature-replay.centered {width:100%;margin:auto}
@@ -31,11 +58,33 @@
 .ink path {stroke-dasharray:1 2;stroke-dashoffset:1;opacity:0}
 .ink.written path {animation:write-signature 1.8s cubic-bezier(.37,.05,.46,.96) forwards}
 @keyframes write-signature{from{opacity:0;stroke-dashoffset:1} 4%{opacity:1} to{opacity:1;stroke-dashoffset:0}}
-.network-node{background:light-dark(#e2efff,#192a45);border:1px solid #ffffff66;transition:box-shadow .25s,background .25s}
+.skill-network {perspective:760px;min-height:17rem}
+.network-node{background:light-dark(#e2efff,#192a45);border:1px solid #ffffff66}
 .network-node[data-related=true]{box-shadow:0 0 13px #007aff77;border-color:light-dark(#1463ac,#38bdf8)}
-.network-node[aria-pressed=true]{background:#164bc4;color:white}
-.network-lit{stroke:light-dark(#005bbc,#38bdf8);stroke-opacity:1;stroke-width:.8;stroke-dasharray:3 2;animation:wire 1.2s linear infinite}
-@keyframes wire{to{stroke-dashoffset:-10}}
+.network-node[aria-pressed=true]{background:#164bc4;color:white;box-shadow:0 6px 14px #0043b54d,inset 0 1px 1px #ffffff80}
+.network-lit{stroke:light-dark(#005bbc,#38bdf8);stroke-opacity:1;stroke-width:.65}
+.network-signal {stroke:light-dark(#ecffff,#fff);stroke-width:.83;stroke-linecap:round;stroke-dasharray:8 102;opacity:0}
+.network-detail {grid-area:1 / 1;min-width:0}
+.network-detail[aria-hidden=true] {visibility:hidden}
+@media (prefers-reduced-motion:no-preference) {
+  .skill-network line {transition:stroke-opacity .28s,stroke-width .28s}
+  .network-node {transition:box-shadow .3s,background .25s,transform .42s cubic-bezier(.2,1.4,.38,1)}
+  .network-node[data-related=true] {transform:translateZ(10px)}
+  .network-node[aria-pressed=true] {transform:translate3d(0,-2px,28px)}
+  .network-node[aria-pressed=true]::after {
+    content:"";position:absolute;inset:-1px;pointer-events:none;
+    border:1px solid var(--accent);border-radius:inherit;animation:node-ping .68s ease-out forwards;
+  }
+  .skill-network[data-visible] .network-signal {animation:send-signal 2.4s linear infinite}
+  .network-detail[aria-hidden=false] {animation:network-select .34s cubic-bezier(.2,.7,.3,1)}
+  @keyframes node-ping {to{transform:scale(1.3);opacity:0}}
+  @keyframes send-signal {
+    0%{stroke-dashoffset:8;opacity:0}
+    12%,40%{opacity:1}
+    54%,100%{stroke-dashoffset:-100;opacity:0}
+  }
+  @keyframes network-select {from{opacity:.45;transform:perspective(700px) translateY(5px) rotateX(-6deg)}}
+}
 .spotlight {overflow:hidden}
 .spotlight:hover,.spotlight:focus-within {border-color:#edb738;box-shadow:0 8px 26px #e8ac3440}
 .spotlight::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 38%,#ffedb74d,transparent 62%);transform:translateX(-120%);pointer-events:none}
@@ -47,15 +96,19 @@
 .activity-visible .activity-week {animation:illuminate .35s both}
 @keyframes illuminate{from{opacity:.15;transform:translateY(3px)}}
 @media(max-width:767px){
-  .journey{--axis:8px}
-  .journey li,.journey li:nth-child(even){display:block;padding:1rem 0 .5rem 2rem;--slide:12px}
+  .journey-shell{--axis:8px}
+  .journey li,.journey li:nth-child(even){display:block;padding:1rem 0 .5rem 2rem;--slide:10px;--turn:3deg}
   .journey li::before,.journey li::after{top:50%}
-  .journey li::before,.journey li:nth-child(odd)::before{width:24px;transform:none}
+  .journey li::before,.journey li:nth-child(odd)::before{width:24px;transform:none;transform-origin:left}
   .journey li::after{margin-top:-6px}
   .journey-date,.journey li:nth-child(even) .journey-date{display:block;text-align:left;margin-top:.5rem}
 }
 .reduced-motion .ink path{opacity:1;stroke-dashoffset:0;animation:none}
 .reduced-motion .journey-entry,.reduced-motion .spotlight::after{transition:none;transform:none}
+.reduced-motion .journey-entry {opacity:1!important;transform:none!important}
+.reduced-motion .network-signal,.reduced-motion .network-node::after,.reduced-motion .network-detail {animation:none!important}
+.reduced-motion .skill-network .network-node {transform:none}
+.reduced-motion .journey li[data-active] .journey-date {translate:none}
 .reduced-motion .spotlight::after{display:none}
 @media(prefers-reduced-motion:reduce){
   .ink path{opacity:1;stroke-dashoffset:0!important;animation:none!important}

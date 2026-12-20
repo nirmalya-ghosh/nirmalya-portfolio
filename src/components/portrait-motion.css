@@ -1,0 +1,75 @@
+/* The tilted track passes behind the portrait on its far side. */
+.portrait-orbit {
+  --inclination: 67deg;
+  --period: 16s;
+  position: absolute;
+  top: 58%;
+  left: 50%;
+  width: 92%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%) rotateZ(-10deg) rotateX(var(--inclination));
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+
+.portrait-orbit::before,
+.portrait-orbit-arm,
+.portrait-orbit-arm::before {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+
+.portrait-orbit::before {
+  content: "";
+  border: 1.5px solid light-dark(#0072e855, #56d6ff70);
+  box-shadow: 0 0 8px #2daeff40, inset 0 0 8px #2daeff40;
+}
+
+.portrait-orbit-arm {
+  transform-style: preserve-3d;
+  transform: rotateZ(24deg);
+}
+
+.portrait-orbit-arm::before {
+  content: "";
+  background: conic-gradient(transparent 24deg, #46d9ff88 62deg, #fff 90deg, transparent 91deg);
+  mask-image: radial-gradient(closest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+}
+
+/* Counter-rotate the bead so its highlight faces the viewer throughout the orbit. */
+.portrait-satellite {
+  position: absolute;
+  left: 100%;
+  top: 50%;
+  width: clamp(9px, .85vw, 13px);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  transform: rotateZ(-24deg) rotateX(calc(-1 * var(--inclination)));
+  background: radial-gradient(circle at 32% 27%, white 10%, #7cfaff 31%, #087df5 65%, #173d96);
+  box-shadow: 0 0 0 1px #ecffffbd, 0 0 10px 3px #30cdff99;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .portrait-orbit-arm {
+    animation: portrait-orbit-flight var(--period) linear infinite;
+  }
+  .portrait-satellite {
+    animation: portrait-orbit-facing var(--period) linear infinite;
+  }
+  @keyframes portrait-orbit-flight {
+    to { transform: rotateZ(384deg); }
+  }
+  @keyframes portrait-orbit-facing {
+    to { transform: rotateZ(-384deg) rotateX(calc(-1 * var(--inclination))); }
+  }
+}
+
+[data-orbit-paused] :is(.portrait-stage, .portrait-ring, .portrait-orbit-arm, .portrait-satellite) {
+  animation-play-state: paused;
+}
+
+.reduced-motion :is(.portrait-stage, .portrait-orbits, .portrait-ring, .portrait-orbit-arm, .portrait-satellite) {
+  animation: none;
+}

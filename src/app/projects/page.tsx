@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ProjectCover } from "@/components/ProjectCover";
 import { SelectedWork } from "@/components/PortfolioShowcase";
 import { caseHref, getCaseStudy } from "@/lib/showcase";
+import { useAnimatedFilter } from "@/components/useAnimatedFilter";
 import React, { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -31,7 +32,7 @@ const CATEGORIES = ["All", "AI/ML", "Full-Stack", "Systems & DSA", "Security", "
 
 export default function ProjectsPage() {
   const { projects, setProjects, auth, editMode, refreshAll, notify } = usePortfolio();
-  const [category, setCategory] = useState<(typeof CATEGORIES)[number]>("All");
+  const [category, setCategory, gridRef] = useAnimatedFilter<(typeof CATEGORIES)[number]>("All");
   const [query, setQuery] = useState("");
   const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(null);
   const [editingProject, setEditingProject] = useState<Partial<ProjectItem> | null>(null);
@@ -154,11 +155,12 @@ export default function ProjectsPage() {
 
       {/* Filters & Search */}
       <div className="liquid-glass rounded-3xl p-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-1.5">
+        <div role="group" aria-label="Filter project archive" className="flex flex-wrap gap-1.5">
           {CATEGORIES.map((cat) => (
             <button
               key={cat}
               type="button"
+              aria-pressed={category === cat}
               onClick={() => setCategory(cat)}
               className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition ${
                 category === cat ? "bg-blue-600 text-white" : "liquid-pill hover:bg-white/10"
@@ -181,7 +183,7 @@ export default function ProjectsPage() {
       </div>
 
       {/* Projects Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+      <div ref={gridRef} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
         {filtered.map((proj) => (
           <LiquidCard
             key={proj.id}
@@ -329,7 +331,7 @@ export default function ProjectsPage() {
               {selectedCase && <Link href={caseHref(selectedCase.slug)} className="inline-block text-sm font-bold underline underline-offset-4">Open full case study</Link>}
 
 
-              <ProjectCover slug={selectedProject.slug} image={selectedProject.bannerImage} large />
+              <ProjectCover key={selectedProject.id} slug={selectedProject.slug} image={selectedProject.bannerImage} large />
 
               {selectedProject.architecture && (
                 <div className="liquid-glass rounded-2xl p-4">

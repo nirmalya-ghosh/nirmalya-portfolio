@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { flushSync } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
@@ -62,6 +63,7 @@ export function NavbarDock() {
     content,
     theme,
     toggleTheme,
+    reducedMotion,
     auth,
     editMode,
     setEditMode,
@@ -71,6 +73,29 @@ export function NavbarDock() {
     setTerminalOpen,
     setAssistantOpen,
   } = usePortfolio();
+
+  function changeTheme(event: React.MouseEvent<HTMLButtonElement>) {
+    const root = document.documentElement;
+    if (!document.startViewTransition || reducedMotion || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      toggleTheme();
+      return;
+    }
+    if (root.classList.contains("theme-transition")) return;
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const x = bounds.left + bounds.width / 2;
+    const y = bounds.top + bounds.height / 2;
+    const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    root.style.setProperty("--theme-origin", `${x}px ${y}px`);
+    root.style.setProperty("--theme-radius", `${Math.ceil(radius)}px`);
+    root.classList.add("theme-transition");
+    const transition = document.startViewTransition(() => flushSync(toggleTheme));
+    const cleanup = () => {
+      root.classList.remove("theme-transition");
+      root.style.removeProperty("--theme-origin");
+      root.style.removeProperty("--theme-radius");
+    };
+    transition.finished.then(cleanup, cleanup);
+  }
 
   return (
     <>
@@ -155,7 +180,7 @@ export function NavbarDock() {
             {/* Dark / Light Liquid Glass Theme Toggle */}
             <button
               type="button"
-              onClick={toggleTheme}
+              onClick={changeTheme}
               title={`Switch to ${theme === "dark" ? "Light" : "Dark"} Liquid Glass`}
               className="size-10 md:size-auto flex items-center justify-center p-2 rounded-full bg-current/5 hover:bg-current/10 transition shrink-0"
               aria-label="Toggle dark or light theme"
