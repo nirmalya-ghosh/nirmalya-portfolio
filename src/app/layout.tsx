@@ -41,9 +41,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(origin),
   authors: [{ name: "Nirmalya Ghosh", url: origin }],
   robots: { index: true, follow: true },
-  verification: process.env.GOOGLE_SITE_VERIFICATION
-    ? { google: process.env.GOOGLE_SITE_VERIFICATION }
-    : undefined,
+  verification: { google: process.env.GOOGLE_SITE_VERIFICATION || "nu83_7qcz7EjUvkWfVRAysKKNPEY8doKkIErUy3acBc" },
 };
 
 export default function RootLayout({
