@@ -1,3 +1,4 @@
+import { origin } from "@/lib/portfolioSeo";
 import type { Metadata, Viewport } from "next";
 import { Inter, Instrument_Serif } from "next/font/google";
 import "./globals.css";
@@ -36,23 +37,13 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-const origin="https://nirmalya-portfolio.vercel.app";
-const person={"@context":"https://schema.org","@type":"Person",name:"Nirmalya Ghosh",url:origin,
-  image:origin+"/nirmalya-cutout.png",affiliation:{"@type":"CollegeOrUniversity",name:"KIIT University"},
-  sameAs:["https://github.com/nirmalya-ghosh","https://www.linkedin.com/in/nirmalya-ghosh-422569377/","https://leetcode.com/u/nirmalya2127/"]};
 export const metadata: Metadata = {
-  metadataBase:new URL(origin),
-  twitter:{card:"summary_large_image",images:["/share/profile"]},
-  title: "Nirmalya Ghosh — Cybersecurity, AI/ML & Software Engineering",
-  description:
-    "Second-year B.Tech CSE student at KIIT, semester 4. Open to internships, research and engineering opportunities.",
-  openGraph: {
-    title: "Nirmalya Ghosh — Cybersecurity, AI/ML & Software Engineering",
-    description:
-      "Explore PRANSETU, StructureX and Vitalis, technical notes and verified credentials.",
-    images:["/share/profile"],
-    type: "website",
-  },
+  metadataBase: new URL(origin),
+  authors: [{ name: "Nirmalya Ghosh", url: origin }],
+  robots: { index: true, follow: true },
+  verification: process.env.GOOGLE_SITE_VERIFICATION
+    ? { google: process.env.GOOGLE_SITE_VERIFICATION }
+    : undefined,
 };
 
 export default function RootLayout({
@@ -63,7 +54,6 @@ export default function RootLayout({
   return (
     <html lang="en" data-scroll-behavior="smooth" data-theme="light" className={`${inter.variable} ${instrumentSerif.variable} antialiased`}>
       <body className="min-h-screen flex flex-col selection:bg-blue-500/30">
-        <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(person)}} />
         <PortfolioProvider>
           <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[150] focus:bg-blue-800 focus:text-white focus:p-3">Skip to content</a>
           <LiquidGlassFilter />

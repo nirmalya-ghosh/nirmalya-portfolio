@@ -1,5 +1,6 @@
+import { portfolioSeo } from "@/lib/portfolioSeo";
 import {notes} from "@/lib/notes";
-export const metadata={title:"Engineering journal · Nirmalya Ghosh"};
+export const metadata = portfolioSeo("/writing", "Engineering journal | Nirmalya Ghosh", "Nirmalya Ghosh writes about offline alerts, risk scores and preventing overspending when approvals happen concurrently.");
 export default function Writing(){
  return <div className="mx-auto max-w-3xl space-y-8">
   <h1 className="text-4xl font-bold tracking-tight">Engineering journal</h1>

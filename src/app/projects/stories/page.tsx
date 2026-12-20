@@ -1,6 +1,9 @@
-﻿import Link from "next/link";
+import { portfolioSeo } from "@/lib/portfolioSeo";
+import Link from "next/link";
 import { ProjectCover } from "@/components/ProjectCover";
 import { getCaseStudy } from "@/lib/showcase";
+
+export const metadata = portfolioSeo("/projects/stories", "Three engineering decisions | Nirmalya Ghosh", "See how Nirmalya Ghosh designed PRANSETU, StructureX and Vitalis to communicate uncertainty when evidence is incomplete.");
 
 export default function Stories(){
   return <article className="mx-auto max-w-4xl">

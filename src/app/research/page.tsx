@@ -1,11 +1,8 @@
-import type { Metadata } from "next";
+import { portfolioSeo } from "@/lib/portfolioSeo";
 import Link from "next/link";
 import { ResearchComparison } from "@/components/ResearchComparison";
 
-export const metadata: Metadata = {
-  title: "Research, Security & Engineering Notes · Nirmalya Ghosh",
-  description: "FPGA literature review, NASA responsible-disclosure recognition, and technical notes from selected engineering projects.",
-};
+export const metadata = portfolioSeo("/research", "Research and cybersecurity | Nirmalya Ghosh", "Read about Nirmalya Ghosh’s FPGA literature review, NASA responsible disclosure recognition and engineering research.");
 
 const notes = [
   {

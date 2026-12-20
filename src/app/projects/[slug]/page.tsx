@@ -1,3 +1,4 @@
+import { portfolioSeo } from "@/lib/portfolioSeo";
 import {checks} from "@/lib/validation";
 import { EngineeringFlow } from "@/components/EngineeringFlow";
 import { StructureArchitecture } from "@/components/StructureArchitecture";
@@ -16,9 +17,7 @@ export async function generateMetadata({ params }: RouteProps) {
   const study = getCaseStudy((await params).slug);
   if (!study) notFound();
   const title=study.title+" · Nirmalya Ghosh";
-  const images=["/share/"+study.slug];
-  return {title,description:study.summary,alternates:{canonical:"/projects/"+study.slug},
-    openGraph:{title,description:study.summary,images},twitter:{card:"summary_large_image",title,images}};
+  return portfolioSeo("/projects/" + study.slug, title, study.summary, "/share/" + study.slug);
 }
 export default async function CaseStudyPage({ params }: RouteProps) {
   const study = getCaseStudy((await params).slug);
