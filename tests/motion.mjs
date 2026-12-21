@@ -32,6 +32,8 @@ try {
     assert.equal(await page.locator(".portrait-orbit-arm").evaluate(el =>
       getComputedStyle(el).animationName), reduced ? "none" : "portrait-orbit-flight");
     const root = page.locator("html");
+    // Let the consent button's ring finish before measuring the theme button.
+    await page.locator(".click-ring-anim").waitFor({ state: "detached" });
     const initial = await root.getAttribute("data-theme");
     for (const expected of [initial === "light" ? "dark" : "light", initial]) {
       await page.evaluate(() => { window.effects = []; });
@@ -61,6 +63,7 @@ try {
     const cover = page.locator('[data-project="structure-x"] a').first();
     await cover.hover({ position: { x: 45, y: 45 } });
     if (!reduced) await page.waitForSelector('#projects [style*="rotateX"]');
+    await cover.locator("img").first().evaluate(image => image.decode());
     await cover.click();
     await page.waitForURL("**/projects/structure-x");
     await page.locator("img[data-banner]").waitFor();
