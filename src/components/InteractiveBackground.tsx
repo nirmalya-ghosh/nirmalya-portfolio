@@ -16,6 +16,7 @@ precision highp float;
 uniform vec2 u_resolution;
 uniform float u_time;
 uniform vec2 u_mouse;
+uniform vec2 u_velocity;
 uniform float u_isDark;
 uniform float u_pulse;
 uniform highp sampler2D u_noise;
@@ -25,7 +26,7 @@ uniform vec3 u_ripples[3];
 // changes in height don't turn into sparkling steps in the highlights.
 float noise(vec2 p) {
   vec2 f = fract(p);
-  vec2 u = f * f * (3.0 - 2.0 * f);
+  vec2 u = f * f * f * (f * (6.0 * f - 15.0) + 10.0);
   vec4 corners = texture2D(u_noise, (floor(p) + 128.5) / 256.0);
   vec2 rows = mix(corners.xz, corners.yw, u.x);
   return mix(rows.x, rows.y, u.y);
@@ -38,34 +39,42 @@ float fbm(vec2 p) {
   for (int i = 0; i < 4; i++) {
     v += a * noise(p);
     p = rot * p * 1.95;
-    a *= 0.5;
+    a *= 0.46;
   }
-  return v;
+  return v * 1.06;
 }
 
-vec2 surface(vec2 uv, out float glint) {
-  // Work in short-edge units so the waves stay circular on portrait displays.
+// Add slopes before lighting, so crossing waves can reinforce or cancel.
+vec2 surface(vec2 uv, out vec2 slope) {
   vec2 aspect = u_resolution / min(u_resolution.x, u_resolution.y);
   vec2 p = uv * aspect;
-  vec2 d = (uv - u_mouse) * aspect;
-  float dist = sqrt(dot(d, d) + 0.009);
-  vec2 swirl = vec2(-d.y, d.x);
-  p += (d + 0.75 * swirl) / dist * exp(-dist * 5.0) * (0.046 + u_pulse * 0.024);
 
-  glint = 0.0;
+  // The moving pointer pushes a bow wave ahead and leaves a softer wake.
+  vec2 d = (uv - u_mouse) * aspect;
+  vec2 velocity = u_velocity * aspect;
+  vec2 flow = velocity * inversesqrt(1.0 + dot(velocity, velocity));
+  float radius = sqrt(dot(d, d) + 0.004);
+  float bow = dot(d / radius, flow);
+  float wake = exp(-radius * 7.0) * (0.7 + 0.3 * bow);
+  slope = wake * (flow * 0.19 + d / radius * (0.09 + u_pulse * 0.22));
+  p -= wake * (flow * 0.055 + vec2(-d.y, d.x) * 0.12);
+
   for (int i = 0; i < 3; i++) {
     float age = u_ripples[i].z;
     if (age < 0.0) continue;
     vec2 offset = (uv - u_ripples[i].xy) * aspect;
-    float r = sqrt(dot(offset, offset) + 0.0004);
-    float radius = age * (0.78 - 0.13 * age);
-    float x = (r - radius) / (0.045 + 0.026 * age);
-    float fade = smoothstep(0.0, 0.10, age) * (1.0 - smoothstep(0.12, 1.8, age));
-    float wave = (exp(-x * x) - 0.52 * exp(-(x + 1.7) * (x + 1.7))) * fade;
-    p += (offset / r) * wave * 0.020;
-    glint += wave * 0.045;
+    float r = sqrt(dot(offset, offset) + 0.00012);
+    // Longer waves lead the packet. Short trailing waves dissipate first.
+    float x = r - age * 0.54;
+    float width = 0.058 + age * 0.065;
+    float envelope = exp(-x * x / (width * width));
+    float phase = x * (72.0 - 75.0 * x) - 5.0 * age;
+    float decay = smoothstep(0.0, 0.085, age) * (1.0 - smoothstep(0.55, 2.25, age));
+    float wave = sin(phase) * envelope * decay * inversesqrt(1.0 + 5.0 * r);
+    slope += (offset / r) * (0.36 * wave);
   }
-  return p * 1.55;
+  // Refract the folds through the same slopes that catch the light.
+  return (p + slope * 0.026) * 1.55;
 }
 
 float liquidHeight(vec2 p, float t) {
@@ -84,8 +93,8 @@ float liquidHeight(vec2 p, float t) {
 
 void main() {
   vec2 uv = gl_FragCoord.xy / u_resolution.xy;
-  float glint;
-  vec2 p = surface(uv, glint);
+  vec2 slope;
+  vec2 p = surface(uv, slope);
   float h = liquidHeight(p, u_time);
 
   // Reuse neighbouring fragments for lighting instead of evaluating the
@@ -98,7 +107,7 @@ void main() {
   float hx = liquidHeight(p + vec2(stepSize.x, 0.0), u_time) - h;
   float hy = liquidHeight(p + vec2(0.0, stepSize.y), u_time) - h;
 #endif
-  vec3 normal = normalize(vec3(-hx * 5.5, -hy * 5.5, 0.45));
+  vec3 normal = normalize(vec3(-vec2(hx, hy) * 5.5 - slope * 0.45, 0.45));
 
   vec3 lightDir = normalize(vec3(-0.4, 0.7, 0.8));
   float diff = max(dot(normal, lightDir), 0.0);
@@ -133,7 +142,7 @@ void main() {
   lightFluid = clamp(lightFluid, 0.0, 1.0);
 
   vec3 finalColor = mix(lightFluid, darkFluid, u_isDark);
-  gl_FragColor = vec4(finalColor + vec3(0.65, 0.9, 1.0) * glint, 1.0);
+  gl_FragColor = vec4(finalColor - vec3(0.21, 0.26, 0.32) * dot(slope, lightDir.xy), 1.0);
 }
 `;
 
@@ -226,6 +235,7 @@ function createBackground(canvas: HTMLCanvasElement, reducedMotion: boolean, isD
   const uTime = gl.getUniformLocation(program, "u_time");
   const uMouse = gl.getUniformLocation(program, "u_mouse");
   const uIsDark = gl.getUniformLocation(program, "u_isDark");
+  const uVelocity = gl.getUniformLocation(program, "u_velocity");
   const uPulse = gl.getUniformLocation(program, "u_pulse");
   const uRipples = gl.getUniformLocation(program, "u_ripples[0]");
 
@@ -270,6 +280,7 @@ function createBackground(canvas: HTMLCanvasElement, reducedMotion: boolean, isD
   let time = reducedMotion ? 2.4 : 0;
   let pulse = 0;
   let impulse = 0;
+  let vx = 0, vy = 0;
   let u = 0.5, v = 0.5, targetU = 0.5, targetV = 0.5;
   const ripples = new Float32Array(9).fill(-1);
   let nextRipple = 0;
@@ -286,7 +297,10 @@ function createBackground(canvas: HTMLCanvasElement, reducedMotion: boolean, isD
     // step so long tasks and tab switches can't skip across the surface.
     const dt = lastDraw ? Math.min((now - lastDraw) * 0.001, 0.05) : 0;
     if (!reducedMotion) time += dt * 0.72;
-    const ease = 1 - Math.exp(-7 * dt);
+    const ease = 1 - Math.exp(-10 * dt);
+    const follow = 1 - Math.exp(-12 * dt);
+    vx += (10 * (targetU - u) - vx) * follow;
+    vy += (10 * (targetV - v) - vy) * follow;
     u += (targetU - u) * ease;
     v += (targetV - v) * ease;
     impulse *= Math.exp(-4 * dt);
@@ -294,11 +308,12 @@ function createBackground(canvas: HTMLCanvasElement, reducedMotion: boolean, isD
     for (let i = 2; i < ripples.length; i += 3) {
       if (ripples[i] < 0) continue;
       ripples[i] += dt;
-      if (ripples[i] >= 1.8) ripples[i] = -1;
+      if (ripples[i] >= 2.25) ripples[i] = -1;
     }
     gl.uniform2f(uRes, canvas.width, canvas.height);
     gl.uniform1f(uTime, time);
     gl.uniform2f(uMouse, u, v);
+    gl.uniform2f(uVelocity, vx, vy);
     gl.uniform1f(uIsDark, isDark() ? 1 : 0);
     gl.uniform1f(uPulse, pulse);
     gl.uniform3fv(uRipples, ripples);
@@ -329,7 +344,14 @@ function createBackground(canvas: HTMLCanvasElement, reducedMotion: boolean, isD
     targetV = 1 - e.clientY / Math.max(1, window.innerHeight);
   };
   const onDown = (e: PointerEvent) => {
+    if (e.button !== 0) return;
     onMove(e);
+    // A touch has no preceding hover path across the screen.
+    if (e.pointerType === "touch") {
+      u = targetU;
+      v = targetV;
+      vx = vy = 0;
+    }
     ripples[nextRipple] = targetU;
     ripples[nextRipple + 1] = targetV;
     ripples[nextRipple + 2] = 0;
