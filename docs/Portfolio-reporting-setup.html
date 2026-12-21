@@ -1,0 +1,388 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nirmalya Ghosh | Reporting setup</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf3fa;color:#122842;font:16px/1.55 system-ui,sans-serif}
+main{max-width:840px;margin:32px auto;padding:0 16px}header,article{padding:clamp(18px,4vw,34px);border-radius:20px;background:#fff;margin-bottom:18px;box-shadow:0 6px 28px #1239670c}
+header{background:#0e2544;color:white}header small{color:#82eadd;letter-spacing:.14em;font-weight:700}h1,h2{line-height:1.15;letter-spacing:-.035em;margin:12px 0 16px}h1{font-size:clamp(28px,5vw,42px)}h2{font-size:22px}p{margin:8px 0}li{margin:10px 0}ol{padding-left:1.4rem}
+a{color:#1255a7;text-underline-offset:3px}button{display:inline-block;background:#0a5ac5;color:white;padding:12px 18px;border:0;font:inherit;font-weight:650;border-radius:12px;cursor:pointer}
+code{font-size:.92em;background:#eff6ff;overflow-wrap:anywhere}summary{cursor:pointer;color:#185491;font-weight:600;margin:14px 0}textarea{width:100%;height:14rem;border:1px solid #abc6df;background:#f8fbff;font:13px/1.5 monospace}output{display:block;margin-top:8px;color:#116c60}
+</style>
+<main><header><small>NIRMALYA GHOSH &nbsp; / &nbsp; PORTFOLIO</small><h1>Activate reporting upgrades</h1>
+<p>This page contains the two updates from commit b171aa3. Copying code here has no effect on live records. Use only the portfolio accounts.</p></header>
+<article><h2>01 &nbsp; Google Sheets</h2>
+<p>Keep the existing webhook URL, script properties and access settings.</p>
+<ol><li>Open the <a href="https://docs.google.com/spreadsheets/" target="_blank" rel="noreferrer">Google Sheets</a>, choose your reporting spreadsheet and select <b>Extensions &rarr; Apps Script</b>.</li>
+<li>Back up the current code. Replace the existing Sheets webhook implementation with the code below. Keep any unrelated functions. Save and select <code>setupPortfolioReporting</code>, then <b>Run</b>.</li>
+<li>After setup succeeds, select <b>Deploy &rarr; Manage deployments</b>. Edit the existing web app, choose <b>New version</b> and deploy. <a href="https://developers.google.com/apps-script/concepts/deployments" target="_blank" rel="noreferrer">Google deployment guide</a></li></ol>
+<button data-source="sheet">Copy Apps Script</button><output aria-live="polite"></output><details><summary>Review Apps Script</summary><textarea aria-label="Apps Script" readonly>// Run setupPortfolioReporting once from the bound editor before updating the deployment.
+// The function keeps the existing SECRET and never inserts a test visit.
+const indexHeaders = [&quot;Session&quot;, &quot;Browser&quot;, &quot;UTC day&quot;, &quot;Status&quot;];
+const metricHeaders = [
+  &quot;Page views&quot;, &quot;Active seconds&quot;, &quot;Max scroll (%)&quot;, &quot;Interest / 100&quot;,
+  &quot;Source&quot;, &quot;Device&quot;, &quot;Resume opened&quot;, &quot;Download clicked&quot;, &quot;Contact sent&quot;, &quot;Start day (IST)&quot;, &quot;Revision&quot;,
+];
+
+function setupPortfolioReporting() {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const props = PropertiesService.getScriptProperties();
+    const existing = props.getProperty(&quot;SPREADSHEET_ID&quot;);
+    if (!props.getProperty(&quot;SECRET&quot;)) throw Error(&quot;Missing SECRET script property&quot;);
+    if (!ss || (existing &amp;&amp; existing.trim() !== ss.getId()))
+      throw Error(&quot;Open this script from the linked reporting spreadsheet&quot;);
+    const sessions = ss.getSheetByName(&quot;Sessions&quot;);
+    if (!sessions || !sessions.getLastRow() || sessions.getLastColumn() &lt; 49)
+      throw Error(&quot;Check the Sessions header in columns A through AW&quot;);
+    const owned = name =&gt; {
+      const tab = ss.getSheetByName(name);
+      return tab &amp;&amp; props.getProperty(&quot;tab.&quot; + name) === String(tab.getSheetId()) ? tab : null;
+    };
+    const index = owned(&quot;Session Index&quot;);
+    if (ss.getSheetByName(&quot;Session Index&quot;) &amp;&amp; !index)
+      throw Error(&quot;Session Index is already in use. Check this script&#x27;s existing tab properties&quot;);
+    props.setProperty(&quot;SPREADSHEET_ID&quot;, ss.getId());
+    if (index) {
+      const start = ensureMetricHeaders(index);
+      installSummaries(owned, start);
+      SpreadsheetApp.flush();
+    }
+    return &quot;Ready. Update the existing web app deployment.&quot;;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function ensureMetricHeaders(index) {
+  const current = metricColumn(index);
+  if (current) return current;
+  const start = Math.max(5, index.getLastColumn() + 1);
+  const width = index.getMaxColumns();
+  if (start + metricHeaders.length - 1 &gt; width)
+    index.insertColumnsAfter(width, start + metricHeaders.length - 1 - width);
+  writeRow(index, 1, start, metricHeaders);
+  styleHeader(index, start, metricHeaders.length);
+  return start;
+}
+
+function styleHeader(tab, column, count) {
+  tab.getRange(1, column, 1, count)
+    .setBackground(&quot;#10243e&quot;).setFontColor(&quot;#93f5e3&quot;).setFontWeight(&quot;bold&quot;).setWrap(true);
+}
+
+function doPost(e) {
+  const reply = text =&gt; ContentService.createTextOutput(text);
+  let payload;
+  try { payload = JSON.parse(e.postData.contents); } catch (_) { return reply(&quot;Invalid&quot;); }
+  const props = PropertiesService.getScriptProperties();
+  const secret = props.getProperty(&quot;SECRET&quot;);
+  if (!secret || !payload || payload.secret !== secret) return reply(&quot;Forbidden&quot;);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const file = (props.getProperty(&quot;SPREADSHEET_ID&quot;) || &quot;&quot;).trim();
+    const ss = file ? SpreadsheetApp.openById(file) : SpreadsheetApp.getActiveSpreadsheet();
+    const sheet = ss &amp;&amp; ss.getSheetByName(&quot;Sessions&quot;);
+    if (!sheet || !sheet.getLastRow()) return reply(&quot;Missing Sessions header&quot;);
+    const owned = (name, tab = ss.getSheetByName(name)) =&gt; {
+      return tab &amp;&amp; props.getProperty(&quot;tab.&quot; + name) === String(tab.getSheetId()) ? tab : null;
+    };
+    // Audits never create tabs, write headers, update versions or trigger repairs.
+    let index = owned(&quot;Session Index&quot;);
+    if (payload.audit) {
+      const expected = payload.expected ?? [];
+      if (!Array.isArray(expected)) return reply(&quot;Invalid&quot;);
+      return reply(JSON.stringify(auditSessions(sheet, index, props.getProperties(), expected)));
+    }
+
+    const {sessionId: id, version, row, details} = payload;
+    if (!/^[a-f0-9-]{36}$/.test(id) || !Array.isArray(row) || row.length !== 49 ||
+        row[0] !== id || !row.every(v =&gt; typeof v === &quot;string&quot; || Number.isFinite(v)) ||
+        !Number.isSafeInteger(version) || version &lt; 0) return reply(&quot;Invalid&quot;);
+    const matches = findRows(sheet, 1, id);
+    const indexRows = index ? findRows(index, 1, id) : [];
+    if (matches.length &gt; 1 || indexRows.length &gt; 1) return reply(&quot;Review duplicate rows&quot;);
+    const offset = index ? metricColumn(index) : 0;
+    const revision = offset &amp;&amp; indexRows.length
+      ? index.getRange(indexRows[0], offset + metricHeaders.length - 1).getValue() : 0;
+    const prior = Math.max(Number(revision) || 0, Number(props.getProperty(&quot;v.&quot; + id)) || 0);
+    if (prior &gt; version) return reply(&quot;OK&quot;);
+
+    const sheetFor = (name, headers) =&gt; {
+      const existing = ss.getSheetByName(name);
+      if (existing) return owned(name, existing);
+      const tab = ss.insertSheet(name);
+      tab.appendRow(headers);
+      props.setProperty(&quot;tab.&quot; + name, String(tab.getSheetId()));
+      return tab;
+    };
+    if (details &amp;&amp; !index) {
+      index = sheetFor(&quot;Session Index&quot;, indexHeaders);
+      if (!index) return reply(&quot;Session Index is already in use&quot;);
+    }
+    if (matches.length &amp;&amp; !prior &amp;&amp; !props.getProperty(&quot;backup&quot;)) {
+      const backup = sheet.copyTo(ss).setName(&quot;Sessions backup &quot; + Date.now());
+      props.setProperty(&quot;backup&quot;, String(backup.getSheetId()));
+    }
+    writeRow(sheet, matches[0] || sheet.getLastRow() + 1, 1, row);
+    if (details) {
+      const start = offset || ensureMetricHeaders(index);
+      updateReports(sheetFor, id, details, start);
+      const target = indexRows[0] || index.getLastRow() + 1;
+      const values = details.excluded ? [id, &quot;&quot;, &quot;&quot;, &quot;Excluded&quot;]
+        : [id, details.visitor || &quot;&quot;, details.day || &quot;&quot;, &quot;Visitor&quot;];
+      const metrics = details.excluded ? Array(metricHeaders.length - 1).fill(&quot;&quot;)
+        : [row[30], row[31], row[33], row[43], row[24], row[12], row[36], row[37], row[42], details.istDay || row[2]];
+      // Write the revision last. Keep reading older Script Properties during migration.
+      writeRow(index, target, 1, values);
+      writeRow(index, target, start, [...metrics, version]);
+    }
+    SpreadsheetApp.flush();
+    if (!details) props.setProperty(&quot;v.&quot; + id, String(version));
+    return reply(&quot;OK&quot;);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function metricColumn(index) {
+  const width = index.getLastColumn();
+  if (width &lt; indexHeaders.length + metricHeaders.length) return 0;
+  const headers = index.getRange(1, 1, 1, width).getValues()[0];
+  const offset = headers.findIndex((_, i) =&gt; i &gt;= indexHeaders.length &amp;&amp;
+    metricHeaders.every((label, j) =&gt; headers[i + j] === label));
+  return offset + 1;
+}
+
+function findRows(tab, column, key) {
+  const count = tab.getLastRow() - 1;
+  if (count &lt;= 0) return [];
+  return tab.getRange(2, column, count, 1).createTextFinder(key).matchEntireCell(true)
+    .findAll().map(cell =&gt; cell.getRow());
+}
+
+function writeRow(tab, r, c, values) {
+  if (r &gt; tab.getMaxRows()) tab.insertRowsAfter(tab.getMaxRows(), 1);
+  const range = tab.getRange(r, c, 1, values.length);
+  const formulas = range.getFormulas()[0];
+  range.setValues([values.map((v, i) =&gt; formulas[i] ||
+    (typeof v === &quot;string&quot; &amp;&amp; /^\s*[=+@-]/.test(v) ? &quot;&#x27;&quot; + v : v))]);
+}
+
+function auditSessions(sheet, index, versions, expected) {
+  const read = (tab, column, width = 1) =&gt; tab &amp;&amp; tab.getLastRow() &gt; 1
+    ? tab.getRange(2, column, tab.getLastRow() - 1, width).getValues() : [];
+  const duplicates = [], duplicateIndexRows = [], missingOrStale = [], missingIndex = [], mismatches = [];
+  const sessions = new Map(), indexed = new Map(), browsers = new Set();
+  const views = read(sheet, 31), statuses = read(sheet, 49);
+  read(sheet, 1).forEach(([id], i) =&gt; {
+    if (!id) return;
+    if (sessions.has(id)) duplicates.push(i + 2);
+    else sessions.set(id, {views: views[i][0], status: statuses[i][0]});
+  });
+  const start = index ? metricColumn(index) : 0;
+  const counts = start ? read(index, start) : [];
+  const revisions = start ? read(index, start + metricHeaders.length - 1) : [];
+  let visits = 0, pageViews = 0;
+  read(index, 1, 4).forEach(([id, browser, day, status], i) =&gt; {
+    if (!id) return;
+    if (indexed.has(id)) return duplicateIndexRows.push(i + 2);
+    indexed.set(id, {status, views: counts[i]?.[0], revision: Number(revisions[i]?.[0]) || 0});
+    if (status === &quot;Visitor&quot;) {
+      visits++;
+      if (browser) browsers.add(browser);
+      // Sessions!AE also covers old A:D index rows with no metric columns.
+      pageViews += Number(sessions.get(id)?.views) || 0;
+    }
+  });
+  for (const {id, version, pageViews: count, excluded} of expected) {
+    const actual = sessions.get(id), item = indexed.get(id);
+    const revision = Math.max(item?.revision || 0, Number(versions[&quot;v.&quot; + id]) || 0);
+    if (actual &amp;&amp; !item) missingIndex.push(id);
+    const status = excluded ? &quot;Excluded&quot; : &quot;Visitor&quot;;
+    // Even the original version-only worker can detect a diverging projection.
+    const wrong = actual &amp;&amp; revision &lt;= version &amp;&amp; (
+      (item &amp;&amp; item.status !== actual.status) ||
+      (item?.revision &amp;&amp; item.status === &quot;Visitor&quot; &amp;&amp; item.views !== actual.views) ||
+      (typeof excluded === &quot;boolean&quot; &amp;&amp; (actual.status !== status || (item &amp;&amp; item.status !== status))) ||
+      (!excluded &amp;&amp; Number.isSafeInteger(count) &amp;&amp; actual.views !== count)
+    );
+    if (wrong) mismatches.push(id);
+    if (!actual || ((item || revision) &amp;&amp; revision &lt; version) || wrong) missingOrStale.push(id);
+  }
+  return {duplicates, duplicateIndexRows, missingOrStale, missingIndex, mismatches,
+    summary: {visits, uniqueBrowsers: browsers.size, pageViews}};
+}
+
+function updateReports(sheetFor, id, details, start) {
+  const upsert = (tab, key, values) =&gt; {
+    if (!tab) return;
+    writeRow(tab, findRows(tab, 1, key)[0] || tab.getLastRow() + 1, 1, values);
+  };
+  const projects = sheetFor(&quot;Project Analytics&quot;, [&quot;Key&quot;, &quot;Session&quot;, &quot;Project&quot;, &quot;Status&quot;]);
+  const conversions = sheetFor(&quot;Conversions&quot;, [&quot;Event&quot;, &quot;Session&quot;, &quot;Action&quot;, &quot;Status&quot;]);
+  const exclusions = sheetFor(&quot;Excluded Traffic&quot;, [&quot;Session&quot;, &quot;Status&quot;]);
+  const excludedRow = exclusions &amp;&amp; findRows(exclusions, 1, id)[0];
+  // Only touch existing status cells when traffic is excluded or restored.
+  if (details.excluded || excludedRow) {
+    for (const tab of [projects, conversions]) {
+      if (!tab) continue;
+      for (const r of findRows(tab, 2, id))
+        writeRow(tab, r, 4, [details.excluded ? &quot;Excluded&quot; : &quot;Visitor&quot;]);
+    }
+    if (exclusions)
+      writeRow(exclusions, excludedRow || exclusions.getLastRow() + 1, 1, [id, details.excluded ? &quot;Excluded&quot; : &quot;Restored&quot;]);
+  }
+  if (!details.excluded) {
+    for (const path of details.projects || []) upsert(projects, id + path, [id + path, id, path, &quot;Visitor&quot;]);
+    for (const [event, action] of details.conversions || []) upsert(conversions, event, [event, id, action, &quot;Visitor&quot;]);
+  }
+  installSummaries(sheetFor, start);
+}
+
+function installSummaries(sheetFor, start) {
+  for (const [name, column] of [[&quot;Visitors&quot;, &quot;B&quot;], [&quot;Daily Statistics&quot;, &quot;C&quot;]]) {
+    const tab = sheetFor(name, [name, &quot;Sessions&quot;]);
+    if (!tab) continue;
+    if (tab.getLastRow() === 1)
+      tab.getRange(&quot;A2&quot;).setFormula(`=IFERROR(QUERY(&#x27;Session Index&#x27;!A2:D,&quot;select ${column},count(A) where D=&#x27;Visitor&#x27; group by ${column} label ${column} &#x27;&#x27;,count(A) &#x27;&#x27;&quot;,0),&quot;&quot;)`);
+    // Keep the existing A:B UTC report. The IST series starts with upgraded rows.
+    if (name === &quot;Daily Statistics&quot; &amp;&amp; start === 5 &amp;&amp; tab.getLastColumn() &lt;= 2) {
+      tab.getRange(&quot;D1&quot;).setFormula(`=IFERROR(QUERY(&#x27;Session Index&#x27;!D2:N,&quot;select N,count(D),sum(E),avg(F) where D=&#x27;Visitor&#x27; and N is not null group by N order by N desc label N &#x27;Start day (IST)&#x27;,count(D) &#x27;Visits&#x27;,sum(E) &#x27;Page views&#x27;,avg(F) &#x27;Avg active seconds&#x27;&quot;,0),&quot;&quot;)`);
+      styleHeader(tab, 4, 4);
+    }
+    if (name === &quot;Visitors&quot; &amp;&amp; tab.getRange(&quot;D1:F2&quot;).isBlank()) {
+      const eligible = column =&gt; `FILTER(&#x27;Session Index&#x27;!${column}2:${column},&#x27;Session Index&#x27;!D2:D=&quot;Visitor&quot;,&#x27;Session Index&#x27;!${column}2:${column}&lt;&gt;&quot;&quot;)`;
+      const unique = column =&gt; `=IF(COUNTIFS(&#x27;Session Index&#x27;!D2:D,&quot;Visitor&quot;,&#x27;Session Index&#x27;!${column}2:${column},&quot;&lt;&gt;&quot;)=0,0,COUNTUNIQUE(${eligible(column)}))`;
+      tab.getRange(&quot;D1:F2&quot;).setValues([
+        [&quot;Indexed visits&quot;, &quot;Unique browsers&quot;, &quot;Page views&quot;],
+        [unique(&quot;A&quot;), unique(&quot;B&quot;),
+          `=IFERROR(SUM(ARRAYFORMULA(IFNA(VLOOKUP(UNIQUE(${eligible(&quot;A&quot;)}),Sessions!A2:AE,31,FALSE),0))),0)`],
+      ]);
+      styleHeader(tab, 4, 3);
+      tab.getRange(2, 4, 1, 3).setBackground(&quot;#e4f8f7&quot;).setFontColor(&quot;#0a3145&quot;)
+        .setFontWeight(&quot;bold&quot;).setNumberFormat(&quot;#,##0&quot;);
+    }
+  }
+}
+</textarea></details></article>
+<article><h2>02 &nbsp; Supabase</h2>
+<p>This migration adds database totals for IST days and protects page counts and pending exits when clicks arrive out of order.</p>
+<ol><li>Open the <a href="https://supabase.com/dashboard/projects" target="_blank" rel="noreferrer">Supabase dashboard</a> and choose the portfolio project with <code>ng_sessions</code> and <code>ng_exit_mail</code>.</li>
+<li>Open its <b>SQL Editor</b>, paste the migration into a new query, review and run it once.</li></ol>
+<button data-source="sql">Copy SQL migration</button><output aria-live="polite"></output><details><summary>Review migration</summary><textarea aria-label="SQL migration" readonly>-- Use the browser timestamp only to order arrivals during the last-tab grace period.
+-- Session duration, rate limits, active time and expiry still use the server clock.
+alter table public.ng_sessions add column if not exists last_signal_ms bigint;
+
+create or replace function public.ng_ingest(e jsonb, classification text, rate_key text default null) returns uuid language plpgsql as $$
+declare v uuid:=(e-&gt;&gt;&#x27;visitor&#x27;)::uuid; candidate uuid:=(e-&gt;&gt;&#x27;session&#x27;)::uuid; s public.ng_sessions;
+ k text; seconds int; remaining int; first_event boolean; ts timestamptz;
+ is_page boolean:=e-&gt;&gt;&#x27;kind&#x27; in (&#x27;start&#x27;,&#x27;page&#x27;);
+ event_ms bigint:=(e-&gt;&gt;&#x27;timestamp&#x27;)::bigint;
+begin
+ perform pg_advisory_xact_lock(hashtextextended(v::text,0));
+ if rate_key is not null then
+  insert into public.ng_rate(key) values(rate_key) on conflict(key) do update set n=ng_rate.n+1 returning n into remaining;
+  if remaining&gt;180 then perform public.ng_count(&#x27;RATE_LIMIT&#x27;);return null;end if;
+ end if;
+ ts:=clock_timestamp();
+ if exists(select from public.ng_review where session=candidate and visitor=v order by changed desc limit 1) and
+ (select excluded from public.ng_review where session=candidate and visitor=v order by changed desc limit 1) then return null; end if;
+ select * into s from public.ng_sessions where visitor=v and (id=candidate or candidate=any(aliases)) for update;
+ if found and (s.state in (&#x27;FINALISED&#x27;,&#x27;EXCLUDED&#x27;) or s.seen&lt;=ts-interval &#x27;10 min&#x27;) then return null; end if;
+ if s.id is null then
+  select * into s from public.ng_sessions where visitor=v and seen&gt;ts-interval &#x27;10 min&#x27; and state not in (&#x27;FINALISED&#x27;,&#x27;EXCLUDED&#x27;) order by seen desc limit 1 for update;
+  if found then
+    s.aliases:=array_append(s.aliases,candidate); s.merges:=s.merges+1;
+  else
+    insert into public.ng_sessions(id,visitor,started,seen,category) values(candidate,v,ts,ts,classification) returning * into s;
+  end if;
+ end if;
+ insert into public.ng_receipts(event,session) values((e-&gt;&gt;&#x27;event&#x27;)::uuid,s.id) on conflict do nothing;
+ if not found then
+  update public.ng_sessions set duplicates=duplicates+1 where id=s.id;
+  return s.id;
+ end if;
+ first_event:=s.history=&#x27;[]&#x27;;
+ if classification&lt;&gt;&#x27;Visitor&#x27; then s.category:=classification; end if;
+ remaining:=greatest(0,floor(extract(epoch from ts-s.started))::int-s.active);
+ for k,seconds in select key,value::integer from jsonb_each_text(e-&gt;&#x27;times&#x27;) loop
+  seconds:=least(remaining,seconds);
+  s.totals:=jsonb_set(s.totals,array[k],to_jsonb(coalesce((s.totals-&gt;&gt;k)::int,0)+seconds));
+  remaining:=remaining-seconds; s.active:=s.active+seconds;
+ end loop;
+ if s.version&gt;1500 then perform public.ng_count(&#x27;RATE_LIMIT&#x27;);return null;end if;
+ if s.version&gt;60 and s.version&gt;extract(epoch from ts-s.started)*2 then s.category:=&#x27;Suspected automation&#x27;; end if;
+
+ -- Preserve reload protection for sessions already open when this migration runs.
+ if not first_event and s.last_signal_ms is null then
+  select max((h-&gt;&gt;&#x27;timestamp&#x27;)::bigint) into s.last_signal_ms
+  from jsonb_array_elements(s.history) h where h-&gt;&gt;&#x27;kind&#x27; in (&#x27;start&#x27;,&#x27;page&#x27;);
+ end if;
+
+ if first_event or is_page or jsonb_array_length(e-&gt;&#x27;clicks&#x27;)&gt;0 then
+  -- Clicks carry the same pageView ID and can arrive ahead of the page request.
+  if is_page and e ? &#x27;pageView&#x27; and exists (
+   select from jsonb_array_elements(s.history) h
+   where h-&gt;&gt;&#x27;kind&#x27; in (&#x27;start&#x27;,&#x27;page&#x27;) and h-&gt;&gt;&#x27;pageView&#x27;=e-&gt;&gt;&#x27;pageView&#x27;
+  ) then
+   update public.ng_sessions set duplicates=duplicates+1 where id=s.id;
+   return s.id;
+  end if;
+  s.history:=s.history||jsonb_build_array(e||jsonb_build_object(&#x27;session&#x27;,s.id,&#x27;times&#x27;,&#x27;{}&#x27;::jsonb,
+     &#x27;kind&#x27;,case when not is_page then e-&gt;&gt;&#x27;kind&#x27;
+                 when s.history @&gt; &#x27;[{&quot;kind&quot;:&quot;start&quot;}]&#x27; then &#x27;page&#x27; else &#x27;start&#x27; end,&#x27;at&#x27;,ts));
+ end if;
+
+ -- Keep late data, but only a current signal may reopen or close the session.
+ -- A passive blur checkpoint must not supersede an exit or a newer navigation.
+ if s.last_signal_ms is null or event_ms is null or event_ms&gt;=s.last_signal_ms then
+  s.last_path:=e-&gt;&gt;&#x27;path&#x27;;
+  s.state:=case when e-&gt;&gt;&#x27;checkpoint&#x27;=&#x27;true&#x27; then &#x27;CHECKPOINTED&#x27; else &#x27;ACTIVE&#x27; end;
+  if e-&gt;&gt;&#x27;closing&#x27;=&#x27;true&#x27; or e-&gt;&gt;&#x27;checkpoint&#x27; is distinct from &#x27;true&#x27; then
+   s.exit_event:=case when e-&gt;&gt;&#x27;closing&#x27;=&#x27;true&#x27; then (e-&gt;&gt;&#x27;event&#x27;)::uuid else null end;
+   s.last_signal_ms:=coalesce(event_ms,s.last_signal_ms);
+  end if;
+ end if;
+ update public.ng_sessions set seen=ts,depth=greatest(depth,(e-&gt;&gt;&#x27;depth&#x27;)::int),totals=s.totals,active=s.active,
+  last_path=s.last_path,history=s.history,version=version+1,category=s.category,aliases=s.aliases,merges=s.merges,
+  exit_event=s.exit_event,last_signal_ms=s.last_signal_ms,state=s.state where id=s.id returning * into s;
+ if s.category=&#x27;Visitor&#x27; or exists(select from public.ng_jobs where session=s.id) then perform public.ng_queue(s); end if;
+ return s.id;
+end $$;
+
+-- Keep the time-zone conversion on the two bounds so the index can select one day.
+create index if not exists ng_sessions_eligible_started on public.ng_sessions(started)
+ where category=&#x27;Visitor&#x27; and state&lt;&gt;&#x27;EXCLUDED&#x27;;
+
+create or replace function public.ng_daily_traffic(ist_day date)
+returns jsonb language sql stable strict security invoker set search_path=pg_catalog as $$
+ select jsonb_build_object(
+  &#x27;date&#x27;,ist_day,
+  &#x27;visits&#x27;,count(*),
+  &#x27;uniqueBrowsers&#x27;,count(distinct s.visitor),
+  &#x27;pageViews&#x27;,coalesce(sum((
+   select count(*) from jsonb_array_elements(s.history) h where h-&gt;&gt;&#x27;kind&#x27; in (&#x27;start&#x27;,&#x27;page&#x27;)
+  )),0)
+ )
+ from public.ng_sessions s
+ where s.category=&#x27;Visitor&#x27; and s.state&lt;&gt;&#x27;EXCLUDED&#x27;
+   and s.started &gt;= (ist_day::timestamp at time zone &#x27;Asia/Kolkata&#x27;)
+   and s.started &lt; ((ist_day+1)::timestamp at time zone &#x27;Asia/Kolkata&#x27;);
+$$;
+revoke execute on function public.ng_daily_traffic(date) from public,anon,authenticated;
+grant execute on function public.ng_daily_traffic(date) to service_role;
+</textarea></details></article>
+<article><h2>03 &nbsp; Verify without generating a visit</h2>
+<p>Sign in to <a href="https://nirmalya-portfolio.vercel.app/owner" target="_blank" rel="noreferrer">Owner Studio</a>. Under <b>Data Quality &amp; Exclusions</b>, choose <b>Preview reconciliation</b>. Look for <b>Database totals</b> and <b>Indexed history</b>. Check missing, stale and duplicate rows before changing any data.</p>
+<p>The IST series fills as new or updated sessions arrive. The existing UTC series stays in place.</p></article>
+</main>
+<script>
+document.querySelectorAll('button').forEach(b=>b.onclick=async()=>{
+const box=b.parentElement.querySelector('textarea'), out=b.nextElementSibling;
+try{await navigator.clipboard.writeText(box.value);out.textContent='Copied. Paste into the correct editor.'}
+catch{box.parentElement.open=true; box.focus(); box.select();out.textContent='Press Ctrl+C to copy the selected code.'}
+})
+</script></html>
