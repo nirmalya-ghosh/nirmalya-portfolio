@@ -577,7 +577,7 @@ samp,
   aspect-ratio: 1;
   background: radial-gradient(closest-side, transparent 83%, currentColor 89%,
     rgb(255 255 255 / 50%) 92%, transparent 98%);
-  animation: click-ring-expand .56s cubic-bezier(.16,.52,.35,1) forwards;
+  animation: click-ring-expand .9s cubic-bezier(.22,.44,.36,1) forwards;
 }
 
 /* Seamless Dual-Row Opposing Certification Marquee */

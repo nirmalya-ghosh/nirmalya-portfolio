@@ -301,7 +301,8 @@ function createBackground(canvas: HTMLCanvasElement, reducedMotion: boolean, isD
     pulse += (impulse - pulse) * (1 - Math.exp(-16 * dt));
     for (let i = 2; i < ripples.length; i += 3) {
       if (ripples[i] < 0) continue;
-      ripples[i] += dt;
+      // Stretch the entire wave and its fade to 3.6s independently of the fluid clock.
+      ripples[i] += dt * 0.625;
       if (ripples[i] >= 2.25) ripples[i] = -1;
     }
     gl.uniform2f(uRes, canvas.width, canvas.height);
