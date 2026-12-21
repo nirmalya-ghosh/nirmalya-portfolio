@@ -18,22 +18,17 @@ uniform float u_time;
 uniform vec2 u_mouse;
 uniform float u_isDark;
 uniform float u_pulse;
-uniform vec2 u_clickPos;
-uniform float u_clickAge;
+uniform highp sampler2D u_noise;
+uniform vec3 u_ripples[3];
 
-float hash(vec2 p) {
-  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
-}
-
+// Fetch all four corners together. Interpolate in high precision so small
+// changes in height don't turn into sparkling steps in the highlights.
 float noise(vec2 p) {
-  vec2 i = floor(p);
   vec2 f = fract(p);
   vec2 u = f * f * (3.0 - 2.0 * f);
-  return mix(
-    mix(hash(i + vec2(0.0, 0.0)), hash(i + vec2(1.0, 0.0)), u.x),
-    mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
-    u.y
-  );
+  vec4 corners = texture2D(u_noise, (floor(p) + 128.5) / 256.0);
+  vec2 rows = mix(corners.xz, corners.yw, u.x);
+  return mix(rows.x, rows.y, u.y);
 }
 
 float fbm(vec2 p) {
@@ -48,27 +43,32 @@ float fbm(vec2 p) {
   return v;
 }
 
-float liquidHeight(vec2 uv, float t, vec2 mouseUv) {
-  float minDim = max(1.0, min(u_resolution.x, u_resolution.y));
-  vec2 aspectNorm = u_resolution.xy / minDim;
-  vec2 p = uv * aspectNorm * 1.55;
+vec2 surface(vec2 uv, out float glint) {
+  // Work in short-edge units so the waves stay circular on portrait displays.
+  vec2 aspect = u_resolution / min(u_resolution.x, u_resolution.y);
+  vec2 p = uv * aspect;
+  vec2 d = (uv - u_mouse) * aspect;
+  float dist = sqrt(dot(d, d) + 0.009);
+  vec2 swirl = vec2(-d.y, d.x);
+  p += (d + 0.75 * swirl) / dist * exp(-dist * 5.0) * (0.046 + u_pulse * 0.024);
 
-  // Silky directional cursor wake & gentle swirl
-  vec2 diff = uv - mouseUv;
-  float dist = length(diff * aspectNorm);
-  float wake = exp(-dist * 4.8) * (0.28 + u_pulse * 0.22);
-  vec2 swirl = vec2(-diff.y, diff.x);
-  p += (normalize(diff + 0.001) * 0.65 + normalize(swirl + 0.001) * 0.55) * wake * 0.24;
-
-  // Expanding liquid shockwave ring at exact click/tap UV
-  if (u_clickAge >= 0.0 && u_clickAge < 1.35) {
-    float cDist = length((uv - u_clickPos) * aspectNorm);
-    float radius = u_clickAge * 0.78;
-    float spread = (cDist - radius) * 16.0;
-    float ring = exp(-spread * spread) * (1.0 - u_clickAge / 1.35);
-    p += normalize(uv - u_clickPos + 0.001) * ring * 0.34;
+  glint = 0.0;
+  for (int i = 0; i < 3; i++) {
+    float age = u_ripples[i].z;
+    if (age < 0.0) continue;
+    vec2 offset = (uv - u_ripples[i].xy) * aspect;
+    float r = sqrt(dot(offset, offset) + 0.0004);
+    float radius = age * (0.78 - 0.13 * age);
+    float x = (r - radius) / (0.045 + 0.026 * age);
+    float fade = smoothstep(0.0, 0.10, age) * (1.0 - smoothstep(0.12, 1.8, age));
+    float wave = (exp(-x * x) - 0.52 * exp(-(x + 1.7) * (x + 1.7))) * fade;
+    p += (offset / r) * wave * 0.020;
+    glint += wave * 0.045;
   }
+  return p * 1.55;
+}
 
+float liquidHeight(vec2 p, float t) {
   // Domain-warped silky liquid folds (original full-canvas fluid motion)
   vec2 q = vec2(
     fbm(p + vec2(0.0, t * 0.14)),
@@ -84,19 +84,25 @@ float liquidHeight(vec2 uv, float t, vec2 mouseUv) {
 
 void main() {
   vec2 uv = gl_FragCoord.xy / u_resolution.xy;
-  float t = u_time;
+  float glint;
+  vec2 p = surface(uv, glint);
+  float h = liquidHeight(p, u_time);
 
-  float h = liquidHeight(uv, t, u_mouse);
-
-  // Screen-space normals for glossy liquid highlights
-  float eps = 0.004;
-  float hx = liquidHeight(uv + vec2(eps, 0.0), t, u_mouse) - h;
-  float hy = liquidHeight(uv + vec2(0.0, eps), t, u_mouse) - h;
+  // Reuse neighbouring fragments for lighting instead of evaluating the
+  // entire folded surface three times per pixel on each frame.
+#ifdef HAS_DERIVATIVES
+  float hx = dFdx(h) * u_resolution.x * 0.004;
+  float hy = dFdy(h) * u_resolution.y * 0.004;
+#else
+  vec2 stepSize = 0.004 * 1.55 * u_resolution / min(u_resolution.x, u_resolution.y);
+  float hx = liquidHeight(p + vec2(stepSize.x, 0.0), u_time) - h;
+  float hy = liquidHeight(p + vec2(0.0, stepSize.y), u_time) - h;
+#endif
   vec3 normal = normalize(vec3(-hx * 5.5, -hy * 5.5, 0.45));
 
   vec3 lightDir = normalize(vec3(-0.4, 0.7, 0.8));
   float diff = max(dot(normal, lightDir), 0.0);
-  float spec = pow(max(dot(reflect(-lightDir, normal), vec3(0.0, 0.0, 1.0)), 0.0), 32.0);
+  float spec = pow(max(dot(reflect(-lightDir, normal), vec3(0.0, 0.0, 1.0)), 0.0), 26.0);
 
   // Dark mode: original Midnight Slate, Cobalt & Sky Silk liquid palette
   vec3 deepCobalt = vec3(0.022, 0.036, 0.085);
@@ -127,7 +133,7 @@ void main() {
   lightFluid = clamp(lightFluid, 0.0, 1.0);
 
   vec3 finalColor = mix(lightFluid, darkFluid, u_isDark);
-  gl_FragColor = vec4(finalColor, 1.0);
+  gl_FragColor = vec4(finalColor + vec3(0.65, 0.9, 1.0) * glint, 1.0);
 }
 `;
 
@@ -189,7 +195,9 @@ function createBackground(canvas: HTMLCanvasElement, reducedMotion: boolean, isD
   };
 
   const vs = compile(gl.VERTEX_SHADER, VERTEX_SHADER);
-  const fs = compile(gl.FRAGMENT_SHADER, FRAGMENT_SHADER);
+  const derivatives = gl.getExtension("OES_standard_derivatives");
+  const prefix = derivatives ? "#extension GL_OES_standard_derivatives : enable\n#define HAS_DERIVATIVES\n" : "";
+  const fs = compile(gl.FRAGMENT_SHADER, prefix + FRAGMENT_SHADER);
   if (!vs || !fs) return;
 
   const program = gl.createProgram();
@@ -219,15 +227,36 @@ function createBackground(canvas: HTMLCanvasElement, reducedMotion: boolean, isD
   const uMouse = gl.getUniformLocation(program, "u_mouse");
   const uIsDark = gl.getUniformLocation(program, "u_isDark");
   const uPulse = gl.getUniformLocation(program, "u_pulse");
-  const uClickPos = gl.getUniformLocation(program, "u_clickPos");
-  const uClickAge = gl.getUniformLocation(program, "u_clickAge");
+  const uRipples = gl.getUniformLocation(program, "u_ripples[0]");
+
+  // Repeat a power-of-two texture instead of hashing each corner per pixel.
+  const noise = gl.createTexture();
+  const lattice = new Uint8Array(256 * 256);
+  for (let i = 0; i < lattice.length; i++) {
+    const x = (i % 256) - 128;
+    const y = Math.floor(i / 256) - 128;
+    const hash = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
+    lattice[i] = Math.round((hash - Math.floor(hash)) * 255);
+  }
+  const corners = new Uint8Array(lattice.length * 4);
+  for (let i = 0; i < lattice.length; i++) {
+    const right = i % 256 === 255 ? i - 255 : i + 1;
+    corners[4 * i] = lattice[i];
+    corners[4 * i + 1] = lattice[right];
+    corners[4 * i + 2] = lattice[(i + 256) % lattice.length];
+    corners[4 * i + 3] = lattice[(right + 256) % lattice.length];
+  }
+  gl.bindTexture(gl.TEXTURE_2D, noise);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 256, 0, gl.RGBA, gl.UNSIGNED_BYTE, corners);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
 
   // The soft backdrop scales independently of text, photos and other sharp UI.
   // Limit fragment work even on very large or high-density displays.
   const resize = () => {
     const w = Math.max(1, window.innerWidth);
     const h = Math.max(1, window.innerHeight);
-    const pixels = w < 768 ? 240_000 : 540_000;
+    const pixels = w < 768 ? 210_000 : 360_000;
     const scale = Math.min(1, Math.sqrt(pixels / (w * h)));
     const width = Math.round(w * scale);
     const height = Math.round(h * scale);
@@ -236,43 +265,43 @@ function createBackground(canvas: HTMLCanvasElement, reducedMotion: boolean, isD
     gl.viewport(0, 0, width, height);
   };
 
-  const start = performance.now();
   let rafId = 0;
   let lastDraw = 0;
-  let scrollingUntil = 0;
+  let time = reducedMotion ? 2.4 : 0;
   let pulse = 0;
-  let u = 0.5,
-    v = 0.5,
-    targetU = 0.5,
-    targetV = 0.5;
-  let clickU = 0.5,
-    clickV = 0.5,
-    clickedAt = -Infinity;
+  let impulse = 0;
+  let u = 0.5, v = 0.5, targetU = 0.5, targetV = 0.5;
+  const ripples = new Float32Array(9).fill(-1);
+  let nextRipple = 0;
   let resizePending = true;
 
   const render = (now: number) => {
+    if (document.hidden) return;
     if (!reducedMotion) rafId = requestAnimationFrame(render);
-    // Leave headroom for compositing the glass panels during scroll.
-    const interval = 1000 / (now < scrollingUntil ? 12 : 30);
-    const delta = lastDraw ? now - lastDraw : 1000 / 60;
-    if (delta < interval - 1 && !resizePending && !reducedMotion) return;
     if (resizePending) {
       resize();
       resizePending = false;
     }
-    const frames = delta * 0.06;
-    const ease = 1 - Math.pow(0.92, frames);
+    // Keep the same cadence through scroll and pointer input. Bound a single
+    // step so long tasks and tab switches can't skip across the surface.
+    const dt = lastDraw ? Math.min((now - lastDraw) * 0.001, 0.05) : 0;
+    if (!reducedMotion) time += dt * 0.72;
+    const ease = 1 - Math.exp(-7 * dt);
     u += (targetU - u) * ease;
     v += (targetV - v) * ease;
-    pulse *= Math.pow(0.93, frames);
-    const age = (now - clickedAt) * 0.001;
+    impulse *= Math.exp(-4 * dt);
+    pulse += (impulse - pulse) * (1 - Math.exp(-16 * dt));
+    for (let i = 2; i < ripples.length; i += 3) {
+      if (ripples[i] < 0) continue;
+      ripples[i] += dt;
+      if (ripples[i] >= 1.8) ripples[i] = -1;
+    }
     gl.uniform2f(uRes, canvas.width, canvas.height);
-    gl.uniform1f(uTime, reducedMotion ? 2.4 : (now - start) * 0.001);
+    gl.uniform1f(uTime, time);
     gl.uniform2f(uMouse, u, v);
     gl.uniform1f(uIsDark, isDark() ? 1 : 0);
     gl.uniform1f(uPulse, pulse);
-    gl.uniform2f(uClickPos, clickU, clickV);
-    gl.uniform1f(uClickAge, age < 1.35 ? age : -1);
+    gl.uniform3fv(uRipples, ripples);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
     if (!lastDraw) canvas.style.opacity = "1";
     lastDraw = now;
@@ -287,11 +316,13 @@ function createBackground(canvas: HTMLCanvasElement, reducedMotion: boolean, isD
     resizePending = true;
     redraw();
   };
-  const onScroll = () => {
-    scrollingUntil = performance.now() + 120;
+  const onVisibility = () => {
+    cancelAnimationFrame(rafId);
+    lastDraw = 0;
+    if (!document.hidden) rafId = requestAnimationFrame(render);
   };
   const onKey = () => {
-    pulse = 1;
+    impulse = 1;
   };
   const onMove = (e: PointerEvent) => {
     targetU = e.clientX / Math.max(1, window.innerWidth);
@@ -299,15 +330,16 @@ function createBackground(canvas: HTMLCanvasElement, reducedMotion: boolean, isD
   };
   const onDown = (e: PointerEvent) => {
     onMove(e);
-    clickU = targetU;
-    clickV = targetV;
-    clickedAt = performance.now();
+    ripples[nextRipple] = targetU;
+    ripples[nextRipple + 1] = targetV;
+    ripples[nextRipple + 2] = 0;
+    nextRipple = (nextRipple + 3) % ripples.length;
   };
 
-  rafId = requestAnimationFrame(render);
+  onVisibility();
+  document.addEventListener("visibilitychange", onVisibility);
   window.addEventListener("resize", onResize);
   if (!reducedMotion) {
-    window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("pointermove", onMove, { passive: true });
     window.addEventListener("pointerdown", onDown, { capture: true, passive: true });
     window.addEventListener("keydown", onKey);
@@ -318,10 +350,11 @@ function createBackground(canvas: HTMLCanvasElement, reducedMotion: boolean, isD
     dispose() {
       cancelAnimationFrame(rafId);
       window.removeEventListener("resize", onResize);
-      window.removeEventListener("scroll", onScroll);
+      document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerdown", onDown, true);
       window.removeEventListener("keydown", onKey);
+      gl.deleteTexture(noise);
       gl.deleteBuffer(buffer);
       gl.deleteProgram(program);
     },

@@ -568,8 +568,8 @@ samp,
 
 @keyframes click-ring-expand {
   0% {
-    transform: translate(-50%, -50%) scale(0.15);
-    opacity: 0.95;
+    transform: translate(-50%, -50%) scale(0.12);
+    opacity: 0.72;
   }
   100% {
     transform: translate(-50%, -50%) scale(1.35);
@@ -600,15 +600,15 @@ samp,
 }
 
 .click-ring-anim {
-  animation: click-ring-expand 0.58s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: click-ring-expand 0.78s cubic-bezier(0.18, 0.62, 0.28, 1) forwards;
 }
 
 .click-flash-anim {
-  animation: click-flash-pop 0.38s ease-out forwards;
+  animation: click-flash-pop 0.48s ease-out forwards;
 }
 
 .click-droplet-anim {
-  animation: click-droplet-fly 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: click-droplet-fly 0.62s cubic-bezier(0.18, 0.62, 0.28, 1) forwards;
 }
 
 /* Seamless Dual-Row Opposing Certification Marquee */
