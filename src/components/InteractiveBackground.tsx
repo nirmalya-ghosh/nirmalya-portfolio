@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useLayoutEffect, useRef } from "react";
 import { usePortfolio } from "./PortfolioProvider";
 
 const VERTEX_SHADER = `
@@ -148,7 +148,7 @@ export function InteractiveBackground() {
   const dark = useRef(theme === "dark");
   const redraw = useRef<(() => void) | undefined>(undefined);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     dark.current = theme === "dark";
     redraw.current?.();
   }, [theme]);
@@ -272,6 +272,9 @@ function createBackground(canvas: HTMLCanvasElement, reducedMotion: boolean, isD
   let rafId = 0;
   let lastDraw = 0;
   let time = reducedMotion ? 2.4 : 0;
+  let palette = isDark() ? 1 : 0;
+  let paletteFrom = palette;
+  let blend = 1;
   let pulse = 0;
   let impulse = 0;
   let vx = 0, vy = 0;
@@ -309,7 +312,9 @@ function createBackground(canvas: HTMLCanvasElement, reducedMotion: boolean, isD
     gl.uniform1f(uTime, time);
     gl.uniform2f(uMouse, u, v);
     gl.uniform2f(uVelocity, vx, vy);
-    gl.uniform1f(uIsDark, isDark() ? 1 : 0);
+    blend = Math.min(1, blend + dt / 0.56);
+    palette = paletteFrom + ((isDark() ? 1 : 0) - paletteFrom) * blend * blend * (3 - 2 * blend);
+    gl.uniform1f(uIsDark, palette);
     gl.uniform1f(uPulse, pulse);
     gl.uniform3fv(uRipples, ripples);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
@@ -318,13 +323,20 @@ function createBackground(canvas: HTMLCanvasElement, reducedMotion: boolean, isD
   };
 
   const redraw = () => {
-    if (!reducedMotion) return;
+    // Without native snapshots, blend the two shader palettes directly.
+    if (!reducedMotion && !document.startViewTransition) {
+      paletteFrom = palette;
+      blend = 0;
+      return;
+    }
+    // Paint the new palette in the same commit as the DOM, before capture.
+    blend = 1;
     cancelAnimationFrame(rafId);
-    rafId = requestAnimationFrame(render);
+    render(lastDraw || performance.now());
   };
   const onResize = () => {
     resizePending = true;
-    redraw();
+    if (reducedMotion) redraw();
   };
   const onVisibility = () => {
     cancelAnimationFrame(rafId);
@@ -339,7 +351,7 @@ function createBackground(canvas: HTMLCanvasElement, reducedMotion: boolean, isD
     targetV = 1 - e.clientY / Math.max(1, window.innerHeight);
   };
   const onDown = (e: PointerEvent) => {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || (e.target instanceof Element && e.target.closest("[data-theme-toggle]"))) return;
     onMove(e);
     // A touch has no preceding hover path across the screen.
     if (e.pointerType === "touch") {

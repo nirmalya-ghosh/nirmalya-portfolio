@@ -1,18 +1,29 @@
 /* The outgoing snapshot should never block links, scrolling, or focus. */
 ::view-transition { pointer-events: none }
-html.theme-transition body { transition: none }
+/* Capture the final palette together. A single opacity curve blends the live
+   page over the opaque old frame without exposing the body underneath. */
+html.theme-transition body,
+html.theme-transition body * { transition-duration: 0s !important; transition-delay: 0s !important }
+html.theme-transition::view-transition-group(root),
 html.theme-transition::view-transition-old(root),
 html.theme-transition::view-transition-new(root) {
   animation: none;
   mix-blend-mode: normal;
 }
 html.theme-transition::view-transition-new(root) {
-  animation: theme-reveal .52s cubic-bezier(.22,.72,.22,1) both;
+  animation: theme-blend .56s cubic-bezier(.4,0,.2,1) both;
   z-index: 1;
 }
-@keyframes theme-reveal {
-  from { clip-path: circle(0px at var(--theme-origin)) }
-  to { clip-path: circle(var(--theme-radius) at var(--theme-origin)) }
+@keyframes theme-blend {
+  from { opacity: 0 }
+  to { opacity: 1 }
+}
+@supports not selector(::view-transition-new(root)) {
+  @media (prefers-reduced-motion: no-preference) {
+    html:not(:has(.reduced-motion)) :is(.liquid-glass, .liquid-glass-dock, .liquid-pill, .liquid-glass-strong) {
+      transition: background-color .5s ease, color .5s ease, border-color .5s ease, box-shadow .5s ease, transform .25s ease;
+    }
+  }
 }
 
 ::view-transition-group(.cover-morph) {

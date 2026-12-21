@@ -33,8 +33,8 @@ function Bursts({ isLight }: { isLight: boolean }) {
   const [bursts, setBursts] = useState<Burst[]>([]);
   useEffect(() => {
     let nextId = 0;
-    const onDown = ({ clientX, clientY, button }: PointerEvent) => {
-      if (button !== 0) return;
+    const onDown = ({ clientX, clientY, button, target }: PointerEvent) => {
+      if (button !== 0 || (target instanceof Element && target.closest("[data-theme-toggle]"))) return;
       const burst = { id: ++nextId, x: clientX, y: clientY };
       setBursts((prev) => [...prev.slice(-4), burst]);
     };

@@ -33,11 +33,16 @@ try {
       getComputedStyle(el).animationName), reduced ? "none" : "portrait-orbit-flight");
     const root = page.locator("html");
     const initial = await root.getAttribute("data-theme");
-    await page.getByLabel("Toggle dark or light theme").first().click();
-    await page.waitForFunction(previous =>
-      document.documentElement.dataset.theme !== previous &&
-      !document.documentElement.classList.contains("theme-transition"), initial);
-    assert.equal(await page.evaluate(() => window.effects.includes("::view-transition-new(root)")), !reduced);
+    for (const expected of [initial === "light" ? "dark" : "light", initial]) {
+      await page.evaluate(() => { window.effects = []; });
+      await page.getByLabel("Toggle dark or light theme").first().click();
+      await page.waitForFunction(theme =>
+        document.documentElement.dataset.theme === theme &&
+        !document.documentElement.classList.contains("theme-transition"), expected);
+      const effects = await page.evaluate(() => window.effects);
+      assert.equal(effects.includes("::view-transition-new(root)"), !reduced);
+      assert.equal(effects.includes("click-ring-expand"), false);
+    }
 
     const projects = page.locator("#projects [data-project]");
     assert.deepEqual(await projects.evaluateAll(cards => cards.map(c => c.dataset.project)),

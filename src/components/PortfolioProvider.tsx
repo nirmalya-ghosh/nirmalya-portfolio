@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 import { AnimatePresence, motion, MotionConfig } from "framer-motion";
 import { AlertCircle, CheckCircle2, Info } from "lucide-react";
 import {
@@ -122,9 +123,27 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const activeSwitch = React.useRef<ViewTransition | null>(null);
   const toggleTheme = useCallback(() => {
-    setTheme(theme === "dark" ? "light" : "dark");
-  }, [theme, setTheme]);
+    const root = document.documentElement;
+    const apply = () => setTheme(root.dataset.theme === "dark" ? "light" : "dark");
+    if (!document.startViewTransition || reducedMotion || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      apply();
+      return;
+    }
+
+    // All entry points share one snapshot pair. Only the latest switch may
+    // restore component transitions if a second toggle interrupts the first.
+    root.classList.add("theme-transition");
+    const transition = document.startViewTransition(() => flushSync(apply));
+    activeSwitch.current = transition;
+    const cleanup = () => {
+      if (activeSwitch.current !== transition) return;
+      activeSwitch.current = null;
+      root.classList.remove("theme-transition");
+    };
+    transition.finished.then(cleanup, cleanup);
+  }, [reducedMotion, setTheme]);
 
   const toggleReducedMotion = useCallback(() => {
     setReducedMotion((prev) => !prev);
