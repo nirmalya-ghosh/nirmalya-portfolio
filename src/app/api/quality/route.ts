@@ -1,6 +1,6 @@
 import { getOwnerSession } from "@/lib/auth";
 import { getOwnerDeviceFromCookies, listOwnerDevices } from "@/lib/owner-device";
-import { all, snapshot, type Job } from "@/lib/analytics-db";
+import { all, db, snapshot, type Job } from "@/lib/analytics-db";
 import { cookies } from "next/headers";
 import { countPageViews, isProjectPage, ist, istDate } from "@/lib/insights";
 import { sheetAudit } from "@/lib/sheets-sync";
@@ -34,6 +34,10 @@ export async function GET(req: Request) {
   const today = eligible.filter(s => istDate(s.started) === day);
   const sheetJobs = new Map(sheets.map(j => [j.session, j]));
   const bySession = new Map(sessions.map(s => [s.id, s]));
+  const aggregation = dry ? db("rpc/ng_daily_traffic", { ist_day: day })
+    .then(() => "Database totals")
+    .catch((error: unknown) => error instanceof Error && error.message === "Analytics storage 404"
+      ? "Application totals" : "Check unavailable") : undefined;
   const report = dry ? await sheetAudit(sheets.filter(j => j.status === "SENT").map(j => {
     const s = bySession.get(j.session);
     return {
@@ -124,6 +128,7 @@ export async function GET(req: Request) {
   };
   const audit = dry
     ? {
+        aggregation: await aggregation,
         before: raw,
         after: metrics["Eligible sessions"],
         legacyRepeatedEvents: old.length - new Set(old.map((e) => e.event)).size,

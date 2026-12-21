@@ -9,8 +9,49 @@ type Report = {
     day: string; visits: number; browsers: number; views: number;
     accepted: number; lastAccepted: string; current: number; eligible: number; issues: number;
   };
-  audit?: object;
+  audit?: {
+    checkedAt: string;
+    aggregation: string;
+    sheets: string | {
+      checkedVersions: number;
+      missingOrStale: number;
+      duplicateRows: number[];
+      missingIndex?: number;
+      mismatches?: number;
+      duplicateIndexRows?: number[];
+      indexedTotals?: { visits: number; uniqueBrowsers: number; pageViews: number };
+    };
+  };
 };
+
+function SyncPreview({ audit }: { audit: NonNullable<Report["audit"]> }) {
+  const sheet = audit.sheets;
+  const stamp = new Date(audit.checkedAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
+  return (
+    <section aria-label="Reporting checks" className="rounded-2xl border border-current/15 p-4 space-y-3">
+      <h3 className="font-bold">Reporting checks</h3>
+      <p className="text-xs">{stamp} IST · {audit.aggregation}</p>
+      {typeof sheet === "string" ? <p role="alert">{sheet}. Retry the read-only check.</p> : (
+        <>
+          <p>Checked {sheet.checkedVersions} acknowledged Sheet versions.
+            {" "}{sheet.missingOrStale} missing or stale · {sheet.duplicateRows.length} duplicate rows</p>
+          {sheet.indexedTotals ? (
+            <>
+              <p className="font-semibold">Indexed history</p>
+              <p>{sheet.indexedTotals.visits} visits · {sheet.indexedTotals.uniqueBrowsers} unique browsers · {sheet.indexedTotals.pageViews} page views</p>
+              <p>{sheet.missingIndex} missing from the index · {sheet.mismatches} count or status mismatches · {sheet.duplicateIndexRows?.length ?? 0} duplicate index rows</p>
+            </>
+          ) : <p>The connected script checks row versions. Update Apps Script to compare recorded page views and indexed totals.</p>}
+        </>
+      )}
+      <details>
+        <summary className="cursor-pointer">Technical details</summary>
+        <pre className="overflow-auto max-h-56 text-xs">{JSON.stringify(audit, null, 2)}</pre>
+      </details>
+    </section>
+  );
+}
+
 export function DataQuality() {
   const [data, set] = useState<Report>(),
     [status, message] = useState(""),
@@ -108,8 +149,11 @@ export function DataQuality() {
               </div>
             </section>
           )}
+          {data.audit && <SyncPreview audit={data.audit} />}
           {[data.diagnostics, data.metrics].map((group, i) => (
-            <dl key={i} className="grid grid-cols-2 gap-2">
+            <section key={i} className="space-y-2">
+            <h3 className="font-bold">{i === 0 ? "This owner browser" : "Portfolio totals and delivery"}</h3>
+            <dl className="grid grid-cols-2 gap-2">
               {Object.entries(group).map(([key, value]) => (
                 <div key={key} className="bg-blue-500/10 rounded-xl p-2 break-words">
                   <dt className="text-xs">{key}</dt>
@@ -117,10 +161,8 @@ export function DataQuality() {
                 </div>
               ))}
             </dl>
+            </section>
           ))}
-          {data.audit && (
-            <pre className="overflow-auto max-h-56 text-xs">{JSON.stringify(data.audit, null, 2)}</pre>
-          )}
           {data.issues.map((row) => (
             <p key={row.join()}>{row.join(" · ")}</p>
           ))}

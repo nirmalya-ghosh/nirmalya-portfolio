@@ -143,7 +143,12 @@ function trafficSummary(daily?: DailyTraffic) {
   );
   return {
     title: "Portfolio traffic · " + date + " IST",
-    text: `${date} IST · ${visits} visits · ${browsers} unique browsers · ${views} page views`,
+    text: [
+      date + " IST",
+      countLabel(daily.visits, "visit"),
+      countLabel(daily.uniqueBrowsers, "unique browser"),
+      countLabel(daily.pageViews, "page view"),
+    ].join(" \u00b7 "),
     html: metrics(
       [
         ["Visits", visits],

@@ -1,10 +1,59 @@
-// Bound spreadsheet. SECRET is required. SPREADSHEET_ID selects the file explicitly
-// for web apps running without an active spreadsheet. Set both in Script Properties.
+// Run setupPortfolioReporting once from the bound editor before updating the deployment.
+// The function keeps the existing SECRET and never inserts a test visit.
 const indexHeaders = ["Session", "Browser", "UTC day", "Status"];
 const metricHeaders = [
   "Page views", "Active seconds", "Max scroll (%)", "Interest / 100",
   "Source", "Device", "Resume opened", "Download clicked", "Contact sent", "Start day (IST)", "Revision",
 ];
+
+function setupPortfolioReporting() {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const props = PropertiesService.getScriptProperties();
+    const existing = props.getProperty("SPREADSHEET_ID");
+    if (!props.getProperty("SECRET")) throw Error("Missing SECRET script property");
+    if (!ss || (existing && existing.trim() !== ss.getId()))
+      throw Error("Open this script from the linked reporting spreadsheet");
+    const sessions = ss.getSheetByName("Sessions");
+    if (!sessions || !sessions.getLastRow() || sessions.getLastColumn() < 49)
+      throw Error("Check the Sessions header in columns A through AW");
+    const owned = name => {
+      const tab = ss.getSheetByName(name);
+      return tab && props.getProperty("tab." + name) === String(tab.getSheetId()) ? tab : null;
+    };
+    const index = owned("Session Index");
+    if (ss.getSheetByName("Session Index") && !index)
+      throw Error("Session Index is already in use. Check this script's existing tab properties");
+    props.setProperty("SPREADSHEET_ID", ss.getId());
+    if (index) {
+      const start = ensureMetricHeaders(index);
+      installSummaries(owned, start);
+      SpreadsheetApp.flush();
+    }
+    return "Ready. Update the existing web app deployment.";
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function ensureMetricHeaders(index) {
+  const current = metricColumn(index);
+  if (current) return current;
+  const start = Math.max(5, index.getLastColumn() + 1);
+  const width = index.getMaxColumns();
+  if (start + metricHeaders.length - 1 > width)
+    index.insertColumnsAfter(width, start + metricHeaders.length - 1 - width);
+  writeRow(index, 1, start, metricHeaders);
+  styleHeader(index, start, metricHeaders.length);
+  return start;
+}
+
+function styleHeader(tab, column, count) {
+  tab.getRange(1, column, 1, count)
+    .setBackground("#10243e").setFontColor("#93f5e3").setFontWeight("bold").setWrap(true);
+}
 
 function doPost(e) {
   const reply = text => ContentService.createTextOutput(text);
@@ -62,14 +111,7 @@ function doPost(e) {
     }
     writeRow(sheet, matches[0] || sheet.getLastRow() + 1, 1, row);
     if (details) {
-      const start = offset || Math.max(5, index.getLastColumn() + 1);
-      if (!offset) {
-        // Upgrade on the next write. Do not replace custom columns or rewrite old rows.
-        const width = index.getMaxColumns();
-        if (start + metricHeaders.length - 1 > width)
-          index.insertColumnsAfter(width, start + metricHeaders.length - 1 - width);
-        writeRow(index, 1, start, metricHeaders);
-      }
+      const start = offset || ensureMetricHeaders(index);
       updateReports(sheetFor, id, details, start);
       const target = indexRows[0] || index.getLastRow() + 1;
       const values = details.excluded ? [id, "", "", "Excluded"]
@@ -180,14 +222,20 @@ function updateReports(sheetFor, id, details, start) {
     for (const path of details.projects || []) upsert(projects, id + path, [id + path, id, path, "Visitor"]);
     for (const [event, action] of details.conversions || []) upsert(conversions, event, [event, id, action, "Visitor"]);
   }
+  installSummaries(sheetFor, start);
+}
+
+function installSummaries(sheetFor, start) {
   for (const [name, column] of [["Visitors", "B"], ["Daily Statistics", "C"]]) {
     const tab = sheetFor(name, [name, "Sessions"]);
     if (!tab) continue;
     if (tab.getLastRow() === 1)
       tab.getRange("A2").setFormula(`=IFERROR(QUERY('Session Index'!A2:D,"select ${column},count(A) where D='Visitor' group by ${column} label ${column} '',count(A) ''",0),"")`);
     // Keep the existing A:B UTC report. The IST series starts with upgraded rows.
-    if (name === "Daily Statistics" && start === 5 && tab.getLastColumn() <= 2)
+    if (name === "Daily Statistics" && start === 5 && tab.getLastColumn() <= 2) {
       tab.getRange("D1").setFormula(`=IFERROR(QUERY('Session Index'!D2:N,"select N,count(D),sum(E),avg(F) where D='Visitor' and N is not null group by N order by N desc label N 'Start day (IST)',count(D) 'Visits',sum(E) 'Page views',avg(F) 'Avg active seconds'",0),"")`);
+      styleHeader(tab, 4, 4);
+    }
     if (name === "Visitors" && tab.getRange("D1:F2").isBlank()) {
       const eligible = column => `FILTER('Session Index'!${column}2:${column},'Session Index'!D2:D="Visitor",'Session Index'!${column}2:${column}<>"")`;
       const unique = column => `=IF(COUNTIFS('Session Index'!D2:D,"Visitor",'Session Index'!${column}2:${column},"<>")=0,0,COUNTUNIQUE(${eligible(column)}))`;
@@ -196,6 +244,9 @@ function updateReports(sheetFor, id, details, start) {
         [unique("A"), unique("B"),
           `=IFERROR(SUM(ARRAYFORMULA(IFNA(VLOOKUP(UNIQUE(${eligible("A")}),Sessions!A2:AE,31,FALSE),0))),0)`],
       ]);
+      styleHeader(tab, 4, 3);
+      tab.getRange(2, 4, 1, 3).setBackground("#e4f8f7").setFontColor("#0a3145")
+        .setFontWeight("bold").setNumberFormat("#,##0");
     }
   }
 }

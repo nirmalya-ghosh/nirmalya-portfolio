@@ -38,6 +38,7 @@ yarn-error.log*
 
 # local runtime data
 /data/
+/supabase/.temp/
 
 # typescript
 *.tsbuildinfo

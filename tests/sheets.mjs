@@ -52,6 +52,11 @@ function workbook() {
         this.height = Math.max(this.height, r - 1 + height);
       };
       return {
+        setBackground() { write(); return this; },
+        setFontColor() { write(); return this; },
+        setFontWeight() { write(); return this; },
+        setWrap() { write(); return this; },
+        setNumberFormat() { write(); return this; },
         getValues: values,
         getValue: () => values()[0][0],
         isBlank: () => values().flat().every(v => v === ""),
@@ -69,6 +74,7 @@ function workbook() {
   }
   const sessions = new Tab("Sessions", [Array(49).fill("header")]);
   const book = {
+    getId: () => "bound-sheet-id",
     getSheetByName: name => tabs.get(name),
     insertSheet(name) { write(); assert.ok(!tabs.has(name)); return new Tab(name); },
   };
@@ -106,7 +112,24 @@ function workbook() {
     props["tab." + name] = String(tab.id);
     return tab;
   }
-  return { tabs, Tab, owned, sessions, props, post, audit, opened: () => opened };
+  return { tabs, Tab, owned, sessions, props, post, audit, setup: env.setupPortfolioReporting, opened: () => opened };
+}
+
+{
+  const { setup, props, sessions, owned } = workbook();
+  const index = owned("Session Index", [["Session", "Browser", "UTC day", "Status"]]);
+  const visitors = owned("Visitors", [["Visitors", "Sessions"]]);
+  props.SPREADSHEET_ID = "other-sheet";
+  assert.throws(setup, /linked reporting/);
+  delete props.SPREADSHEET_ID;
+  setup();
+  setup();
+  assert.equal(props.SPREADSHEET_ID, "bound-sheet-id");
+  assert.equal(props.SECRET, "local-test");
+  assert.equal(sessions.rows.length, 1);
+  assert.equal(index.rows[0].length, 15);
+  assert.equal(index.rows.length, 1);
+  assert.match(visitors.rows[1][3], /COUNTUNIQUE/);
 }
 
 const id = crypto.randomUUID(), other = crypto.randomUUID(), browser = crypto.randomUUID();
