@@ -24,24 +24,29 @@ uniform vec3 u_ripples[3];
 
 // Fetch all four corners together. Interpolate in high precision so small
 // changes in height don't turn into sparkling steps in the highlights.
-float noise(vec2 p) {
+vec3 noise(vec2 p) {
   vec2 f = fract(p);
   vec2 u = f * f * f * (f * (6.0 * f - 15.0) + 10.0);
   vec4 corners = texture2D(u_noise, (floor(p) + 128.5) / 256.0);
   vec2 rows = mix(corners.xz, corners.yw, u.x);
-  return mix(rows.x, rows.y, u.y);
+  // Differentiate the quintic interpolation at this exact point. Values
+  // and slopes stay continuous where two noise cells meet.
+  vec2 du = 30.0 * f * f * (f - 1.0) * (f - 1.0);
+  float dx = mix(corners.y - corners.x, corners.w - corners.z, u.y);
+  return vec3(mix(rows.x, rows.y, u.y), du * vec2(dx, rows.y - rows.x));
 }
 
-float fbm(vec2 p) {
-  float v = 0.0;
-  float a = 0.5;
-  mat2 rot = mat2(0.80, -0.60, 0.60, 0.80);
-  for (int i = 0; i < 4; i++) {
-    v += a * noise(p);
-    p = rot * p * 1.95;
-    a *= 0.46;
-  }
-  return v * 1.06;
+// Each sample packs height and its two partial derivatives. Rotate the
+// gradient back to the original coordinates at each octave.
+vec3 fbm(vec2 p) {
+  mat2 rot = mat2(0.80, -0.60, 0.60, 0.80) * 1.95;
+  vec3 a = noise(p);
+  vec3 b = noise(rot * p);
+  vec3 c = noise(rot * (rot * p));
+  b.yz += 0.46 * (c.yz * rot);
+  a.yz += 0.46 * (b.yz * rot);
+  a.x += 0.46 * (b.x + 0.46 * c.x);
+  return a * 0.56;
 }
 
 // Add slopes before lighting, so crossing waves can reinforce or cancel.
@@ -77,41 +82,31 @@ vec2 surface(vec2 uv, out vec2 slope) {
   return (p + slope * 0.026) * 1.55;
 }
 
-float liquidHeight(vec2 p, float t) {
-  // Domain-warped silky liquid folds (original full-canvas fluid motion)
-  vec2 q = vec2(
-    fbm(p + vec2(0.0, t * 0.14)),
-    fbm(p + vec2(5.2, 1.3 - t * 0.11))
-  );
-  vec2 r = vec2(
-    fbm(p + 3.2 * q + vec2(1.7, 9.2 + t * 0.09)),
-    fbm(p + 3.2 * q + vec2(8.3, 2.8 - t * 0.08))
-  );
+vec3 liquidHeight(vec2 p, float t) {
+  vec3 qx = fbm(p + vec2(0.0, t * 0.14));
+  vec3 qy = fbm(p + vec2(5.2, 1.3 - t * 0.11));
+  vec2 q = p + 3.2 * vec2(qx.x, qy.x);
+  vec3 rx = fbm(q + vec2(1.7, 9.2 + t * 0.09));
+  vec3 ry = fbm(q + vec2(8.3, 2.8 - t * 0.08));
+  vec3 h = fbm(p + 2.6 * vec2(rx.x, ry.x));
 
-  return fbm(p + 2.6 * r);
+  // Chain rule through both warps. No 2x2 screen-space derivative blocks.
+  vec2 dr = 2.6 * mat2(rx.yz, ry.yz) * h.yz;
+  h.yz += dr + 3.2 * mat2(qx.yz, qy.yz) * dr;
+  return h;
 }
 
 void main() {
   vec2 uv = gl_FragCoord.xy / u_resolution.xy;
   vec2 slope;
   vec2 p = surface(uv, slope);
-  float h = liquidHeight(p, u_time);
-
-  // Reuse neighbouring fragments for lighting instead of evaluating the
-  // entire folded surface three times per pixel on each frame.
-#ifdef HAS_DERIVATIVES
-  float hx = dFdx(h) * u_resolution.x * 0.004;
-  float hy = dFdy(h) * u_resolution.y * 0.004;
-#else
-  vec2 stepSize = 0.004 * 1.55 * u_resolution / min(u_resolution.x, u_resolution.y);
-  float hx = liquidHeight(p + vec2(stepSize.x, 0.0), u_time) - h;
-  float hy = liquidHeight(p + vec2(0.0, stepSize.y), u_time) - h;
-#endif
-  vec3 normal = normalize(vec3(-vec2(hx, hy) * 5.5 - slope * 0.45, 0.45));
+  vec3 field = liquidHeight(p, u_time);
+  float h = (field.x - 0.46) * 1.13 + 0.46;
+  vec3 normal = normalize(vec3(-field.yz * 0.124 - slope, 1.0));
 
   vec3 lightDir = normalize(vec3(-0.4, 0.7, 0.8));
   float diff = max(dot(normal, lightDir), 0.0);
-  float spec = pow(max(dot(reflect(-lightDir, normal), vec3(0.0, 0.0, 1.0)), 0.0), 26.0);
+  float spec = pow(max(dot(reflect(-lightDir, normal), vec3(0.0, 0.0, 1.0)), 0.0), 20.0);
 
   // Dark mode: original Midnight Slate, Cobalt & Sky Silk liquid palette
   vec3 deepCobalt = vec3(0.022, 0.036, 0.085);
@@ -138,7 +133,8 @@ void main() {
   lightFluid = mix(lightFluid, periwinkleSilk, smoothstep(0.42, 0.74, h) * 0.82);
   lightFluid = mix(lightFluid, pearlWhite, smoothstep(0.62, 0.88, h) * 0.86);
   lightFluid *= (0.84 + 0.22 * diff);
-  lightFluid += vec3(1.0) * spec * 0.36;
+  // Preserve the blue midtones when several crests catch the light.
+  lightFluid = mix(lightFluid, pearlWhite, spec * 0.87);
   lightFluid = clamp(lightFluid, 0.0, 1.0);
 
   vec3 finalColor = mix(lightFluid, darkFluid, u_isDark);
@@ -204,9 +200,7 @@ function createBackground(canvas: HTMLCanvasElement, reducedMotion: boolean, isD
   };
 
   const vs = compile(gl.VERTEX_SHADER, VERTEX_SHADER);
-  const derivatives = gl.getExtension("OES_standard_derivatives");
-  const prefix = derivatives ? "#extension GL_OES_standard_derivatives : enable\n#define HAS_DERIVATIVES\n" : "";
-  const fs = compile(gl.FRAGMENT_SHADER, prefix + FRAGMENT_SHADER);
+  const fs = compile(gl.FRAGMENT_SHADER, FRAGMENT_SHADER);
   if (!vs || !fs) return;
 
   const program = gl.createProgram();
@@ -266,8 +260,8 @@ function createBackground(canvas: HTMLCanvasElement, reducedMotion: boolean, isD
   const resize = () => {
     const w = Math.max(1, window.innerWidth);
     const h = Math.max(1, window.innerHeight);
-    const pixels = w < 768 ? 210_000 : 360_000;
-    const scale = Math.min(1, Math.sqrt(pixels / (w * h)));
+    const pixels = w < 768 ? 380_000 : 720_000;
+    const scale = Math.min(window.devicePixelRatio || 1, Math.sqrt(pixels / (w * h)));
     const width = Math.round(w * scale);
     const height = Math.round(h * scale);
     if (canvas.width !== width) canvas.width = width;
