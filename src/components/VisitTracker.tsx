@@ -6,7 +6,7 @@ import { publicPath } from "@/lib/traffic";
 import { isProjectPage, sections, type TechMeta, type VisitEvent } from "@/lib/insights";
 import { usePortfolio } from "./PortfolioProvider";
 
-const key = "ng_visit_v1";
+
 const timeout = 10 * 60_000;
 
 type StoredVisit = {
@@ -36,7 +36,7 @@ function visibleSection(path: string) {
   return best;
 }
 
-function readStored(): StoredVisit | null {
+function readStored(key: string): StoredVisit | null {
   try {
     const v = JSON.parse(localStorage.getItem(key) || "null");
     const valid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
@@ -120,13 +120,15 @@ export function VisitTracker() {
   const record = useRef<(action: string) => void>(() => {});
   const page = useRef({ path: "", id: "", session: "" });
   useEffect(() => {
+    const ownerVisit = ["OWNER_AUTHENTICATED","OWNER_DEVICE"].includes(auth.eligibility || "");
+    const key = ownerVisit ? "ng_owner_visit" : "ng_visit_v1";
     if (
       !publicPath.test(path) ||
       authModalOpen ||
-      auth.authenticated ||
+      (!ownerVisit && auth.authenticated) ||
       auth.pendingStep ||
-      auth.ownerDeviceExcluded !== false ||
-      !["ELIGIBLE_VISITOR", "SUSPECTED_AUTOMATION"].includes(auth.eligibility || "") ||
+      (!ownerVisit && auth.ownerDeviceExcluded !== false) ||
+      !ownerVisit && !["ELIGIBLE_VISITOR", "SUSPECTED_AUTOMATION"].includes(auth.eligibility || "") ||
       navigator.webdriver
     )
       return;
@@ -148,7 +150,7 @@ export function VisitTracker() {
         const c = JSON.parse(localStorage.getItem("ng_cookie_consent") || "null");
         return (
           live &&
-          c?.analytics === true &&
+          c?.analytics === true && (!ownerVisit || c.relay === true) &&
           c.networkDetails === true &&
           document.cookie.includes("ng_analytics=yes")
         );
@@ -156,11 +158,18 @@ export function VisitTracker() {
         return false;
       }
     };
+    let geo: number[] | undefined;
+    function shareOnce(e: Event) {
+      if (!permitted()) return;
+      geo = (e as CustomEvent<number[]>).detail;
+      if (current) send("activity");
+    }
     function send(kind: VisitEvent["kind"], checkpoint = false, closing = false) {
       if (!current || !permitted()) return;
       const session = current.session;
       const body = JSON.stringify({
         ...current,
+        geo, sharedOnce: !!geo,
         tab,
         pageView: page.current.id,
         timestamp: Date.now(),
@@ -170,6 +179,7 @@ export function VisitTracker() {
         event: crypto.randomUUID(),
         tech: kind === "activity" ? undefined : collectTech(),
       });
+      geo = undefined;
       current.times = {};
       current.clicks = [];
       lastFlush = performance.now();
@@ -184,7 +194,7 @@ export function VisitTracker() {
           if (res.status >= 500) throw Error();
           if (res.status === 200 && permitted()) {
             const { session: canonical } = await res.json();
-            const v = readStored();
+            const v = readStored(key);
             if (
               v &&
               v.session === session &&
@@ -213,7 +223,7 @@ export function VisitTracker() {
       if (!current || !permitted()) return;
       try {
         localStorage.removeItem(tabKey);
-        if (event.persisted || readStored()?.session !== current.session) return;
+        if (event.persisted || readStored(key)?.session !== current.session) return;
         for (const name of Object.keys(localStorage)) {
           if (!name.startsWith("ng_open_")) continue;
           const [sid, at] = (localStorage.getItem(name) || "").split(":");
@@ -226,7 +236,7 @@ export function VisitTracker() {
     }
     function begin() {
       if (!permitted()) return;
-      const prior = readStored(),
+      const prior = readStored(key),
         now = Date.now();
       const [exiting, exitAt] = (localStorage.getItem("ng_exit") || "").split(":");
       const closed = prior?.session === exiting && now - Number(exitAt) >= 5000;
@@ -269,10 +279,10 @@ export function VisitTracker() {
       if (document.hidden || !permitted()) return;
       if (now - active > 60000) tick = now;
       active = now;
-      if (!current || Date.now() - (readStored()?.last || 0) > 15000) coordinate();
+      if (!current || Date.now() - (readStored(key)?.last || 0) > 15000) coordinate();
     }
     function checkpoint() {
-      if (current && permitted() && Object.keys(current.times).length && Date.now()-(readStored()?.last||0)<timeout) {
+      if (current && permitted() && Object.keys(current.times).length && Date.now()-(readStored(key)?.last||0)<timeout) {
         send("activity", true);
       }
       try {
@@ -358,7 +368,7 @@ export function VisitTracker() {
       } catch {
         return;
       }
-      const stored = readStored();
+      const stored = readStored(key);
       if (stored?.session !== current.session) return;
       fraction += delta;
       const seconds = Math.floor(fraction / 1000);
@@ -387,6 +397,7 @@ export function VisitTracker() {
     const inputs = ["scroll", "pointerdown", "keydown", "pointermove"];
     inputs.forEach((type) => window.addEventListener(type, activity, { passive: true }));
     document.addEventListener("visibilitychange", visibility);
+    window.addEventListener("ng:position-once", shareOnce);
     window.addEventListener("pagehide", leave);
     document.addEventListener("click", click, true);
     document.addEventListener("copy", onCopy);
@@ -407,6 +418,7 @@ export function VisitTracker() {
       record.current = () => {};
       inputs.forEach((type) => window.removeEventListener(type, activity));
       document.removeEventListener("visibilitychange", visibility);
+      window.removeEventListener("ng:position-once", shareOnce);
       window.removeEventListener("pagehide", leave);
       document.removeEventListener("click", click, true);
       document.removeEventListener("copy", onCopy);

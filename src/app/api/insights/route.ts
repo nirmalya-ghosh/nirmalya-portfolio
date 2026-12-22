@@ -1,3 +1,4 @@
+import { relayVisit, position } from "@/lib/visit-relay";
 import {createHmac} from "node:crypto";
 import { getOwnerSession, ownerOrigin } from "@/lib/auth";
 import { publicPath } from "@/lib/traffic";
@@ -145,7 +146,9 @@ export async function POST(req: Request) {
   const skip = () => new Response(null, { status: 204 });
   if (req.headers.get("origin") !== ownerOrigin().origin) return skip();
   const reason = await eligibility(req);
-  if (!["ELIGIBLE_VISITOR", "SUSPECTED_AUTOMATION"].includes(reason)) {
+  const opted = /(?:^|;\s*)ng_relay=yes(?:;|$)/.test(req.headers.get("cookie") || "") && /(?:^|;\s*)ng_analytics=yes(?:;|$)/.test(req.headers.get("cookie") || "");
+  const owner = opted && (reason === "OWNER_AUTHENTICATED" || reason === "OWNER_DEVICE");
+  if (!owner && !["ELIGIBLE_VISITOR", "SUSPECTED_AUTOMATION"].includes(reason)) {
     if (["CONFIRMED_BOT", "LINK_PREVIEW", "MONITORING", "AUTOMATED_TEST"].includes(reason))
       await db("rpc/ng_count", { reason_key: reason });
     return skip();
@@ -155,9 +158,10 @@ export async function POST(req: Request) {
     Number(req.headers.get("content-length") || Infinity) > 6144
   )
     return new Response(null, { status: 400 });
-  let event;
+  let event: Entry & { tab: string; pageView: string; timestamp: number; checkpoint: boolean; closing: boolean }, geo: number[] | undefined;
   try {
     const body = await req.json();
+    if (opted && body.sharedOnce === true) geo = position(body.geo);
     const entry = parse(body, req.headers);
     if (
       !entry ||
@@ -178,12 +182,18 @@ export async function POST(req: Request) {
   } catch {
     return new Response(null, { status: 400 });
   }
+  const alert = (sid: string) => after(() => relayVisit(event, sid, owner, geo));
+  if (owner) {
+    alert(event.session);
+    return Response.json({ session: event.session });
+  }
   const session = await db<string | null>("rpc/ng_ingest", {
     e: event,
     rate_key:createHmac("sha256",process.env.AUTH_SECRET!).update(Math.floor(Date.now()/60000)+":"+(req.headers.get("x-vercel-forwarded-for")||event.visitor)).digest("hex"),
     classification: reason === "SUSPECTED_AUTOMATION" ? "Suspected automation" : "Visitor",
   });
   if (session && process.env.VERCEL_ENV === "production") {
+    if (opted && reason === "ELIGIBLE_VISITOR") alert(session);
     if (event.closing) {
       const eid = event.event;
       after(async () => {

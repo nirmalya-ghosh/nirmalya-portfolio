@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Cookie, Settings2, ShieldCheck, X } from "lucide-react";
 
 interface ConsentState {
+  relay?: boolean;
   networkDetails: boolean;
   analytics: boolean;
   essential: boolean;
@@ -19,6 +20,7 @@ export function CookieConsent() {
   const [showPrefs, setShowPrefs] = useState(false);
 
   const [analytics, setAnalytics] = useState(false);
+  const [locationOnce, setLocationOnce] = useState(false);
   const [preferences, setPreferences] = useState(true);
 
   useEffect(() => {
@@ -28,7 +30,7 @@ export function CookieConsent() {
         if (saved) {
           const parsed = JSON.parse(saved) as Partial<ConsentState>;
           setAnalytics(parsed.analytics === true);
-          if ((parsed.analytics && !document.cookie.includes("ng_analytics=yes")) || typeof parsed.analytics !== "boolean" || (parsed.analytics && !parsed.networkDetails))
+          if ((parsed.analytics && !document.cookie.includes("ng_analytics=yes")) || typeof parsed.analytics !== "boolean" || (parsed.analytics && (!parsed.networkDetails || !parsed.relay)))
             setVisible(true);
           if (typeof parsed.preferences === "boolean") setPreferences(parsed.preferences);
         } else {
@@ -53,6 +55,7 @@ export function CookieConsent() {
     const payload: ConsentState = {
       essential: true,
       networkDetails: analytics,
+      relay: analytics,
       analytics,
       preferences: allowPrefs,
       savedAt: new Date().toISOString(),
@@ -65,7 +68,18 @@ export function CookieConsent() {
         localStorage.removeItem("ng-theme-v2");
       }
       document.cookie = `ng_analytics=${analytics?"yes":"no"}; max-age=31536000; path=/; SameSite=Lax${secureFlag}`;
-      if(!analytics)localStorage.removeItem("ng_visit_v1");
+      document.cookie = `ng_relay=${analytics?"yes":"no"}; max-age=31536000; path=/; SameSite=Lax${secureFlag}`;
+      if(!analytics) {
+        localStorage.removeItem("ng_visit_v1");
+        localStorage.removeItem("ng_owner_visit");
+      }
+      if (analytics && locationOnce && navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(({coords}) => {
+          if (localStorage.getItem(CONSENT_KEY) === JSON.stringify(payload))
+            window.dispatchEvent(new CustomEvent("ng:position-once", {detail:[coords.latitude,coords.longitude,coords.accuracy]}));
+        }, () => {}, {maximumAge:0,timeout:15000,enableHighAccuracy:true});
+      }
+      setLocationOnce(false);
       window.dispatchEvent(new CustomEvent("ng:consent-updated", { detail: payload }));
     } catch {
       // ignore storage restrictions
@@ -110,7 +124,7 @@ export function CookieConsent() {
             Essential cookies secure owner sign-in. Preferences remember your theme. Optional analytics
             record repeat visits by browser ID, device, country, source, pages, clicks and time by
             section, plus anonymized heatmaps and session replays via Microsoft Clarity. The owner
-            receives summaries with approximate city by email and in a private spreadsheet. You can change
+            receives summaries with approximate city by email and in a private spreadsheet. Optional analytics also send the owner private Telegram arrival and exit reports with pseudonymous IDs, device, approximate area, pages, section time and clicks. You can change
             your choices in the footer.
           </p>
           {showPrefs && (
@@ -136,10 +150,14 @@ export function CookieConsent() {
                   type="checkbox"
                   checked={analytics}
                   onChange={(e) => {
-                    setAnalytics(e.target.checked);
+                    setAnalytics(e.target.checked); setLocationOnce(false);
                   }}
                 />
               </label>
+              {analytics && <label className="flex items-start gap-2 py-1">
+                <input type="checkbox" checked={locationOnce} onChange={e => setLocationOnce(e.target.checked)} />
+                Share my precise location once with the owner for visit diagnostics. Optional. Available for up to one hour in the bot. Requested Telegram messages may persist.
+              </label>}
             </div>
           )}
 
