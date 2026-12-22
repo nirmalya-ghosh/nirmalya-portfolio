@@ -1,1 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#123fbb"/><path d="M10 46V18l17 28V18M54 24Q51 18 45 18C31 18 31 46 45 46Q52 46 54 42V34H46" fill="none" stroke="white" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Nirmalya Ghosh</title>
+  <defs>
+    <linearGradient id="tile" x2=".8" y2="1">
+      <stop stop-color="#194db1"/>
+      <stop offset=".52" stop-color="#0a215b"/>
+      <stop offset="1" stop-color="#04102c"/>
+    </linearGradient>
+    <linearGradient id="ice" x2=".25" y2="1">
+      <stop stop-color="#acffff"/>
+      <stop offset=".5" stop-color="#39e4ff"/>
+      <stop offset="1" stop-color="#3094ff"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="62" height="62" rx="17" fill="url(#tile)" stroke="#589dff" stroke-width="2"/>
+  <path fill="url(#ice)" d="M58 20 52 26Q46 19 37 25L33 40Q41 46 51 41V37H42L44 30H58V45Q45 55 31 47L37 16Q49 10 58 20Z"/>
+  <path fill="#fff" d="M5 49 11 15H18L26 34 30 15H38L31 49H24L16 30 13 49Z"/>
+</svg>
