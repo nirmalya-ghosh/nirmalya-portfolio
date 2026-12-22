@@ -22,7 +22,7 @@ type CaseStudy = {
 const github = "https://github.com/nirmalya-ghosh";
 const android = "android/PRANSETU/app/src/main/java/com/pransetu/app/core";
 export const nasaLetter = "/achievements/nasa-letter-of-recognition.jpg";
-export const resumeDownload = "https://nirmalya-ghosh.vercel.app/resume.pdf";
+export const resumeDownload = "https://nirmalya-portfolio.vercel.app/Nirmalya-Ghosh-Resume.pdf";
 
 export const caseStudies: CaseStudy[] = [
   {

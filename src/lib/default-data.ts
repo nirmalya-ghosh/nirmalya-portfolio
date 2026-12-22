@@ -222,7 +222,7 @@ export const DEFAULT_PORTFOLIO_STORE: PortfolioStore = {
       linkedinUrl: "https://www.linkedin.com/in/nirmalya-ghosh-422569377/",
       leetcodeUsername: "nirmalya2127",
       leetcodeUrl: "https://leetcode.com/u/nirmalya2127/",
-      resumeUrl: "https://nirmalya-ghosh.vercel.app/resume.pdf",
+      resumeUrl: "https://nirmalya-portfolio.vercel.app/Nirmalya-Ghosh-Resume.pdf",
       openTo: ["Internships", "Engineering roles", "Cybersecurity", "AI/ML", "Open source", "Research"],
     },
     sectionCopy: {

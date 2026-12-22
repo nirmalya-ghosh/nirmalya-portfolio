@@ -97,6 +97,8 @@ function mergeWithDefaults(parsed: Partial<PortfolioStore> | null | undefined): 
       contact: {
         ...DEFAULT_PORTFOLIO_STORE.content.contact,
         ...(parsed.content?.contact || {}),
+        resumeUrl: previous?.contact?.resumeUrl && previous.contact.resumeUrl !== "https://nirmalya-ghosh.vercel.app/resume.pdf"
+          ? previous.contact.resumeUrl : defaults.contact.resumeUrl,
         openTo: previous?.contact?.openTo?.includes("AI/ML Builds") ? defaults.contact.openTo : previous?.contact?.openTo ?? defaults.contact.openTo,
       },
       sectionCopy: mergedSectionCopy,
